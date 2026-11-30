@@ -3991,8 +3991,13 @@ function dayNames(split, n){ const names = SPLITS[split].names; return Array.fro
 function openModal(html, wide){ try{TD.stop();}catch(e){} const m=$("mbox"); m.className = "mbox" + (wide?" wide":""); m.innerHTML = html; $("modal").hidden = false; m.scrollTop = 0; const f = wide ? m.querySelector(".dclose") : m.querySelector("input,select,textarea"); if (f){ f.readOnly = false; f.focus(); } }
 function closeModal(){ try{TD.stop();}catch(e){} $("modal").hidden = true; $("mbox").innerHTML = ""; }
 // ===== "+ הכנס לתוכנית" with no trainee open: pick the trainee, the workout (split programs) and the body area =====
-const CH = {id:null, tid:null, day:null};
-function openChooser(id){ CH.id = id; CH.tid = null; CH.day = null; renderChooser(); }
+const CH = {id:null, tid:null, pid:null, day:null};
+function openChooser(id){ CH.id = id; CH.tid = null; CH.pid = null; CH.day = null; renderChooser(); }
+// the workouts of one program of a trainee (the open program lives in t.days, the others in their own .days)
+function progDays(t, pid){ ensureProgs(t); if (!pid || pid === t.cur) return t.days;
+  const p = t.progs.find(x => x.id === pid); if (!p) return t.days;
+  if (!Array.isArray(p.days) || !p.days.length) p.days = [{id:"d-"+uid(), name:"אימון A", items:[]}]; return p.days; }
+function progName(t, pid){ const p = ensureProgs(t).find(x => x.id === pid); return p ? p.name : ""; }
 function renderChooser(){
   const e = BYID[CH.id]; if (!e) return;
   const t = CH.tid ? T[CH.tid] : null;
@@ -4000,24 +4005,29 @@ function renderChooser(){
   if (!t){
     step = "למי להכניס את התרגיל?";
     body = `<div class="chlist">${sortedIds().map(id => `<button type="button" class="chbtn" data-act="chT" data-id="${id}"><b>${esc(T[id].name)}</b><small>${esc(planLabel(T[id]))}</small></button>`).join("")}</div>`;
+  } else if (CH.pid == null){
+    step = `לאיזו תוכנית של ${esc(t.name)}?`;
+    body = `<div class="chlist">${ensureProgs(t).map(p => `<button type="button" class="chbtn" data-act="chP" data-id="${p.id}"><b>${esc(p.name)}</b><small>${progDays(t, p.id).reduce((a,d)=>a+d.items.length,0)} תרגילים</small></button>`).join("")}</div>`;
   } else if (CH.day == null){
     step = `לאיזה אימון של ${esc(t.name)}?`;
-    body = `<div class="chlist">${t.days.map((d,i) => `<button type="button" class="chbtn" data-act="chD" data-i="${i}"><b>${esc(d.name)}</b><small>${d.items.length} תרגילים</small></button>`).join("")}</div>`;
+    body = `<div class="chlist">${progDays(t, CH.pid).map((d,i) => `<button type="button" class="chbtn" data-act="chD" data-i="${i}"><b>${esc(d.name)}</b><small>${d.items.length} תרגילים</small></button>`).join("")}</div>`;
   } else {
-    step = `לאיזה אזור בתוכנית של ${esc(t.name)}${t.days.length > 1 ? " · " + esc(t.days[CH.day].name) : ""}?`;
+    const D = progDays(t, CH.pid);
+    step = `לאיזה אזור בתוכנית של ${esc(t.name)}${t.progs.length > 1 ? " · " + esc(progName(t, CH.pid)) : ""}${D.length > 1 ? " · " + esc(D[CH.day].name) : ""}?`;
     const order = [GROUPS.find(G => G.k === e.g), ...GROUPS.filter(G => G.k !== e.g)].filter(Boolean);
     body = `<div class="chlist chareas">${order.map(G => `<button type="button" class="chbtn${G.k === e.g ? " own" : ""}" data-act="chA" data-g="${G.k}"><b>${G.he}</b>${G.k === e.g ? "<small>האזור של התרגיל</small>" : ""}</button>`).join("")}</div>`;
   }
   openModal(`<h2>הכנסה לתוכנית</h2><div class="pmeta">${esc(e.he)}</div><p class="chstep">${step}</p>${body}
     <div class="macts">${t ? `<button class="ghost" type="button" data-act="chBack">חזרה</button>` : ""}<button class="ghost" type="button" data-act="cancel">ביטול</button></div>`);
 }
-function addToProgram(tid, day, g, id){
-  const t = T[tid], e = BYID[id], d = t && t.days[day]; if (!d || !e) return;
+function addToProgram(tid, pid, day, g, id){
+  const t = T[tid], e = BYID[id], D = t ? progDays(t, pid) : null, d = D && D[day]; if (!d || !e) return;
   const G = GROUPS.find(x => x.k === g);
   if (d.items.some(it => it.x === id)){ toast(`${e.he} כבר נמצא בתוכנית של ${t.name}`); closeModal(); return; }
   const it = makeItem(e); if (g !== e.g) it.g = g;
   d.items.push(it); sortDay(d); save(tid); closeModal(); renderTrainees();
-  toast(`${e.he} נוסף ל${t.name}${t.days.length > 1 ? " · " + d.name : ""} · ${G ? G.he : ""}`);
+  if (tid === activeId) renderAll();
+  toast(`${e.he} נוסף ל${t.name}${t.progs.length > 1 ? " · " + progName(t, pid) : ""}${D.length > 1 ? " · " + d.name : ""} · ${G ? G.he : ""}`);
 }
 function infoBtn(id){
   const t = cur(), d = curDay(), on = inDay(id);
@@ -4504,10 +4514,16 @@ document.addEventListener("click", ev => {
       if (!b.classList.contains("arm")){ b.classList.add("arm"); b.textContent = "למחוק את התרגיל?"; break; }
       const id = b.dataset.id, e = BYID[id]; CUSTOM = CUSTOM.filter(c => c.id !== id); rebuild(); saveCustom();
       closeModal(); renderAll(); toast(`${e ? e.he : "התרגיל"} נמחק מהספרייה`); break; }
-    case "chT": CH.tid = b.dataset.id; CH.day = T[CH.tid] && T[CH.tid].days.length === 1 ? 0 : null; renderChooser(); break;
+    case "chT": { CH.tid = b.dataset.id; const t = T[CH.tid]; if (!t) break; const P = ensureProgs(t);
+      CH.pid = P.length === 1 ? P[0].id : null; CH.day = CH.pid && progDays(t, CH.pid).length === 1 ? 0 : null; renderChooser(); break; }
+    case "chP": { CH.pid = b.dataset.id; const t = T[CH.tid]; CH.day = t && progDays(t, CH.pid).length === 1 ? 0 : null; renderChooser(); break; }
     case "chD": CH.day = +b.dataset.i; renderChooser(); break;
-    case "chA": addToProgram(CH.tid, CH.day, b.dataset.g, CH.id); break;
-    case "chBack": if (CH.day != null && T[CH.tid] && T[CH.tid].days.length > 1) CH.day = null; else { CH.tid = null; CH.day = null; } renderChooser(); break;
+    case "chA": addToProgram(CH.tid, CH.pid, CH.day, b.dataset.g, CH.id); break;
+    case "chBack": { const t = T[CH.tid], multiP = t && ensureProgs(t).length > 1;
+      if (CH.day != null && t && progDays(t, CH.pid).length > 1) CH.day = null;
+      else if (CH.pid != null && multiP){ CH.pid = null; CH.day = null; }
+      else { CH.tid = null; CH.pid = null; CH.day = null; }
+      renderChooser(); break; }
     case "dadd": { const id = b.dataset.id; if (!cur()){ toggle(id); break; }
       // adding from the exercise window: put it in and go straight to the program, inside that body area
       if (!inDay(id)){ toggle(id); const e = BYID[id]; closeModal(); $("picker").hidden = true; setAdding(false); setView("lib");
@@ -4641,7 +4657,7 @@ document.addEventListener("focusout", ev => { const el = ev.target; if (el.datas
 renderAll();
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796050850";
+const APPV = "1796051094";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
