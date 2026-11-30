@@ -1342,8 +1342,43 @@ ZP.calf=e=>{const n=e.en;
   const fr=[CALF(0),CALF(9)].map(f=>zp(f,zHeld(e.eq)));
   return /bosu/i.test(n)?zBosu(fr):fr;
 };
-ZP.sidelie=e=>[{H:[100,190],t:180,th:0,sh:0,A:[50,199],g:1},{H:[100,190],t:180,th:0,sh:0,L2:add([100,190],73,-32),A:[50,199],g:1,label:"רגל עולה"}];
-ZP.clam=e=>[{H:[100,190],t:180,th:-30,sh:120,A:[50,199],g:1},{H:[100,190],t:180,th:-30,sh:120,th2:-70,sh2:80,A:[50,199],g:1,label:"ברך נפתחת"}];
+ZP.sidelie=e=>ZRAW_SIDELIE(/adduction/i.test(e.en));
+ZP.sidelie2D=e=>[{H:[100,190],t:180,th:0,sh:0,A:[50,199],g:1},{H:[100,190],t:180,th:0,sh:0,L2:add([100,190],73,-32),A:[50,199],g:1,label:"רגל עולה"}];
+// side-lying hip work in 3D: lying on the left side, legs long, head on the lower arm, top hand on the floor in front.
+// abduction: the top leg rises toward the ceiling. adduction: the top leg is bent with its foot on the floor in front,
+// and the bottom leg rises
+function ZRAW_SIDELIE(add){const G=-(GY+3.5),X0=150,flat=ZP.sidelie2D();
+  const pose=open=>{const N=[X0,G+16,0],P=[X0-50,G+13,0];
+    const k={neck:N,head:[X0+17,G+19,1],pelv:P,shL:[X0,G+3,0],shR:[X0,G+29,0],
+      elL:[X0+28,G+4,6],wrL:[X0+50,G+5,10],elR:[X0-4,G+22,20],wrR:[X0+8,G+5,30],
+      hpL:[P[0],G+5,0],hpR:[P[0],G+21,0]};
+    const leg=(h,a)=>{const c=Math.cos(a),s=Math.sin(a);return [[h[0]-37*c,h[1]+37*s,h[2]],[h[0]-73*c,h[1]+73*s,h[2]]];};
+    [k.knL,k.ftL]=leg(k.hpL,add&&open?0.38:0);
+    if(add){k.knR=[P[0]-8,G+13,32];k.ftR=[P[0]-36,G+4,40];}
+    else [k.knR,k.ftR]=open?leg(k.hpR,0.62):[[P[0]-37,G+15,0],[P[0]-73,G+13,0]];
+    return k;};
+  const lab=add?"הרגל התחתונה עולה":"רגל עולה";
+  return [{kind:"raw",K:pose(false),g:true,props3d:[],az:0.35,el:0.35,flat:flat[0]},{kind:"raw",K:pose(true),g:true,props3d:[],az:0.35,el:0.35,flat:X(flat[1],{label:lab})}];}
+ZP.clam=e=>ZRAW_CLAM(e.eq==="bd");
+// clamshell in 3D: lying on the left side, head on the lower arm, hips bent ~45°, knees ~90°, feet together;
+// the top knee opens toward the ceiling while the feet stay together (a mini band just above the knees)
+function ZRAW_CLAM(band){const G=-(GY+3.5),X0=150,c45=Math.SQRT1_2;
+  const flat=[{H:[100,190],t:180,th:-30,sh:120,A:[50,199],g:1},{H:[100,190],t:180,th:-30,sh:120,th2:-70,sh2:80,A:[50,199],g:1,label:"ברך נפתחת"}];
+  const rot=(p,o,ax,a)=>{// p turned by a about the line through o along ax (Rodrigues)
+    const v=[p[0]-o[0],p[1]-o[1],p[2]-o[2]],L=Math.hypot(...ax),u=ax.map(x=>x/L),c=Math.cos(a),s=Math.sin(a),d=u[0]*v[0]+u[1]*v[1]+u[2]*v[2];
+    const cr=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+    return [0,1,2].map(i=>o[i]+v[i]*c+cr[i]*s+u[i]*d*(1-c));};
+  const pose=open=>{const N=[X0,G+16,0],P=[X0-50,G+13,0];
+    const k={neck:N,head:[X0+17,G+19,1],pelv:P,shL:[X0,G+3,0],shR:[X0,G+29,0],
+      elL:[X0+28,G+4,6],wrL:[X0+50,G+5,10],elR:[X0-4,G+22,20],wrR:[X0+8,G+5,30],
+      hpL:[P[0],G+5,0],hpR:[P[0],G+21,0]};
+    const th=[-37*c45,0,37*c45],sh=[-36*c45,0,-36*c45];
+    k.knL=[k.hpL[0]+th[0],G+5,th[2]];k.ftL=[k.knL[0]+sh[0],G+5,k.knL[2]+sh[2]];
+    k.knR=[k.hpR[0]+th[0],G+15,th[2]];k.ftR=[k.knR[0]+sh[0],G+14,k.knR[2]+sh[2]];
+    if(open) k.knR=rot(k.knR,k.hpR,[k.ftR[0]-k.hpR[0],k.ftR[1]-k.hpR[1],k.ftR[2]-k.hpR[2]],0.85);
+    return k;};
+  const pr=band?[{kband:true}]:[];
+  return [{kind:"raw",K:pose(false),g:true,props3d:pr,az:-0.5,el:0.8,flat:flat[0]},{kind:"raw",K:pose(true),g:true,props3d:pr,az:-0.5,el:0.8,flat:flat[1]}];}
 ZP.copen=e=>ZRAW_SIDEPLANK({copen:true,short:/short/i.test(e.en)});
 ZP.copen2D=e=>[{H:[60,176],t:180,L:[133,166],A:[16,199],eb:[0,-1],g:1,pr:[box(120,169.5,36)]},{H:[64,160],t:ang([64,160],[15,170]),L:[133,166],A:[16,199],eb:[0,-1],g:1,pr:[box(120,169.5,36)],label:"אגן מורם"}];
 ZP.walk=e=>[X(ZHALF,{t:-80,A:zHang(X(ZHALF,{t:-80})),eb:[0,1],L2:[44,200],pr:[box(68,150,40,4)]}),X(ZHALF,{t:-80,A:zHang(X(ZHALF,{t:-80})),eb:[0,1],L:[60,200],L2:[96,200],pr:[box(68,150,40,4)],label:"צעד"})];
@@ -2817,6 +2852,7 @@ function build(host,frames,opt){opt=opt||{};
       const barM=new T.Group(),bar=new T.Mesh(cyl,mSteel);barM.add(bar);bar.scale.set(1.3,104,1.3);bar.rotation.x=Math.PI/2;
       for(const z of [-36,36]){const g=new T.Mesh(cyl,mRub);g.scale.set(1.9,16,1.9);g.rotation.x=Math.PI/2;g.position.z=z;barM.add(g);}
       scene.add(barM);dyn.push({pdbar:true,top:V(tp),bar:barM,m:new T.Mesh(cyl,mSteel)});}
+    for(const q of f0.props3d||[]) if(q.kband) dyn.push({kband:true,m1:new T.Mesh(cyl,mBand),m2:new T.Mesh(cyl,mBand)});
     for(const q of f0.props3d||[]) if(q.cable){const a=q.cable.from;
       // pulley column beside the body, the cable from its low pulley to the cuff
       // (a high pulley: the column runs from the floor to just above it)
@@ -2875,6 +2911,9 @@ function build(host,frames,opt){opt=opt||{};
         const mid=gL.clone().add(gR).multiplyScalar(0.5),ax=gR.clone().sub(gL);d.bar.position.copy(mid);aim(d.bar,ax.lengthSq()>1?ax:new T.Vector3(0,0,1));
         place(d.m,mid,d.top,0.7);continue;}
       if(d.held){placeKit(d.kit,"W",k.wrL);continue;}
+      if(d.kband){// a mini band around both thighs just above the knees: two strands, one on each side of the thighs
+        const at=(h,n)=>V(k[h]).lerp(V(k[n]),0.78),a=at("hpL","knL"),b=at("hpR","knR"),dir=V(k.knL).sub(V(k.hpL)).normalize().multiplyScalar(3);
+        place(d.m1,a.clone().add(dir),b.clone().add(dir),1.2);place(d.m2,a.clone().sub(dir),b.clone().sub(dir),1.2);continue;}
       if(d.cable){// ends at the cuff just above the ankle: on the model's ankle when it is shown
         let e=V(k[d.cable]);const lim=d.cable.slice(0,2)==="ft"?"foot":"hand";
         if(Mo&&Mo.side){const w=new T.Vector3();Mo.bones[lim+Mo.side[d.cable.slice(-1)]].getWorldPosition(w);e=w.add(new T.Vector3(0,lim==="foot"?3:0,0));}
@@ -4594,7 +4633,7 @@ document.addEventListener("focusout", ev => { const el = ev.target; if (el.datas
 renderAll();
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796049877";
+const APPV = "1796050663";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
