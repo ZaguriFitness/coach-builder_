@@ -186,7 +186,7 @@ html{scrollbar-width:none}
 html::-webkit-scrollbar{display:none;width:0}
 .items{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .it{border:1.5px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px;background:var(--chalk)}
-.ith{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:8px;align-items:start}
+.ith{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:start}
 .itn{width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--surface);display:grid;place-items:center;font-family:var(--display);font-size:.95rem;font-variant-numeric:tabular-nums}
 .itt b{display:block;line-height:1.3}
 .x{border:0;background:transparent;color:var(--muted);font-size:1.3rem;line-height:1;padding:2px 6px;border-radius:6px}
@@ -548,11 +548,19 @@ body[data-v="tr"] #layout,body[data-v="tr"] #addbar,body[data-v="care"] #layout,
 .gtopl{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-width:0}
 .gtopl .ghn{font-family:var(--display);font-size:1.6rem;font-weight:800;color:var(--accent)}
 .gtopl .ghm{color:var(--muted);font-size:.9rem}
-.gaddtop{list-style:none;margin:0 0 12px;display:flex;justify-content:center}
+.gaddtop{list-style:none;margin:0 0 12px;display:flex;justify-content:flex-start}
 .gaddtop button{width:auto;padding:7px 14px;font-size:.88rem;font-weight:700;border-radius:999px;background:transparent;color:var(--accent);border:1.5px solid color-mix(in srgb,var(--v2) 60%,transparent);box-shadow:none}
 .gaddtop button:active{background:color-mix(in srgb,var(--v2) 15%,transparent)}
 
 .tcard{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* iPhone-style swipe to delete: drag a row left and a red "מחק" shows on its right */
+.sw{position:relative;touch-action:pan-y;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.sw.drag{transition:none;-webkit-user-select:none;user-select:none}
+:has(> .sw){overflow-x:clip}
+li:has(> .ex.sw){overflow-x:clip}
+.swdel{position:absolute;top:0;bottom:0;left:calc(100% + 6px);width:78px;border:0;border-radius:12px;background:#E8483A;color:#fff;font-weight:700;font-size:.95rem;padding:0;box-shadow:none}
+.srow .swdel{width:66px;border-radius:10px}
+.swt .tcard{width:100%}
 .thint{color:var(--muted);font-size:.85rem;text-align:center;margin:16px 0 0}
 
 /* names on one line */
@@ -571,7 +579,7 @@ body[data-v="tr"] #layout,body[data-v="tr"] #addbar,body[data-v="care"] #layout,
 
 /* sets: one row per set with its own reps and weight */
 .sets{display:grid;gap:6px;margin:10px 0 8px}
-.shead,.srow{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 36px;gap:8px;align-items:center}
+.shead,.srow{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}
 .shead span{font-size:.78rem;color:var(--muted);text-align:center;font-weight:600}
 .snum{width:30px;height:30px;border-radius:999px;border:1.5px solid var(--accent);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:.9rem;justify-self:center}
 .srow input{width:100%;min-width:0;text-align:center;font-size:1.05rem;padding:9px 6px;border-radius:12px}
@@ -674,7 +682,7 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
   <section class="vtr" id="vtr" hidden aria-label="מתאמנים">
     <div class="vthead"><h2>מתאמנים</h2><button type="button" class="primary" data-act="newT">+ מתאמן חדש</button></div>
     <div class="tlist" id="trainees"><span class="loading">טוען מתאמנים…</span></div>
-    <p class="thint">למחיקת מתאמן: לחיצה ארוכה על הכרטיס</p>
+    <p class="thint">למחיקה: מחליקים את הכרטיס שמאלה</p>
   </section>
 
   <div class="layout solo" id="layout">
@@ -3285,7 +3293,7 @@ function renderTrainees(){
   el.innerHTML = ids.length ? ids.map(id => {
     const t = T[id], n = t.days.reduce((a,d)=>a+d.items.length,0);
     const meta = [t.goal, LVL[t.level] ? "רמה: " + LVL[t.level] : "", t.days.length > 1 ? t.days.length + " אימונים" : ""].filter(Boolean).join(" · ");
-    return `<button type="button" class="tcard" data-act="pick" data-id="${id}" aria-pressed="${id===activeId}"><span><b>${esc(t.name)}</b><small>${esc(meta)}</small></span><span class="tcc"><b>${n}</b><small>תרגילים</small></span></button>`;
+    return `<div class="sw swt"><button type="button" class="tcard" data-act="pick" data-id="${id}" aria-pressed="${id===activeId}"><span><b>${esc(t.name)}</b><small>${esc(meta)}</small></span><span class="tcc"><b>${n}</b><small>תרגילים</small></span></button><button type="button" class="swdel" data-act="askdelT" data-id="${id}" aria-label="מחק את ${esc(t.name)}">מחק</button></div>`;
   }).join("") : `<p class="tempty">עוד אין מתאמנים. לחצו "+ מתאמן חדש" כדי להתחיל.</p>`;
   renderTabs();
   renderCloud();
@@ -3420,7 +3428,7 @@ function inDay(id){ const d = curDay(); return d ? d.items.some(it => it.x === i
 
 function card(e){
   const on = inDay(e.id);
-  return `<li><div class="ex${on?" on":""}"><button type="button" class="exb${e.own?"":" hasth"}" data-act="info" data-id="${esc(e.id)}">
+  return `<li><div class="ex${on?" on":""}${e.own?" sw":""}">${e.own?`<button type="button" class="swdel" data-act="askdelown" data-id="${esc(e.id)}" aria-label="מחק את ${esc(e.he)}">מחק</button>`:""}<button type="button" class="exb${e.own?"":" hasth"}" data-act="info" data-id="${esc(e.id)}">
     ${e.own?"":`<img class="exth" src="ex/${esc(e.id)}.webp" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('hasth');this.remove()">`}<span class="exx"><span class="exl"><span class="exn fit1">${esc(e.he)}</span>${e.en?`<bdi class="exe exi" dir="ltr">${esc(e.en)}</bdi>`:""}</span>
     ${e.cue?`<span class="exc">${esc(e.cue)}</span>`:""}
     <span class="exm">${e.own?`<span class="tag own">שלי</span>`:""}<span class="more">הסבר והדמיה ›</span></span></span></button>
@@ -3757,14 +3765,14 @@ function renderPanelInner(p, t){
 function itemRow(it,i,list){
   const n = list.length, r = rank(it);
   const e = BYID[it.x] || {he:it.he||"תרגיל שנמחק", en:"", lvl:1};
-  return `<li class="it${it.done?" done":""}" data-i="${i}">
-    <div class="ith"><span class="itn">${i+1}</span><span class="itt"><button type="button" class="itlink" data-act="info" data-id="${esc(it.x)}"><span class="fit1">${esc(e.he)}</span></button></span><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}">${it.done?"✓ עשינו היום":"עשינו היום?"}</button><button type="button" class="x" data-act="rm" data-i="${i}" aria-label="הסר את ${esc(e.he)}">×</button></div>
+  return `<li class="it sw${it.done?" done":""}" data-i="${i}"><button type="button" class="swdel" data-act="rm" data-i="${i}" aria-label="מחק את ${esc(e.he)}">מחק</button>
+    <div class="ith"><span class="itn">${i+1}</span><span class="itt"><button type="button" class="itlink" data-act="info" data-id="${esc(it.x)}"><span class="fit1">${esc(e.he)}</span></button></span><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}">${it.done?"✓ עשינו היום":"עשינו היום?"}</button></div>
     <div class="sets">
-      <div class="shead"><span>סט</span><span>${isTL(it)?"זמן (דק')":"חזרות"}</span><span>${isTL(it)?"רמה":"משקל (ק\"ג)"}</span><span></span></div>
-      ${setsArr(it).map((x,si) => `<div class="srow"><span class="snum">${si+1}</span>
+      <div class="shead"><span>סט</span><span>${isTL(it)?"זמן (דק')":"חזרות"}</span><span>${isTL(it)?"רמה":"משקל (ק\"ג)"}</span></div>
+      ${setsArr(it).map((x,si) => `<div class="srow${it.sets.length>1?" sw":""}"><span class="snum">${si+1}</span>
         <input data-sf="r" data-i="${i}" data-si="${si}" value="${esc(x.r)}" inputmode="${isTL(it)?"decimal":"text"}" aria-label="${isTL(it)?"זמן בדקות":"חזרות"} בסט ${si+1}">
         <input data-sf="w" data-i="${i}" data-si="${si}" value="${esc(x.w)}" inputmode="decimal" placeholder="—" aria-label="${isTL(it)?"רמה":"משקל"} בסט ${si+1}">
-        <button type="button" class="sdel" data-act="sdel" data-i="${i}" data-si="${si}" ${it.sets.length>1?"":"disabled"} aria-label="מחק סט ${si+1}">−</button></div>`).join("")}
+        ${it.sets.length>1?`<button type="button" class="swdel" data-act="sdel" data-i="${i}" data-si="${si}" aria-label="מחק סט ${si+1}">מחק</button>`:""}</div>`).join("")}
       <button type="button" class="sadd" data-act="sadd" data-i="${i}">+ הוסף סט</button>
       ${prevHint(it)}
     </div>
@@ -3775,6 +3783,49 @@ function itemRow(it,i,list){
     <!-- the coach asked: this field says only "הערות" (no tempo / cues / progress hint). Keep it that way. -->
     <input class="note" data-f="n" data-i="${i}" value="${esc(it.n)}" placeholder="הערות" id="f-n-${i}">
 </li>`;
+}
+// iPhone-style swipe to delete, for every row marked .sw (program exercises, sets, trainees, own exercises):
+// drag the row left → it slides and a red "מחק" appears on its right; tap it to delete.
+// A long swipe (past half the row) deletes at once. A tap anywhere else closes the open row.
+{ const W = 84; let S = null, open = null, swallowUntil = 0;
+  const wOf = r => { const d = r.querySelector(":scope > .swdel"); return d ? d.offsetWidth + 6 : W; };
+  const setX = (r, x) => { r.style.transform = x ? `translateX(${x}px)` : ""; };
+  const closeOpen = () => { if (open){ setX(open, 0); open.classList.remove("swo"); open = null; } };
+  document.addEventListener("pointerdown", ev => {
+    if (ev.pointerType === "mouse" && ev.button !== 0) return;
+    if (open && !open.contains(ev.target)){ closeOpen(); if (!ev.target.closest("#modal,.picker")) swallowUntil = Date.now() + 500; }
+    if (ev.target.closest(".swdel")){ S = null; return; }
+    const r = ev.target.closest(".sw"); if (!r){ S = null; return; }
+    S = {r, id:ev.pointerId, x:ev.clientX, y:ev.clientY, base: r === open ? -wOf(r) : 0, on:false, t:0};
+  }, true);
+  document.addEventListener("pointermove", ev => {
+    if (!S || ev.pointerId !== S.id) return;
+    const dx = ev.clientX - S.x, dy = ev.clientY - S.y;
+    if (!S.on){
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)){ S = null; return; }   // a scroll, not a swipe
+      if (Math.abs(dx) < 10) return;
+      S.on = true; S.r.classList.add("drag"); if (open && open !== S.r) closeOpen();
+      const a = document.activeElement; if (a && S.r.contains(a) && a.blur) a.blur();
+    }
+    let t = Math.min(0, S.base + dx); const w = wOf(S.r);
+    if (t < -w) t = -w + (t + w) * 0.75;     // keeps following, a little heavier, past the button
+    t = Math.max(t, -S.r.offsetWidth); S.t = t; setX(S.r, t); ev.preventDefault();
+  }, {passive:false});
+  const end = ev => {
+    if (!S || ev.pointerId !== S.id) return; const {r, on, t, base} = S; S = null;
+    if (!on){ if (base && ev.type === "pointerup"){ closeOpen(); swallowUntil = Date.now() + 500; } return; }
+    r.classList.remove("drag"); swallowUntil = Date.now() + 500;
+    if (ev.type === "pointerup" && t < -r.offsetWidth * 0.55){ const d = r.querySelector(":scope > .swdel"); closeOpen(); setX(r, 0); open = null; if (d) d.click(); return; }
+    if (t < -wOf(r) / 2){ setX(r, -wOf(r)); r.classList.add("swo"); open = r; }
+    else { setX(r, 0); r.classList.remove("swo"); if (open === r) open = null; }
+  };
+  document.addEventListener("pointerup", end, true); document.addEventListener("pointercancel", end, true);
+  // the click that ends a swipe (or that closes an open row) must not also open / press what is under the finger
+  document.addEventListener("click", ev => {
+    if (ev.target.closest(".swdel")){ setTimeout(closeOpen, 0); return; }   // the delete was pressed: the row slides back
+    if (ev.isTrusted && Date.now() < swallowUntil){ swallowUntil = 0; ev.stopPropagation(); ev.preventDefault(); } }, true);
+  // a re-render replaces the rows: forget the one that was open
+  new MutationObserver(() => { if (open && !open.isConnected) open = null; }).observe(document.body, {childList:true, subtree:true});
 }
 // long press on a trainee card (or right-click) → ask whether to delete that trainee
 function askDelT(id){ const x = T[id]; if (!x) return;
@@ -4399,6 +4450,9 @@ document.addEventListener("click", ev => {
     case "recat": openRecat(b.dataset.id); break;
     case "recatreset": recatEx(b.dataset.id, ""); break;
     case "renreset": renameEx(b.dataset.id, ""); break;
+    case "askdelT": askDelT(b.dataset.id); break;
+    case "askdelown": { const e = BYID[b.dataset.id]; openModal(`<h2>למחוק את ${esc(e ? e.he : "התרגיל")}?</h2><p class="hint">התרגיל יימחק מהספרייה. תוכניות שכבר יש בהן אותו שומרות עותק.</p>
+      <div class="macts"><button type="button" class="danger arm" data-act="delown" data-id="${esc(b.dataset.id)}">מחק</button><button type="button" class="ghost" data-act="cancel">ביטול</button></div>`); break; }
     case "delown": { // your own exercise: first tap asks, second deletes it from the library (programs keep their copy)
       if (!b.classList.contains("arm")){ b.classList.add("arm"); b.textContent = "למחוק את התרגיל?"; break; }
       const id = b.dataset.id, e = BYID[id]; CUSTOM = CUSTOM.filter(c => c.id !== id); rebuild(); saveCustom();
@@ -4540,7 +4594,7 @@ document.addEventListener("focusout", ev => { const el = ev.target; if (el.datas
 renderAll();
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796045240";
+const APPV = "1796045548";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
