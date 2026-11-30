@@ -52,6 +52,8 @@ h2{font-family:var(--display);font-weight:400;font-size:1.3rem;margin:0;text-wra
 
 .layout{display:grid;gap:20px;align-items:start}
 @media (min-width:980px){.layout{grid-template-columns:minmax(0,1fr) 410px}.layout.solo{grid-template-columns:minmax(0,1fr)}}
+/* wide screens: the trainee's program sits beside the exercises only after a trainee was opened; the "תרגילים" tab shows the exercises alone */
+@media (min-width:980px){#panel:not(.open){display:none}.layout:has(> #panel:not(.open)){grid-template-columns:minmax(0,1fr)}}
 
 /* library */
 .groups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;border:1.5px solid var(--line);border-radius:12px;padding:4px;background:var(--surface);margin-bottom:14px}
@@ -4663,7 +4665,7 @@ document.addEventListener("focusout", ev => { const el = ev.target; if (el.datas
 renderAll();
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796060726";
+const APPV = "1796060919";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
