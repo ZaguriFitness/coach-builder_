@@ -3277,13 +3277,16 @@ async function initCloud(){
     const base = `users/${user.uid}/`;
     const wrap = {collection: c => fs.collection(base + c), doc: path => fs.doc(base + path)};
     try {
-      // first sign-in: move what this browser already has into the empty cloud account
-      const snap = await wrap.collection("trainees").limit(1).get();
-      if (snap.empty){
-        const b = fs.batch();
-        for (const [id, t] of Object.entries(T)) b.set(wrap.collection("trainees").doc(id), JSON.parse(JSON.stringify(t)));
-        if (CUSTOM.length || Object.keys(NAMES).length || Object.keys(CATS).length) b.set(wrap.doc("custom/exercises"), {list:CUSTOM, names:NAMES, cats:CATS});
-        await b.commit();
+      // the first sign-in on this device: copy the trainees this device kept on its own into the account
+      // (only those the account does not have yet, so nothing in the cloud is overwritten), once per device and account
+      const mk = "cloud-merged-" + user.uid;
+      if (!pref(mk)){
+        const snap = await wrap.collection("trainees").get(), have = new Set(snap.docs.map(d => d.id));
+        const b = fs.batch(); let n = 0;
+        for (const [id, t] of Object.entries(T)) if (!have.has(id)){ b.set(wrap.collection("trainees").doc(id), JSON.parse(JSON.stringify(t))); n++; }
+        if (snap.empty && (CUSTOM.length || Object.keys(NAMES).length || Object.keys(CATS).length)){ b.set(wrap.doc("custom/exercises"), {list:CUSTOM, names:NAMES, cats:CATS}); n++; }
+        if (n) await b.commit();
+        pref(mk, "1");
       }
     } catch(e){ toast("הסנכרון נכשל. בדקו חיבור ונסו שוב."); CLOUD.user = null; return; }
     for (const k of Object.keys(T)) delete T[k];
@@ -4657,7 +4660,7 @@ document.addEventListener("focusout", ev => { const el = ev.target; if (el.datas
 renderAll();
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796051094";
+const APPV = "1796060412";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
