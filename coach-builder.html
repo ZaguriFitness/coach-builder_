@@ -560,6 +560,8 @@ body[data-v="tr"] #layout,body[data-v="tr"] #addbar,body[data-v="care"] #layout,
 li:has(> .ex.sw){overflow-x:clip}
 .swdel{position:absolute;top:0;bottom:0;left:calc(100% + 6px);width:78px;border:0;border-radius:12px;background:#E8483A;color:#fff;font-weight:700;font-size:.95rem;padding:0;box-shadow:none}
 .srow .swdel{width:66px;border-radius:10px}
+/* the red button exists only while a row is being swiped or is open (on iPad, rows sit side by side) */
+.sw:not(.drag):not(.swo) > .swdel{visibility:hidden}
 .swt .tcard{width:100%}
 .thint{color:var(--muted);font-size:.85rem;text-align:center;margin:16px 0 0}
 
@@ -3841,6 +3843,7 @@ function itemRow(it,i,list){
   const wOf = r => { const d = r.querySelector(":scope > .swdel"); return d ? d.offsetWidth + 6 : W; };
   const setX = (r, x) => { r.style.transform = x ? `translateX(${x}px)` : ""; };
   const closeOpen = () => { if (open){ setX(open, 0); open.classList.remove("swo"); open = null; } };
+  const hold = r => { r.classList.add("swo"); setTimeout(() => { if (r !== open) r.classList.remove("swo"); }, 260); };
   document.addEventListener("pointerdown", ev => {
     if (ev.pointerType === "mouse" && ev.button !== 0) return;
     if (open && !open.contains(ev.target)){ closeOpen(); if (!ev.target.closest("#modal,.picker")) swallowUntil = Date.now() + 500; }
@@ -3867,7 +3870,7 @@ function itemRow(it,i,list){
     r.classList.remove("drag"); swallowUntil = Date.now() + 500;
     if (ev.type === "pointerup" && t < -r.offsetWidth * 0.55){ const d = r.querySelector(":scope > .swdel"); closeOpen(); setX(r, 0); open = null; if (d) d.click(); return; }
     if (t < -wOf(r) / 2){ setX(r, -wOf(r)); r.classList.add("swo"); open = r; }
-    else { setX(r, 0); r.classList.remove("swo"); if (open === r) open = null; }
+    else { setX(r, 0); if (open === r) open = null; hold(r); }
   };
   document.addEventListener("pointerup", end, true); document.addEventListener("pointercancel", end, true);
   // the click that ends a swipe (or that closes an open row) must not also open / press what is under the finger
@@ -4660,7 +4663,7 @@ document.addEventListener("focusout", ev => { const el = ev.target; if (el.datas
 renderAll();
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796060412";
+const APPV = "1796060726";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
