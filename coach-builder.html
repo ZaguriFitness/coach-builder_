@@ -1938,7 +1938,7 @@ const ZSUBDEF={"legs.q":"squat","legs.h":"hinge","legs.g":"bridge","legs.c":"cal
   "full.plyo":"jump","full.comp":"thruster","full.metab":"cardio","full.agility":"balance"};
 function zpat(e){
   const g=e.g0||e.g,sub=e.sub0||e.sub;
-  if(g==="mob") return "mob";
+  if(g==="mob"&&!/short foot|towel scrunch|foot inversion|foot eversion|chin tuck/i.test(e.en||"")) return "mob";
   for(const [re,k] of ZRULES) if(re.test(e.en||"")) return k;
   return ZSUBDEF[g+"."+sub]||null;
 }
@@ -4540,7 +4540,7 @@ document.addEventListener("focusout", ev => { const el = ev.target; if (el.datas
 renderAll();
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796045182";
+const APPV = "1796045240";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
