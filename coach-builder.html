@@ -599,6 +599,20 @@ li:has(> .ex.sw){overflow-x:clip}
 .srow input{width:100%;min-width:0;text-align:center;font-size:1.05rem;padding:9px 6px;border-radius:12px}
 .sdel{width:32px;height:32px;padding:0;border-radius:999px;border:0;background:rgba(232,72,58,.18);color:#FF6B5B;font-size:1.3rem;line-height:1;display:grid;place-items:center;justify-self:center}
 .sdel:disabled{opacity:.3}
+.npad{position:fixed;z-index:90;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(420px,calc(100% - 20px));
+  display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px;border-radius:24px;border:1px solid var(--glass-b);
+  background:color-mix(in srgb,var(--surface) 92%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);box-shadow:0 22px 50px -14px rgba(0,0,0,.6);
+  -webkit-user-select:none;user-select:none;touch-action:manipulation}
+.npad[hidden]{display:none}
+.npad .npv{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 6px 4px;font-weight:700;color:var(--ink)}
+.npad .npv b{font-size:28px;font-variant-numeric:tabular-nums;min-height:34px;direction:ltr}
+.npad .npv small{opacity:.7;font-size:14px}
+.npad button{font:inherit;font-size:24px;font-weight:700;min-height:56px;border-radius:14px;border:1px solid var(--glass-b);background:var(--glass);color:var(--ink);cursor:pointer;touch-action:manipulation}
+.npad button:active{transform:scale(.96)}
+.npad .npok{background:var(--grad);color:#fff;border-color:transparent}
+.npad .npsm{font-size:17px}
+input.npon{outline:3px solid #FF8A1F;outline-offset:1px}
+body.npopen .panel{padding-bottom:340px}
 .sadd{justify-self:start;border:1px dashed color-mix(in srgb,var(--v2) 60%,transparent);background:transparent;color:var(--accent);border-radius:999px;padding:7px 14px;font-weight:700;margin-top:2px}
 .fields2{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 .srow input{border:1px solid var(--glass-b);background:var(--glass);color:var(--ink);font-variant-numeric:tabular-nums}
@@ -4840,9 +4854,41 @@ document.addEventListener("focusout", ev => { const el = ev.target; if (el.datas
 
 
 renderAll();
+// number pad for sets (reps / weight) on touch screens: works with a finger or the Apple Pencil, no system keyboard
+// needed. The field is found again on each key (the program may be re-drawn meanwhile). ⌨ hands over to the keyboard.
+{ const NP = {i:-1, si:-1, f:"", fresh:false}; let pad = null;
+  const fld = () => document.querySelector(`#panel input[data-sf="${NP.f}"][data-i="${NP.i}"][data-si="${NP.si}"]`);
+  const build = () => { pad = document.createElement("div"); pad.className = "npad"; pad.id = "npad"; pad.hidden = true; pad.dir = "ltr";
+    pad.innerHTML = `<div class="npv" dir="rtl"><small id="nplbl"></small><b id="npval"></b></div>` +
+      ["1","2","3","⌫","4","5","6","-","7","8","9",".","⌨","0","הבא","✓"].map(k => `<button type="button" data-k="${k}" class="${k==="✓"?"npok":k==="הבא"||k==="⌨"?"npsm":""}"${k==="⌫"?' aria-label="מחיקה"':k==="⌨"?' aria-label="מקלדת"':k==="✓"?' aria-label="סיום"':""}>${k}</button>`).join("");
+    document.body.appendChild(pad);
+    pad.addEventListener("pointerdown", ev => ev.preventDefault());
+    pad.addEventListener("click", ev => { const b = ev.target.closest("[data-k]"); if (!b) return; key(b.dataset.k); }); };
+  const mark = () => { document.querySelectorAll("input.npon").forEach(x => x.classList.remove("npon")); const el = fld(); if (el) el.classList.add("npon");
+    $("npval").textContent = el ? (el.value || "—") : ""; $("nplbl").textContent = `סט ${NP.si+1} · ${(el && el.getAttribute("aria-label")||"").split(" בסט")[0]}`; };
+  const open = el => { if (!pad) build(); Object.assign(NP, {i:+el.dataset.i, si:+el.dataset.si, f:el.dataset.sf, fresh:true}); pad.hidden = false; document.body.classList.add("npopen"); mark();
+    setTimeout(() => { const e = fld(); if (e){ const r = e.getBoundingClientRect(), top = pad.getBoundingClientRect().top; if (r.bottom > top - 10) window.scrollBy({top: r.bottom - top + 30, behavior:"smooth"}); } }, 30); };
+  const close = () => { if (!pad || pad.hidden) return; pad.hidden = true; document.body.classList.remove("npopen"); document.querySelectorAll("input.npon").forEach(x => x.classList.remove("npon")); };
+  const put = v => { const el = fld(); if (!el) return close(); el.value = v; el.dispatchEvent(new Event("input", {bubbles:true})); mark(); };
+  const key = k => { const el = fld(); if (!el) return close(); let v = NP.fresh ? "" : el.value;
+    if (k === "✓") return close();
+    if (k === "⌨"){ close(); el.inputMode = el.dataset.im || "text"; el.focus(); return; }
+    if (k === "הבא"){ const all = [...document.querySelectorAll("#panel input[data-sf]")], j = all.indexOf(el), n = all[j+1]; if (n) open(n); else close(); return; }
+    if (k === "⌫"){ v = (NP.fresh ? el.value : v).slice(0, -1); NP.fresh = false; return put(v); }
+    NP.fresh = false; put(v + k); };
+  // a finger or a pen on a set field opens the pad (a mouse keeps typing as usual)
+  document.addEventListener("pointerdown", ev => { const el = ev.target.closest && ev.target.closest("#panel input[data-sf]");
+    if (!el){ if (pad && !pad.hidden && !ev.target.closest("#npad")) close(); return; }
+    if (ev.pointerType === "mouse") return;
+    if (!el.dataset.im) el.dataset.im = el.getAttribute("inputmode") || "text";
+    el.inputMode = "none"; }, true);
+  document.addEventListener("click", ev => { const el = ev.target.closest && ev.target.closest("#panel input[data-sf]"); if (!el || el.inputMode !== "none") return; open(el); }, true);
+  // the program re-drawn: keep the mark on the field being edited
+  new MutationObserver(() => { if (pad && !pad.hidden){ const el = fld(); if (el && !el.classList.contains("npon")) el.classList.add("npon"); } }).observe($("panel"), {childList:true, subtree:true});
+}
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796322005";
+const APPV = "1796322391";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
