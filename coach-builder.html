@@ -3627,7 +3627,7 @@ function wheelSVG(){
     ${GROUPS.map((g,i) => { const [cx,cy] = pt((R+r)/2 + 8, mid(i)), [ix,iy] = pt((R+r)/2 + 4, mid(i));
       return `<g class="wseg" data-act="grp" data-g="${g.k}" role="button" tabindex="0" aria-label="${g.he}">
         <path d="${seg(i, R, r)}" class="wsf"/>
-        <image href="anatomy/wheel/${g.k}.webp" x="${(ix-62).toFixed(1)}" y="${(iy-62).toFixed(1)}" width="124" height="124" clip-path="url(#wc${i})" class="wimg2" preserveAspectRatio="xMidYMid slice"/>
+        <image href="anatomy/wheel/${g.k}.webp?r=2" x="${(ix-62).toFixed(1)}" y="${(iy-62).toFixed(1)}" width="124" height="124" clip-path="url(#wc${i})" class="wimg2" preserveAspectRatio="xMidYMid slice"/>
         <path d="${seg(i, R-5, r+5)}" class="wsl"/>
 </g>`; }).join("")}
     <circle cx="${C}" cy="${C}" r="${r-4}" class="wbase"/><circle cx="${C}" cy="${C}" r="${r-8}" class="whub"/><circle cx="${C}" cy="${C}" r="${r-15}" class="whub2"/>
@@ -4923,7 +4923,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796324416";
+const APPV = "1796324655";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
