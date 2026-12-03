@@ -188,7 +188,7 @@ html{scrollbar-width:none}
 html::-webkit-scrollbar{display:none;width:0}
 .items{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .it{border:1.5px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px;background:var(--chalk)}
-.ith{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:start}
+.ith{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:6px;align-items:start}
 .itn{width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--surface);display:grid;place-items:center;font-family:var(--display);font-size:.95rem;font-variant-numeric:tabular-nums}
 .itt b{display:block;line-height:1.3}
 .x{border:0;background:transparent;color:var(--muted);font-size:1.3rem;line-height:1;padding:2px 6px;border-radius:6px}
@@ -641,6 +641,8 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
 .deep{margin:0;padding-inline-start:20px;line-height:1.6}.deep li{margin:4px 0}ol.deep li::marker{color:var(--accent);font-weight:700}.deep.cues li::marker{color:var(--accent)}
 .donebtn{border:1px solid var(--glass-b);background:transparent;color:var(--muted);border-radius:999px;padding:4px 10px;font-size:.78rem;font-weight:600;white-space:nowrap}
 .donebtn[aria-pressed="true"]{background:#FFE58A;border-color:#F5B700;color:#3a2a00}
+
+.donebtn.todo[aria-pressed="true"]{background:#BFE3FF;border-color:#3E9BE0;color:#06304f}
 .it.done{box-shadow:inset 0 0 0 2px rgba(245,183,0,.55),var(--shadow);background:linear-gradient(0deg,rgba(255,229,138,.10),rgba(255,229,138,.10)),var(--card)}
 .pfoot{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
 .exb.hasth{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center}
@@ -1889,7 +1891,7 @@ ZP.seatcrunch=e=>[ZSEAT({A:[96,110],eb:[0,1]}),ZSEAT({t:-58,A:[110,130],eb:[0,1]
 ZP.ballsq=e=>[X(GB_D,{pr:[ZW("K")]}),X(GB_D,{pr:[ZW("K")],label:"לחיצה של הברכיים"})];
 ZP.sidelat=e=>ZRAW_SIDESH(true);
 ZP.sidelatOld=e=>[{H:[100,186],t:180,th:0,sh:0,A:[100,160],g:1,pr:[box(40,190,130,8),ZW()]},{H:[100,186],t:180,th:0,sh:0,A:[150,130],g:1,pr:[box(40,190,130,8),ZW()],label:"יד עולה"}];
-ZP.sleeper=e=>[{H:[100,190],t:180,th:0,sh:0,A:[136,170],eb:[0,1],g:1,label:"אמה נדחפת לרצפה"}];
+ZP.sleeper=e=>{const f=ZRAW_SIDESH(false);return [Object.assign({},f[1],{flat:X(f[1].flat,{pr:[]})}),Object.assign({},f[0],{flat:X(f[0].flat,{label:"אמה נדחפת לרצפה",pr:[]})})];};
 // standing cable hip extension: facing a low pulley, hands on the column, trunk leaning a little forward; the working
 // leg (model's left) stays straight and swings from slightly in front of the body to behind it, the cable on the ankle
 ZP.cablehipext=e=>{const b=X(ZST,{t:-80}),k0=zkeys(b),G=-(GY+3.5),hp=k0.hpL,L=Math.hypot(hp[0]-k0.ftL[0],hp[1]-k0.ftL[1]);
@@ -3722,7 +3724,7 @@ const b64u = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s +
 const ub64u = s => { s = s.replace(/-/g,"+").replace(/_/g,"/"); const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 async function packProg(t){
   const own = new Set(), days = t.days.map(d => ({name:d.name, items:d.items.map(it => { const e = BYID[it.x]; if (e && e.own) own.add(it.x);
-    return {x:it.x, he:(e||{he:it.he||""}).he, g:it.g, s:it.s, r:it.r, w:it.w, sets:setsArr(it), i:it.i, rest:it.rest, n:it.n, done:it.done||undefined}; })}));
+    return {x:it.x, he:(e||{he:it.he||""}).he, g:it.g, s:it.s, r:it.r, w:it.w, sets:setsArr(it), i:it.i, rest:it.rest, n:it.n, done:it.done||undefined, plan:it.plan||undefined}; })}));
   const data = {v:1, from:(CLOUD.user&&CLOUD.user.displayName)||"", name:t.name, goal:t.goal, level:t.level, days, custom:CUSTOM.filter(c => own.has(c.id))};
   const z = await new Response(new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer();
   return b64u(new Uint8Array(z)); }
@@ -3748,7 +3750,7 @@ function applyImport(){ const P = IMP; if (!P) return; IMP = null;
   if ((P.custom||[]).length){ rebuild(); saveCustom(); }
   const id = "me", old = T[id];
   T[id] = {name:P.name, goal:P.goal||"", level:P.level||1, notes:old ? old.notes : "", created:old ? old.created : Date.now(), mine:true,
-    days:P.days.map(d => ({id:"d-"+uid(), name:d.name, items:d.items.map(it => { const o = Object.assign({}, it); if (!o.done) delete o.done; if (!o.g) delete o.g; return o; })})),
+    days:P.days.map(d => ({id:"d-"+uid(), name:d.name, items:d.items.map(it => { const o = Object.assign({}, it); if (!o.done) delete o.done; if (!o.plan) delete o.plan; if (!o.g) delete o.g; return o; })})),
     logs:old ? old.logs || [] : []};
   save(id); activeId = id; activeDay = 0; PCAT = null; closeModal(); setView("lib"); renderAll(); $("panel").classList.add("open");
   toast(old ? "התוכנית עודכנה. ההיסטוריה שלך נשמרה" : "התוכנית נשמרה באפליקציה"); }
@@ -3868,14 +3870,14 @@ function renderPanelInner(p, t){
     ${PCAT ? "" : `<div class="pfoot">
       <button type="button" class="primary" data-act="send">שליחת התוכנית</button>
       <button type="button" class="ghost" data-act="logsave">✓ שמירת האימון</button>
-      ${t.days.some(x => x.items.some(it => it.done)) ? `<button type="button" class="ghost" data-act="cleardone">ניקוי סימוני "עשינו היום"</button>` : ""}
+      ${t.days.some(x => x.items.some(it => it.done || it.plan)) ? `<button type="button" class="ghost" data-act="cleardone">ניקוי סימונים</button>` : ""}
     </div>`}`;
 }
 function itemRow(it,i,list){
   const n = list.length, r = rank(it);
   const e = BYID[it.x] || {he:it.he||"תרגיל שנמחק", en:"", lvl:1};
   return `<li class="it sw${it.done?" done":""}" data-i="${i}"><button type="button" class="swdel" data-act="rm" data-i="${i}" aria-label="מחק את ${esc(e.he)}">מחק</button>
-    <div class="ith"><span class="itn">${i+1}</span><span class="itt"><button type="button" class="itlink" data-act="info" data-id="${esc(it.x)}"><span class="fit1">${esc(e.he)}</span></button></span><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}">${it.done?"✓ עשינו היום":"עשינו היום?"}</button></div>
+    <div class="ith"><span class="itn">${i+1}</span><span class="itt"><button type="button" class="itlink" data-act="info" data-id="${esc(it.x)}"><span class="fit1">${esc(e.he)}</span></button></span><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}">${it.plan?"✓ נעשה היום":"נעשה היום?"}</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}">${it.done?"✓ עשינו היום":"עשינו היום?"}</button></div>
     <div class="sets">
       <div class="shead"><span>סט</span><span>${isTL(it)?"זמן (דק')":"חזרות"}</span><span>${isTL(it)?"רמה":"משקל (ק\"ג)"}</span></div>
       ${setsArr(it).map((x,si) => `<div class="srow${it.sets.length>1?" sw":""}"><span class="snum">${si+1}</span>
@@ -4618,8 +4620,9 @@ document.addEventListener("click", ev => {
     case "sdel": { const it = curDay().items[+b.dataset.i]; if (!it) break; const S = setsArr(it);
       if (S.length > 1) S.splice(+b.dataset.si, 1); syncSets(it); save(activeId); renderPanel(); break; }
     case "easier": swap(+b.dataset.i, -1); break;
+    case "todo": { const it = curDay().items[+b.dataset.i]; if (it){ it.plan = !it.plan; save(activeId); renderPanel(); } break; }
     case "done": { const it = curDay().items[+b.dataset.i]; if (it){ it.done = !it.done; save(activeId); renderPanel(); } break; }
-    case "cleardone": { const tt = cur(); if (tt){ tt.days.forEach(x => x.items.forEach(it => { delete it.done; })); save(activeId); renderPanel(); toast("הסימונים נוקו"); } break; }
+    case "cleardone": { const tt = cur(); if (tt){ tt.days.forEach(x => x.items.forEach(it => { delete it.done; delete it.plan; })); save(activeId); renderPanel(); toast("הסימונים נוקו"); } break; }
     case "harder": swap(+b.dataset.i, 1); break;
     case "send": openSend(); break;
     case "savepng": saveDoc("png", b.dataset.n); break;
@@ -4720,7 +4723,7 @@ document.addEventListener("focusout", ev => { const el = ev.target; if (el.datas
 renderAll();
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796060919";
+const APPV = "1796310445";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
