@@ -3310,7 +3310,7 @@ function attachDb(d){
       if (ch.type === "removed") delete T[id];
       else T[id] = JSON.parse(JSON.stringify(ch.doc.data()));
     }
-    ready = true; pickActive(); renderAll(); importFromHash();
+    ready = true; pickActive(); typing() ? renderQuiet() : renderAll(); importFromHash();
   }, () => { ready = true; renderAll(); toast("לא הצלחתי לטעון את המתאמנים"); });
   db.doc("custom/exercises").onSnapshot(s => {
     CUSTOM = s.exists ? (s.data().list || []).map(x => ({...x})) : [];
@@ -4050,7 +4050,13 @@ function renderBar(){
   $("barT").textContent = t ? `${t.name} · ${d.name}` : "אין מתאמן נבחר";
   $("barS").textContent = t ? `${d.items.length}${planN(d)} תרגילים ביום הזה` : "לחצו כדי ליצור מתאמן";
 }
-function renderAll(){ const t = cur(); $("panel").hidden = !t; $("layout").classList.toggle("solo", !t); if (!t) $("panel").classList.remove("open"); renderTrainees(); renderLibrary(); renderPanel(); renderBar(); }
+// while a field in the program is being typed in, a sync from the cloud must not rebuild it under the finger:
+// everything else refreshes now, the program itself once the typing is over
+let panelStale = false;
+function typing(){ const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && $("panel").contains(a); }
+function renderQuiet(){ const t = cur(); if (!t){ renderAll(); return; } renderTrainees(); renderLibrary(); renderBar(); panelStale = true; }
+$("panel").addEventListener("focusout", () => setTimeout(() => { if (panelStale && !typing()){ panelStale = false; renderPanel(); } }, 300));
+function renderAll(){ panelStale = false;  const t = cur(); $("panel").hidden = !t; $("layout").classList.toggle("solo", !t); if (!t) $("panel").classList.remove("open"); renderTrainees(); renderLibrary(); renderPanel(); renderBar(); }
 
 // ===================== actions =====================
 let toastT;
@@ -4822,7 +4828,7 @@ document.addEventListener("focusout", ev => { const el = ev.target; if (el.datas
 renderAll();
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796313173";
+const APPV = "1796315080";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
