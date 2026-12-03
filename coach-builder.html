@@ -1654,6 +1654,8 @@ ZP.backlow=e=>{const n=e.en;
 ZP.curl=e=>{const n=e.en,eq=e.eq;
   const p=eq==="cb"?[ZC([100,200])]:eq==="bd"?[ZC([84,200])]:[ZW()];
   if(/trx|ring/i.test(n)){const H1=add([60,200],73,-112),S1=add(H1,50,-112);return [{H:H1,t:-112,L:[60,200],A:add(S1,53,-18),g:1,pr:[ring("W",55)]},{H:add([60,200],73,-100),t:-100,L:[60,200],A:add(add(add([60,200],73,-100),50,-100),20,-30),eb:[0,1],g:1,pr:[ring("W",55)],label:"ידיים למצח"}];}
+  if(/spider/i.test(n)){const b={H:[60,138],t:-38,L:[22,198],kb:[1,0.1],g:1,pr:[]};
+    return ZRAW_PADDED([X(b,{ua:90,fa:90,pr:[ZW()]}),X(b,{ua:90,fa:-50,pr:[ZW()],label:"כפיפה"})]);}
   if(/preacher|spider/i.test(n)){const b=ZSEAT({pr:[box(40,165.5,48),box(86,120,16,20)]});return [X(b,{ua:40,fa:60,pr:[...b.pr,ZW()]}),X(b,{ua:40,fa:-100,pr:[...b.pr,ZW()],label:"כפיפה"})];}
   if(/incline/i.test(n)){const b=ZINCL({});return [X(b,{ua:100,fa:100,pr:[...b.pr,ZW()]}),X(b,{ua:100,fa:-40,pr:[...b.pr,ZW()],label:"כפיפה"})];}
   if(/concentration/i.test(n)){const b=ZSEAT({t:-60});return [X(b,{ua:80,fa:80,pr:[...b.pr,ZW()]}),X(b,{ua:80,fa:-60,pr:[...b.pr,ZW()],label:"כפיפה"})];}
@@ -1672,6 +1674,7 @@ ZP.tri=e=>{const n=e.en,eq=e.eq;
   if(/skull/i.test(n)) return [ZBP(null,null,{ua:-98,fa:178,pr:[ZBENCH,ZW()]}),ZBP(null,null,{ua:-98,fa:-96,pr:[ZBENCH,ZW()],label:"יישור"})];
   if(/bench-supported/i.test(n)){const b={H:[60,126],t:-8,L:[66,200],kb:[1,0],K2:null,L2:[24,163],kb2:[0,1],A2:[112,163],eb2:[0,1],g:1,pr:[box(16,166.5,140),ZW()]};
     return [X(b,{ua:176,fa:92}),X(b,{ua:176,fa:178,label:"יישור לאחור"})];}
+  if(/kickback/i.test(n)&&e.eq==="cb"){const b=X(ZHIP,{t:-35}),p=[ZC([175,196])];return [X(b,{A:null,ua:175,fa:95,pr:p}),X(b,{A:null,ua:175,fa:178,pr:p,label:"יישור לאחור"})];}
   if(/kickback/i.test(n)){const b={H:[60,136],t:-10,L:[62,200],kb:[1,0],A2:[118,163],eb2:[0,1],g:1,pr:[box(98,166.5,60),ZW()]};return [X(b,{ua:175,fa:95}),X(b,{ua:175,fa:178,label:"יישור לאחור"})];}
   const p=eq==="bd"?[ZC([104,0])]:[ZC([122,8])];
   return [X(ZST,{ua:90,fa:-25,pr:p}),X(ZST,{ua:90,fa:86,pr:p,label:"יישור למטה"})];
