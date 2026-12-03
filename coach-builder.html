@@ -1409,7 +1409,7 @@ ZP.quadkick=e=>[ZQUAD,X(ZQUAD,{th:180,sh:-90,th2:90,sh2:180,label:"רגל דוח
 ZP.hydrant=e=>{const k1=zkeys(X(ZQUAD,{th2:90,sh2:180})),k2=zkeys(X(ZQUAD,{th2:90,sh2:180}));
   const hp=k2.hpL;k2.knL=[hp[0]+2,hp[1]-6,hp[2]+36];k2.ftL=[k2.knL[0]-35,k2.knL[1]-2,k2.knL[2]];
   return [{kind:"raw",K:k1,g:true,props3d:[],flat:X(ZQUAD,{label:"עמידת שש"})},{kind:"raw",K:k2,g:true,props3d:[],flat:X(ZQUAD,{label:"ברך אחת לצד"})}];};
-ZP.birddog=e=>[ZQUAD,X(ZQUAD,{A:[170,140],A2:[118,199],eb2:[0,-1],th:180,sh:180,th2:90,sh2:180,label:"יד ורגל נגדיות"})];
+ZP.birddog=e=>[X(ZQUAD,{az:-0.3,el:0.2}),X(ZQUAD,{A:[170,140],A2:[118,199],eb2:[0,-1],th:180,sh:180,th2:90,sh2:180,az:-0.3,el:0.2,label:"יד ורגל נגדיות"})];
 ZP.adducmach=e=>{const b=ZSEAT({A:[70,166]}),ab=/abductor/i.test(e.en);
   const legs=(k,open)=>{for(const [s,sg] of [["L",1],["R",-1]]){const h=k["hp"+s],kn=k["kn"+s],ft=k["ft"+s],w=open?30:3;
       k["kn"+s]=[kn[0]-(open?5:0),kn[1],h[2]+sg*w];k["ft"+s]=[ft[0],ft[1],h[2]+sg*(w+2)];}return k;};
@@ -1473,8 +1473,8 @@ ZP.ohp=e=>{const n=e.en,eq=e.eq;
     return [zA(ZST,zShd(ZST),[0.3,1],{pr:p,label:"עמידת רק"}),zA(d,zShd(d),[0.3,1],{pr:p,label:"כפיפה קצרה"}),zA(ZST,zOver(ZST),[0,1],{pr:p,label:"דחיפה מעל הראש"})];}
   return [zA(ZST,zShd(ZST),[0.3,1],{pr:p}),zA(ZST,zOver(ZST),[0,1],{pr:p})];
 };
-ZP.fraise=e=>{if(/prone/i.test(e.en)){const b={H:[60,152],t:-32,L:[50,200],kb:[1,0],g:1,pr:[box(40,150,10)]},s=zS(b);
-    return [zA(b,[s[0]+2,s[1]+52],[0,1],{pr:[ZW()]}),zA(b,add(s,53,-32),[0,1],{pr:[ZW()],label:"ידיים קדימה בקו הגוף"})];}
+ZP.fraise=e=>{if(/prone/i.test(e.en)){const b={H:[60,138],t:-38,L:[22,198],kb:[1,0.1],g:1,pr:[]},s=zS(b);
+    return ZRAW_PADDED([zA(b,[s[0]+2,s[1]+52],[0,1],{pr:[ZW()]}),zA(b,add(s,53,-32),[0,1],{pr:[ZW()],label:"ידיים קדימה בקו הגוף"})]);}
   const p=e.eq==="cb"||e.eq==="bd"?[ZC([82,200])]:[ZW()];return [X(ZST,{ua:88,fa:88,pr:p}),X(ZST,{ua:-8,fa:-8,pr:p,label:"עד גובה העיניים"})];};
 
 // ---- raw 3D helpers (arms or legs moving out to the sides) ----
@@ -1520,6 +1520,11 @@ function ZRAW_FLY(inc){const b=inc?ZINCL({A:[46,92]}):ZBP([38,117],[0,1]);
     const bk=n[1]<0?n:[-n[0],-n[1]],o=12,a=[P[0]+bk[0]*o-u[0]*6,P[1]+bk[1]*o-u[1]*6],c=[N[0]+bk[0]*o+u[0]*4,N[1]+bk[1]*o+u[1]*4];
     pr=[{slab:[a,c,40,5]},{post:[a,[a[0],-(GY+3.5)]]}];}
   return [{kind:"raw",K:k2,g:true,props3d:pr,flat:zp(X(lo,{label:"פתיחה"}),ZW())},{kind:"raw",K:kTop,g:true,props3d:pr,flat:zp(X(b,{label:"סגירה מעל החזה"}),ZW())}];}
+// side frames → 3D with an inclined pad under the lower side of the trunk (prone on an incline bench)
+function ZRAW_PADDED(fr){const k0=zkeys(fr[0]),P=k0.pelv,N=k0.neck,d=[N[0]-P[0],N[1]-P[1]],l=Math.hypot(d[0],d[1]),u=[d[0]/l,d[1]/l],n=[-u[1],u[0]];
+  const bk=n[1]<0?n:[-n[0],-n[1]],o=11,a=[P[0]+bk[0]*o-u[0]*14,P[1]+bk[1]*o-u[1]*14],c=[N[0]+bk[0]*o-u[0]*2,N[1]+bk[1]*o-u[1]*2];
+  const pr=[{slab:[a,c,36,5]},{post:[a,[a[0],-(GY+3.5)]]}];
+  return fr.map(f=>({kind:"raw",K:zkeys(f),g:true,props3d:pr,flat:f}));}
 function ZRAW_APART(){const b=zA(ZST,zFwd(ZST,4),[0,1]);const k1=zkeys(b),k2=zkeys(b);
   for(const s of [["L",1],["R",-1]]){const sh=k2["sh"+s[0]];k2["el"+s[0]]=[sh[0]+12,sh[1]-1,sh[2]+s[1]*25];k2["wr"+s[0]]=[sh[0]+16,sh[1]-3,sh[2]+s[1]*50];}
   return [{kind:"raw",K:k1,g:true,props3d:[],flat:X(b,{label:"ידיים קדימה",pr:[ZC([140,82])]})},{kind:"raw",K:k2,g:true,props3d:[],flat:X(b,{label:"פתיחה לצדדים"})}];}
@@ -1527,7 +1532,8 @@ function ZRAW_JACK(){const k1=zkeys(X(ZST,{A:[84,129]}));const r=zabd(X(ZST,{A:[
   return [{kind:"raw",K:k1,g:true,props3d:[],flat:X(ZST,{label:"סגירה"})},X(r,{flat:X(ZST,{ua:-80,fa:-80,label:"פתיחה"})})];}
 function ZRAW_LATWALK(){const b=X(ZHALF,{t:-80,A:[100,130]});const k1=zkeys(b),k2=zabd(b,{z:30,x:30},5,"צעד לצד",26);
   k2.K.elL=k1.elL;k2.K.elR=k1.elR;k2.K.wrL=k1.wrL;k2.K.wrR=k1.wrR;
-  return [{kind:"raw",K:k1,g:true,props3d:[],flat:X(b,{label:"עמידה"})},X(k2,{flat:X(b,{label:"צעד לצד"})})];}
+  const pr=[{kband:true}];
+  return [{kind:"raw",K:k1,g:true,props3d:pr,az:1.1,el:0.2,flat:X(b,{label:"עמידה"})},X(k2,{props3d:pr,az:1.1,el:0.2,flat:X(b,{label:"צעד לצד"})})];}
 
 ZP.lraise=e=>ZRAW_LAT(false);
 ZP.halo=e=>[zA(ZST,[96,64],[1,1],{pr:[ZW()],label:"מול הפנים"}),zA(ZST,[84,40],[0,1],{pr:[ZW()],label:"מעל הראש"}),zA(ZST,[66,60],[-1,1],{pr:[ZW()],label:"מאחורי הראש"})].map((f,i)=>X(f,{rotY:[0,-20,20][i],pivot:[80]}));
@@ -1571,7 +1577,7 @@ ZP.pull=e=>{const n=e.en;
     "Weighted Pull-Up":"Weighted Muscle-Up","L-Sit Pull-Up":"Pull-Up","Tuck Front Lever":"Tuck Front Lever"};
   if(n==="Dead Hang"||n==="Towel Hang") return [X(FP.hang,{label:"החזקה",towel:n==="Towel Hang"})];
   if(n==="Weighted Pull-Up") return [X(FP.hang,{w:true}),X(FP.top,{w:true})];
-  if(n==="L-Sit Pull-Up") return [X(FP.hang,{legs:"tuck"}),X(FP.top,{legs:"tuck"})];
+  if(n==="L-Sit Pull-Up") return [X(FP.hang,{legs:"L"}),X(FP.top,{legs:"L"})];
   return ILL[m[n]]||ILL["Pull-Up"];
 };
 ZP.pulldown=e=>{const n=e.en;
@@ -1599,10 +1605,11 @@ ZP.row=e=>{const n=e.en,eq=e.eq;
   if(/seated|machine|wide-grip cable/i.test(n)){const b={H:[60,166],t:-90,L:[130,186],kb:[1,-1],g:1,pr:[box(32,171.5,56)]},s=zS(b),p=eq==="cb"?[ZC([200,126])]:[];
     return [zA(b,[s[0]+52,s[1]+8],[0,1],{pr:p}),zA(b,[s[0]+12,s[1]+20],[-1,0],{pr:p,label:"משיכה לבטן"})];}
   if(/band row/i.test(n)){const p=[ZC([200,96])];return [zA(ZST,zFwd(ZST,14),[0,1],{pr:p}),zA(ZST,[92,100],[-1,0],{pr:p,label:"משיכה"})];}
-  if(/one-arm/i.test(n)){const b={H:[60,136],t:-10,L:[62,200],kb:[1,0],A2:[118,163],eb2:[0,1],g:1,pr:[box(98,166.5,60)]},s=zS(b);
+  if(/one-arm|kroc/i.test(n)){const b={H:[60,136],t:-10,L:[62,200],kb:[1,0],A2:[118,163],eb2:[0,1],g:1,az:-0.45,el:0.25,pr:[box(98,166.5,60)]},s=zS(b);
     return [zA(b,[s[0]+2,s[1]+52],[0,1],{pr:[ZW()]}),zA(b,[s[0]-20,s[1]+16],[-1,-1],{pr:[ZW()],label:"מרפק למותן"})];}
-  if(/chest-supported|seal/i.test(n)){const b=/seal/i.test(n)?{H:[60,140],t:0,L:[60,140],th:0,sh:0,g:1,pr:[box(20,146.5,120)]}:{H:[60,152],t:-32,L:[50,200],kb:[1,0],g:1,pr:[box(40,150,10)]},s=zS(b);
+  if(/chest-supported|seal|incline dumbbell row/i.test(n)){const b=/seal/i.test(n)?{H:[60,140],t:0,L:[60,140],th:0,sh:0,g:1,pr:[box(20,146.5,120)]}:{H:[60,138],t:-38,L:[22,198],kb:[1,0.1],g:1,pr:[]},s=zS(b);
     if(/seal/i.test(n)){b.L=null;b.th=180;b.sh=180;}
+    else return ZRAW_PADDED([zA(b,[s[0]+2,s[1]+52],[0,1],{pr:[ZW()]}),zA(b,[s[0]-20,s[1]+16],[-1,-1],{pr:[ZW()],label:"משיכה"})]);
     return [zA(b,[s[0]+2,s[1]+52],[0,1],{pr:[ZW()]}),zA(b,[s[0]-20,s[1]+16],[-1,-1],{pr:[ZW()],label:"משיכה"})];}
   if(/front lever/i.test(n)) return ILL["Tuck Front Lever"];
   // standing / bent-over cable row: a step back from a low pulley, hinged ~45°, arms long toward the pulley,
@@ -1614,7 +1621,7 @@ ZP.row=e=>{const n=e.en,eq=e.eq;
 };
 ZP.shrug=e=>[zA(ZST,zHang(ZST),[0,1],{pr:[ZW()]}),zA(ZST,zHang(ZST),[0,1],{pr:[ZW(),{k:"mark",at:"S",dir:-90}],label:"כתפיים לאוזניים"})];
 ZP.upright=e=>[zA(ZST,[86,128],[0,1],{pr:[ZW()]}),zA(ZST,[92,82],[-1,-1],{pr:[ZW()],label:"מרפקים גבוהים"})];
-ZP.yraise=e=>{const b={H:[60,152],t:-32,L:[50,200],kb:[1,0],g:1,pr:[box(40,150,10)]},s=zS(b);return [zA(b,[s[0]+2,s[1]+52],[0,1],{pr:[ZW()]}),zA(b,add(s,53,-30),[0,1],{pr:[ZW()],label:"ידיים ב-Y"})];};
+ZP.yraise=e=>{const b={H:[60,138],t:-38,L:[22,198],kb:[1,0.1],g:1,pr:[]},s=zS(b);return ZRAW_PADDED([zA(b,[s[0]+2,s[1]+52],[0,1],{pr:[ZW()]}),zA(b,add(s,53,-30),[0,1],{pr:[ZW()],label:"ידיים ב-Y"})]);};
 ZP.backlow=e=>{const n=e.en;
   if(/bird dog/i.test(n)) return ZP.birddog(e);
   if(/superman/i.test(n)) return [{H:[100,196],t:180,th:0,sh:0,ua:180,fa:180,g:1},{H:[100,194],t:191,th:-9,sh:-9,ua:194,fa:194,g:1,label:"ידיים ורגליים עולות"}];
@@ -2039,7 +2046,7 @@ function frontJ(fr){
   if(fr.legs==="box"){kL=[bx-11,pL[1]+28];kR=[bx+11,pR[1]+28];fL=[bx-10,kL[1]+22];fR=[bx+10,kR[1]+22];}
   else if(fr.legs==="tuck"){kL=[bx-12,pL[1]-6];kR=[bx+12,pR[1]-6];fL=[bx-9,pL[1]+14];fR=[bx+9,pR[1]+14];}
   else {kL=[bx-9,pL[1]+37];kR=[bx+9,pR[1]+37];fL=[bx-8,kL[1]+36];fR=[bx+8,kR[1]+36];}
-  return {sL,sR,eL,eR,hL,hR,pL,pR,kL,kR,fL,fR,neck:[bx,by+sy-4],head:[bx,by+sy-17],by,eq:fr.eq||"bar",box:!!fr.box,band:!!fr.band,w:!!fr.w,towel:!!fr.towel};
+  return {sL,sR,eL,eR,hL,hR,pL,pR,kL,kR,fL,fR,neck:[bx,by+sy-4],head:[bx,by+sy-17],by,eq:fr.eq||"bar",box:!!fr.box,band:!!fr.band,w:!!fr.w,towel:!!fr.towel,lsit:fr.legs==="L"};
 }
 function frames3d(ex,r){
   if(RAW3D[ex]) return RAW3D[ex];
@@ -2138,6 +2145,8 @@ function to3dPts(fr){
     const sy=J.sL[1]-J.by,f=Math.max(0,Math.min(1,(52-sy)/32)),e=f*f*(3-2*f);
     if(e>0){const dz={neck:-21,head:-35,shL:-14,shR:-14,pelv:-6,hpL:-6,hpR:-6,knL:0,knR:0,ftL:7,ftR:7,elL:2,elR:2};
       for(const n in dz) k[n]=[k[n][0],k[n][1],k[n][2]+dz[n]*e];}
+    // L-sit: legs straight out in front at hip height
+    if(J.lsit) for(const sd of ["L","R"]){const h=k["hp"+sd];k["kn"+sd]=[h[0],h[1]+1,h[2]+37];k["ft"+sd]=[h[0],h[1]+2,h[2]+73];}
   } else if(fr.lie){const J=fr.J;
     // lying on the side: the drawing plane is the body's frontal plane, so left/right split inside the plane
     const dx=J.S[0]-J.H[0],dy=J.S[1]-J.H[1],d=Math.hypot(dx,dy)||1,n=[-dy/d,dx/d];
