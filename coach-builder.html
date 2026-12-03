@@ -4054,7 +4054,9 @@ function openPlan(){ const t = cur(); if (!t) return; planPick = t.days.length; 
 function dayNames(split, n){ const names = SPLITS[split].names; return Array.from({length:n}, (_,i) => names[i % names.length] + (i >= names.length ? " 2" : "")); }
 
 function openModal(html, wide){ try{TD.stop();}catch(e){} const m=$("mbox"); m.className = "mbox" + (wide?" wide":""); m.innerHTML = html; $("modal").hidden = false; m.scrollTop = 0; const f = wide ? m.querySelector(".dclose") : m.querySelector("input,select,textarea"); if (f){ f.readOnly = false; f.focus(); } }
-function closeModal(){ try{TD.stop();}catch(e){} $("modal").hidden = true; $("mbox").innerHTML = ""; }
+function closeModal(){ try{TD.stop();}catch(e){} $("modal").hidden = true; $("mbox").innerHTML = "";
+  // a rest running in the rest window keeps going in the small timer once the window closes
+  if (RT.inModal){ RT.inModal = false; if (RT.paused || RT.end > Date.now()){ const el = restEl(); el.hidden = false; el.classList.remove("done"); $("rtname").textContent = RT.name; paintRest(); tickRest(); } } }
 // ===== "+ הכנס לתוכנית" with no trainee open: pick the trainee, the workout (split programs) and the body area =====
 const CH = {id:null, tid:null, pid:null, day:null};
 function openChooser(id){ CH.id = id; CH.tid = null; CH.pid = null; CH.day = null; renderChooser(); }
@@ -4499,19 +4501,21 @@ function openRestSet(i){ const it = curDay().items[i]; if (!it) return; RS.it = 
     <p class="hint fit1">${esc(e.he)}</p>
     <div class="rsstep"><button type="button" data-act="rsd" data-d="-15" dir="ltr" aria-label="פחות 15 שניות">−15</button><b id="rsnum">${esc(restLbl(it.rest))}</b><button type="button" data-act="rsd" data-d="15" dir="ltr" aria-label="עוד 15 שניות">+15</button></div>
     <button type="button" class="primary rsgo" data-act="rstart">▶ התחל</button>`); }
-function startRest(v, name){
+function startRest(v, name, inModal){
   const sec = parseRest(v);
   if (!sec){ toast("רשמו קודם זמן מנוחה בשניות"); return; }
   // sound needs a tap to start: create it now, while we are inside the tap
   try { RT.audio = RT.audio || new (window.AudioContext||window.webkitAudioContext)(); RT.audio.resume && RT.audio.resume(); } catch(e){ RT.audio = null; }
-  const el = restEl(); el.hidden = false; el.classList.remove("done");
-  Object.assign(RT, {end: Date.now() + sec*1000, total: sec, left: sec, paused: false, name: name||""});
+  const el = restEl(); el.hidden = !!inModal; el.classList.remove("done");
+  Object.assign(RT, {end: Date.now() + sec*1000, total: sec, left: sec, paused: false, name: name||"", inModal: !!inModal});
   $("rtname").textContent = RT.name; tickRest();
 }
 function stopRest(){ cancelAnimationFrame(RT.raf); RT.left = 0; RT.paused = false; const el = $("rtimer"); if (el) el.hidden = true; }
 function fmtSec(t){ t = Math.ceil(t); return Math.floor(t/60) + ":" + String(t%60).padStart(2,"0"); }
 function paintRest(){
   const left = RT.paused ? RT.left : Math.max(0,(RT.end-Date.now())/1000);
+  if (RT.inModal && $("rsnum")){ $("rsnum").textContent = left > 0 ? fmtSec(left) : "סוף המנוחה!";
+    const g = document.querySelector(".rsgo"); if (g) g.textContent = left <= 0 ? "▶ התחל" : RT.paused ? "▶ המשך" : "❚❚ השהה"; }
   $("rtnum").textContent = fmtSec(left);
   $("rtfg").style.strokeDashoffset = String(276.5 * (1 - (RT.total ? left/RT.total : 0)));
   $("rtpause").textContent = RT.paused ? "המשך" : "השהה";
@@ -4520,7 +4524,8 @@ function paintRest(){
 function tickRest(){
   cancelAnimationFrame(RT.raf); if (RT.paused) return;
   const left = (RT.end - Date.now())/1000; paintRest();
-  if (left <= 0){ RT.left = 0; $("rtimer").classList.add("done"); $("rtname").textContent = "סוף המנוחה! לסט הבא"; ringRest(); return; }
+  if (left <= 0){ RT.left = 0; if (RT.inModal && $("rsnum")){ ringRest(); setTimeout(() => { if (RT.inModal && $("rsnum") && RT.left === 0 && RS.it){ $("rsnum").textContent = restLbl(RS.it.rest); } }, 2500); return; }
+    $("rtimer").classList.add("done"); $("rtname").textContent = "סוף המנוחה! לסט הבא"; ringRest(); return; }
   RT.raf = requestAnimationFrame(tickRest);
 }
 function ringRest(){
@@ -4612,8 +4617,14 @@ document.addEventListener("click", ev => {
     case "rm": { const d = curDay(); d.items.splice(+b.dataset.i,1); save(activeId); renderTrainees(); renderLibrary(); renderPanel(); renderBar(); break; }
     case "up": case "down": { const d = curDay(), i = +b.dataset.i, j = a==="up"?i-1:i+1; [d.items[i], d.items[j]] = [d.items[j], d.items[i]]; save(activeId); renderPanel(); break; }
     case "restset": openRestSet(+b.dataset.i); break;
-    case "rsd": { const it = RS.it; if (!it) break; it.rest = String(Math.max(0, Math.min(900, (parseRest(it.rest)||0) + +b.dataset.d))); save(activeId); $("rsnum").textContent = restLbl(it.rest); renderPanel(); break; }
-    case "rstart": { const it = RS.it; closeModal(); if (it) startRest(it.rest, (BYID[it.x]||{he:it.he||""}).he); break; }
+    case "rsd": { const it = RS.it; if (!it) break;
+      if (RT.inModal && (RT.paused ? RT.left > 0 : RT.end > Date.now())){ const d = +b.dataset.d;
+        if (RT.paused) RT.left = Math.max(1, RT.left + d); else RT.end = Math.max(Date.now()+1000, RT.end + d*1000); RT.total = Math.max(RT.total + d, 1); paintRest(); break; }
+      it.rest = String(Math.max(0, Math.min(900, (parseRest(it.rest)||0) + +b.dataset.d))); save(activeId); $("rsnum").textContent = restLbl(it.rest); renderPanel(); break; }
+    case "rstart": { const it = RS.it; if (!it) break;
+      if (RT.inModal && !RT.paused && RT.end > Date.now()){ RT.left = Math.max(0,(RT.end-Date.now())/1000); RT.paused = true; paintRest(); break; }
+      if (RT.inModal && RT.paused && RT.left > 0){ RT.paused = false; RT.end = Date.now() + RT.left*1000; tickRest(); break; }
+      startRest(it.rest, (BYID[it.x]||{he:it.he||""}).he, true); break; }
     case "rest": { const v = $("f-rest-"+b.dataset.i), it = curDay().items[+b.dataset.i]; startRest(v ? v.value : "", it ? (BYID[it.x]||{he:it.he||""}).he : ""); break; }
     case "sadd": { const it = curDay().items[+b.dataset.i]; if (!it) break; const S = setsArr(it), last = S[S.length-1] || {r:"", w:""};
       if (S.length < 20) S.push({r:last.r, w:last.w}); syncSets(it); save(activeId); renderPanel(); break; }
@@ -4723,7 +4734,7 @@ document.addEventListener("focusout", ev => { const el = ev.target; if (el.datas
 renderAll();
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796310445";
+const APPV = "1796310857";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
