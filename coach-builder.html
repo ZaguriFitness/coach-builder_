@@ -199,6 +199,7 @@ html::-webkit-scrollbar{display:none;width:0}
 .x{border:0;background:transparent;color:var(--muted);font-size:1.3rem;line-height:1;padding:2px 6px;border-radius:6px}
 .x:hover{color:var(--warn)}
 .fields{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.fields.fields1{grid-template-columns:minmax(0,1fr)}
 .fields label{display:grid;gap:2px;font-size:.72rem;color:var(--muted);font-weight:700}
 .fields input,.note{width:100%;min-width:0;border:1.5px solid var(--line);border-radius:8px;padding:5px 7px;background:var(--surface);font-size:.95rem;font-weight:400;color:var(--ink)}
 .fields input{text-align:center;font-variant-numeric:tabular-nums}
@@ -281,7 +282,8 @@ html::-webkit-scrollbar{display:none;width:0}
 .gadd button:hover{background:var(--accent-soft)}
 .itt .exm{margin-top:3px}
 .itlink{all:unset;cursor:pointer;font-weight:700;display:block;line-height:1.3}
-.itlink:hover{color:var(--accent);text-decoration:underline}
+@media (hover:hover) and (pointer:fine){.itlink:hover{color:var(--accent);text-decoration:underline}}
+.itlink,.it .itt{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .itlink:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 /* ================= Design v2: same look as the Calisthenics app =================
    one family (Rubik), violet→teal gradient accent, deep night background with soft light in dark mode,
@@ -3918,7 +3920,7 @@ function itemRow(it,i,list){
   const n = list.length, r = rank(it);
   const e = BYID[it.x] || {he:it.he||"תרגיל שנמחק", en:"", lvl:1};
   return `<li class="it sw${it.done?" done":""}${OPENIT.has(it)?"":" fold"}" data-i="${i}"><button type="button" class="swdel" data-act="rm" data-i="${i}" aria-label="מחק את ${esc(e.he)}">מחק</button><div class="swl"><button type="button" class="swmv" data-act="itmove" data-i="${i}">העבר</button><button type="button" class="swcp" data-act="itcopy" data-i="${i}">העתק</button></div>
-    <div class="ith"><span class="itn">${i+1}</span><span class="itt"><button type="button" class="itlink" data-act="itfold" data-i="${i}" aria-expanded="${OPENIT.has(it)?"true":"false"}"><span class="fit1">${esc(e.he)}</span></button></span><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}">${it.plan?"✓ נעשה היום":"נעשה היום?"}</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}">${it.done?"✓ עשינו היום":"עשינו היום?"}</button></div>
+    <div class="ith"><span class="itn" data-act="itfold" data-i="${i}" role="button" aria-expanded="${OPENIT.has(it)?"true":"false"}" aria-label="סטים וחזרות">${i+1}</span><span class="itt"><button type="button" class="itlink" data-act="info" data-id="${esc(it.x)}"><span class="fit1">${esc(e.he)}</span></button></span><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}">${it.plan?"✓ נעשה היום":"נעשה היום?"}</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}">${it.done?"✓ עשינו היום":"עשינו היום?"}</button></div>
     <div class="sets">
       <div class="shead"><span>סט</span><span>${isTL(it)?"זמן (דק')":"חזרות"}</span><span>${isTL(it)?"רמה":"משקל (ק\"ג)"}</span></div>
       ${setsArr(it).map((x,si) => `<div class="srow${it.sets.length>1?" sw":""}"><span class="snum">${si+1}</span>
@@ -3928,9 +3930,8 @@ function itemRow(it,i,list){
       <button type="button" class="sadd" data-act="sadd" data-i="${i}">+ הוסף סט</button>
       ${prevHint(it)}
     </div>
-    <div class="fields fields2">
+    <div class="fields fields1">
       <label>עצימות (RPE)<input data-f="i" data-i="${i}" value="${esc(it.i||"")}" placeholder="1–10" id="f-i-${i}"></label>
-      <label>הדגמה<button type="button" class="restbtn" data-act="info" data-id="${esc(it.x)}"><span aria-hidden="true">▶</span> צפייה</button></label>
     </div>
     <!-- the coach asked: this field says only "הערות" (no tempo / cues / progress hint). Keep it that way. -->
     <input class="note" data-f="n" data-i="${i}" value="${esc(it.n)}" placeholder="הערות" id="f-n-${i}">
@@ -4738,7 +4739,7 @@ document.addEventListener("click", ev => {
     case "up": case "down": { const d = curDay(), i = +b.dataset.i, j = a==="up"?i-1:i+1; [d.items[i], d.items[j]] = [d.items[j], d.items[i]]; save(activeId); renderPanel(); break; }
     case "restset": openRestSet(); break;
     case "itfold": { const it = curDay().items[+b.dataset.i]; if (!it) break; if (OPENIT.has(it)) OPENIT.delete(it); else OPENIT.add(it);
-      const li = b.closest(".it"); li.classList.toggle("fold", !OPENIT.has(it)); b.setAttribute("aria-expanded", OPENIT.has(it)); break; }
+      const li = b.closest(".it"); li.classList.toggle("fold", !OPENIT.has(it)); li.querySelector(".itn").setAttribute("aria-expanded", OPENIT.has(it)); break; }
     case "rsd": { const it = RS.it; if (!it) break;
       if (RT.inModal && (RT.paused ? RT.left > 0 : RT.end > Date.now())){ const d = +b.dataset.d;
         if (RT.paused) RT.left = Math.max(1, RT.left + d); else RT.end = Math.max(Date.now()+1000, RT.end + d*1000); RT.total = Math.max(RT.total + d, 1); paintRest(); break; }
@@ -4888,7 +4889,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796322391";
+const APPV = "1796322774";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
