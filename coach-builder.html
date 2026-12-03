@@ -188,7 +188,9 @@ html{scrollbar-width:none}
 html::-webkit-scrollbar{display:none;width:0}
 .items{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .it{border:1.5px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px;background:var(--chalk)}
-.ith{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:6px;align-items:start}
+.ith{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto auto;gap:6px;align-items:start}
+.itmore{width:30px;height:30px;border-radius:50%;border:1px solid var(--glass-b);background:transparent;color:var(--muted);font-size:1.1rem;line-height:1;padding:0;display:grid;place-items:center}
+.itlist{display:grid;gap:8px;margin-top:12px}.itlist button{width:100%}
 .itn{width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--surface);display:grid;place-items:center;font-family:var(--display);font-size:.95rem;font-variant-numeric:tabular-nums}
 .itt b{display:block;line-height:1.3}
 .x{border:0;background:transparent;color:var(--muted);font-size:1.3rem;line-height:1;padding:2px 6px;border-radius:6px}
@@ -3877,7 +3879,7 @@ function itemRow(it,i,list){
   const n = list.length, r = rank(it);
   const e = BYID[it.x] || {he:it.he||"תרגיל שנמחק", en:"", lvl:1};
   return `<li class="it sw${it.done?" done":""}" data-i="${i}"><button type="button" class="swdel" data-act="rm" data-i="${i}" aria-label="מחק את ${esc(e.he)}">מחק</button>
-    <div class="ith"><span class="itn">${i+1}</span><span class="itt"><button type="button" class="itlink" data-act="info" data-id="${esc(it.x)}"><span class="fit1">${esc(e.he)}</span></button></span><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}">${it.plan?"✓ נעשה היום":"נעשה היום?"}</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}">${it.done?"✓ עשינו היום":"עשינו היום?"}</button></div>
+    <div class="ith"><span class="itn">${i+1}</span><span class="itt"><button type="button" class="itlink" data-act="info" data-id="${esc(it.x)}"><span class="fit1">${esc(e.he)}</span></button></span><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}">${it.plan?"✓ נעשה היום":"נעשה היום?"}</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}">${it.done?"✓ עשינו היום":"עשינו היום?"}</button><button type="button" class="itmore" data-act="itmenu" data-i="${i}" aria-label="אפשרויות לתרגיל">⋯</button></div>
     <div class="sets">
       <div class="shead"><span>סט</span><span>${isTL(it)?"זמן (דק')":"חזרות"}</span><span>${isTL(it)?"רמה":"משקל (ק\"ג)"}</span></div>
       ${setsArr(it).map((x,si) => `<div class="srow${it.sets.length>1?" sw":""}"><span class="snum">${si+1}</span>
@@ -4087,6 +4089,28 @@ function renderChooser(){
   openModal(`<h2>הכנסה לתוכנית</h2><div class="pmeta">${esc(e.he)}</div><p class="chstep">${step}</p>${body}
     <div class="macts">${t ? `<button class="ghost" type="button" data-act="chBack">חזרה</button>` : ""}<button class="ghost" type="button" data-act="cancel">ביטול</button></div>`);
 }
+// exercise menu (⋯ on the exercise card): copy / move it to another program, or delete it
+function itHead(it, h){ const e = BYID[it.x] || {he:it.he||""};
+  return `<div class="rshead"><h2>${h}</h2><button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div><p class="hint fit1">${esc(e.he)}</p>`; }
+function openItMenu(i){ const it = curDay() && curDay().items[i]; if (!it) return;
+  openModal(itHead(it, "תרגיל") + `<div class="itlist"><button type="button" class="ghost" data-act="itcopy" data-i="${i}">העתק לתוכנית אחרת</button>
+    <button type="button" class="ghost" data-act="itmove" data-i="${i}">העבר לתוכנית אחרת</button>
+    <button type="button" class="ghost danger" data-act="itrm" data-i="${i}">מחק</button></div>`); }
+function itPickProg(i, mv){ const t = cur(), it = curDay() && curDay().items[i]; if (!t || !it) return;
+  const P = ensureProgs(t).filter(p => p.id !== t.cur);
+  if (!P.length){ toast("למתאמן יש רק תוכנית אחת"); return; }
+  if (P.length === 1) return itPickDay(i, mv, P[0].id);
+  openModal(itHead(it, mv ? "להעביר לאיזו תוכנית?" : "להעתיק לאיזו תוכנית?") + `<div class="itlist">${P.map(p => `<button type="button" class="ghost" data-act="itprog" data-i="${i}" data-m="${mv?1:0}" data-p="${esc(p.id)}">${esc(p.name)}</button>`).join("")}</div>`); }
+function itPickDay(i, mv, pid){ const t = cur(), it = curDay() && curDay().items[i]; if (!t || !it) return;
+  const D = progDays(t, pid); if (D.length === 1) return itTransfer(i, mv, pid, 0);
+  openModal(itHead(it, "לאיזה אימון ב" + esc(progName(t, pid)) + "?") + `<div class="itlist">${D.map((d,k) => `<button type="button" class="ghost" data-act="itday" data-i="${i}" data-m="${mv?1:0}" data-p="${esc(pid)}" data-d="${k}">${esc(d.name)}</button>`).join("")}</div>`); }
+function itTransfer(i, mv, pid, k){ const t = cur(), src = curDay(), it = src && src.items[i]; if (!t || !it) return;
+  const d = progDays(t, pid)[k], e = BYID[it.x] || {he:it.he||""}; if (!d) return;
+  if (d.items.some(x => x.x === it.x)){ toast(`${e.he} כבר נמצא ב${progName(t, pid)}`); closeModal(); return; }
+  const o = JSON.parse(JSON.stringify(it)); delete o.done; delete o.plan;
+  d.items.push(o); sortDay(d); if (mv) src.items.splice(i, 1);
+  save(activeId); closeModal(); renderAll(); $("panel").classList.add("open");
+  toast((mv ? "הועבר ל" : "הועתק ל") + progName(t, pid)); }
 function addToProgram(tid, pid, day, g, id){
   const t = T[tid], e = BYID[id], D = t ? progDays(t, pid) : null, d = D && D[day]; if (!d || !e) return;
   const G = GROUPS.find(x => x.k === g);
@@ -4614,6 +4638,11 @@ document.addEventListener("click", ev => {
     case "planok": setPlan(planPick); break;
     case "addDay": t.days.push({id:uid(), name:`אימון ${String.fromCharCode(65 + t.days.length)}`, items:[]}); activeDay = t.days.length-1; save(activeId); renderAll(); break;
     case "delDay": if (armed !== "day"){ armed = "day"; renderPanel(); return; } t.days.splice(activeDay,1); activeDay = Math.max(0,activeDay-1); armed = null; save(activeId); renderAll(); break;
+    case "itmenu": openItMenu(+b.dataset.i); break;
+    case "itcopy": case "itmove": itPickProg(+b.dataset.i, a === "itmove"); break;
+    case "itprog": itPickDay(+b.dataset.i, b.dataset.m === "1", b.dataset.p); break;
+    case "itday": itTransfer(+b.dataset.i, b.dataset.m === "1", b.dataset.p, +b.dataset.d); break;
+    case "itrm": closeModal(); { const d = curDay(); if (d){ d.items.splice(+b.dataset.i,1); save(activeId); renderTrainees(); renderLibrary(); renderPanel(); renderBar(); } } break;
     case "rm": { const d = curDay(); d.items.splice(+b.dataset.i,1); save(activeId); renderTrainees(); renderLibrary(); renderPanel(); renderBar(); break; }
     case "up": case "down": { const d = curDay(), i = +b.dataset.i, j = a==="up"?i-1:i+1; [d.items[i], d.items[j]] = [d.items[j], d.items[i]]; save(activeId); renderPanel(); break; }
     case "restset": openRestSet(+b.dataset.i); break;
@@ -4734,7 +4763,7 @@ document.addEventListener("focusout", ev => { const el = ev.target; if (el.datas
 renderAll();
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796310857";
+const APPV = "1796310925";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
