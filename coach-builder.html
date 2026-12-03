@@ -1625,7 +1625,7 @@ ZP.row=e=>{const n=e.en,eq=e.eq;
   if(/seated|machine|wide-grip cable/i.test(n)){const b={H:[60,166],t:-90,L:[130,186],kb:[1,-1],g:1,pr:[box(32,171.5,56)]},s=zS(b),p=eq==="cb"?[ZC([200,126])]:[];
     return [zA(b,[s[0]+52,s[1]+8],[0,1],{pr:p}),zA(b,[s[0]+12,s[1]+20],[-1,0],{pr:p,label:"משיכה לבטן"})];}
   if(/band row/i.test(n)){const p=[ZC([200,96])];return [zA(ZST,zFwd(ZST,14),[0,1],{pr:p}),zA(ZST,[92,100],[-1,0],{pr:p,label:"משיכה"})];}
-  if(/one-arm|kroc/i.test(n)){const b={H:[60,136],t:-10,L:[62,200],kb:[1,0],A2:[118,163],eb2:[0,1],g:1,az:-0.45,el:0.25,pr:[box(98,166.5,60)]},s=zS(b);
+  if(/one-arm|kroc|bird dog row/i.test(n)){const b={H:[60,136],t:-10,L:[62,200],kb:[1,0],A2:[118,163],eb2:[0,1],g:1,az:-0.45,el:0.25,pr:[box(98,166.5,60)]},s=zS(b);
     return [zA(b,[s[0]+2,s[1]+52],[0,1],{pr:[ZW()]}),zA(b,[s[0]-20,s[1]+16],[-1,-1],{pr:[ZW()],label:"מרפק למותן"})];}
   if(/chest-supported|seal|incline dumbbell row/i.test(n)){const b=/seal/i.test(n)?{H:[60,140],t:0,L:[60,140],th:0,sh:0,g:1,pr:[box(20,146.5,120)]}:{H:[60,138],t:-38,L:[22,198],kb:[1,0.1],g:1,pr:[]},s=zS(b);
     if(/seal/i.test(n)){b.L=null;b.th=180;b.sh=180;}
@@ -1735,6 +1735,9 @@ ZP.legraise=e=>{const n=e.en;
   return [{H:[95,192],t:180,th:-4,sh:-4,A:[64,199],g:1},{H:[95,192],t:180,th:-84,sh:-84,A:[64,199],g:1,label:"רגליים למעלה"}];
 };
 ZP.rollout=e=>{const n=e.en;
+  // bench knee tuck: sitting on the bench end, leaning back on the hands; long legs fold in to the chest
+  if(/bench knee tuck/i.test(n)){const B=[box(10,170.5,64)],b={H:[70,166],t:-128,A:[48,168],eb:[0,1],g:0,pr:B,az:0.75,el:0.15};
+    return [X(b,{L:[142,160],kb:[1,-0.1]}),X(b,{t:-112,L:[104,132],kb:[1,-1],label:"ברכיים לחזה"})];}
   if(/tuck|pike/i.test(n)){const base=/pike/i.test(n)?ILL["Ring Pike"]:ILL["Ring Knee Tuck"];
     const pr=/swiss/i.test(n)?[ZW("F",4,5)]:/slider/i.test(n)?[box(0,196.5,40,4)]:null;
     return pr?base.map(f=>X(f,{pr})):base;}
@@ -2781,7 +2784,7 @@ function build(host,frames,opt){opt=opt||{};
       a.position.copy(sh).addScaledVector(up,front&&/zercher/i.test(opt.en)?-16:2).addScaledVector(fwd,front?9:-7);aim(a,lat);return;}
     if(where==="H"){a.position.copy(bonePos("thighL").add(bonePos("thighR")).multiplyScalar(0.5)).addScaledVector(fwd,13);aim(a,lat);return;}
     if(KIND==="swb"&&/squeeze/i.test(opt.en||"")){a.position.set(...w);a.scale.setScalar(0.4);return;}
-    if(KIND==="swb"&&!/wall squat/i.test(opt.en||"")){a.position.set(w[0],Math.max(w[1]-30,-(ILLV.GY+3.5)+30),w[2]);a.scale.setScalar(30/35);return;}   // ball under the feet
+    if(KIND==="swb"&&!/wall squat/i.test(opt.en||"")){a.position.set(w[0],-(ILLV.GY+3.5)+30,w[2]);a.scale.setScalar(30/35);return;}   // resting on the floor   // ball under the feet
     if(where!=="W"){a.position.set(...w);aim(a,lat);return;}
     const gL=gripPoint(Mo,"L"),gR=gripPoint(Mo,"R"),dist=gL.p.distanceTo(gR.p),mid=gL.p.clone().add(gR.p).multiplyScalar(0.5);
     const kbOrient=(o,g)=>{const press=g.f.y>0.35,bd=press?g.n.clone().negate():new T.Vector3(0,-1,0),Y=bd.clone().negate().normalize();
