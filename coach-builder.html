@@ -1225,6 +1225,8 @@ ZP.squat=e=>{const eq=e.eq,n=e.en;
     return [{H:[82,130],t:-92,L:[106,200],kb:[1,-0.3],A:[96,112],eb:[0,1],g:1,pr:[wall,{k:"wt",at:[36,112]}]},
             {H:[80,160],t:-88,L:[106,200],kb:[1,-0.3],A:[106,138],eb:[0,1],g:1,pr:[wall,{k:"wt",at:[34,140]}],label:"יורדים, הכדור מתגלגל על הגב"}];}
   if(/box squat/i.test(n)) return ILL["Box Squat"];
+  // reverse nordic: kneeling tall, the body leans back in one line from the knees
+  if(/reverse nordic/i.test(n)) return [X(NORD(-90),{pr:[],A:[96,132]}),X(NORD(-128),{pr:[],A:[66,140],label:"נטייה לאחור בקו ישר"})];
   if(/sissy|reverse nordic/i.test(n)) return [ST(),{H:[74,150],t:-70,L:[78,198],kb:[1,0.2],A:[110,150],g:1}].map(zfix);
   if(/belt/i.test(n)) return [zA(ZST,zHang(ZST),[0,1],{pr:[ZW("H",0,22)]}),zA(ZSQ,zHang(ZSQ),[0,1],{pr:[ZW("H",0,22)]})];
   if(eq==="bb"||/smith|hack/i.test(n)){const fr=/front|zercher/i.test(n);
@@ -1342,9 +1344,12 @@ ZP.legcurl=e=>{const n=e.en;
   return [{H:[100,160],t:180,th:0,sh:0,A:[34,168],eb:[0,1],g:1,pr:[B]},{H:[100,160],t:180,th:0,sh:-95,A:[34,168],eb:[0,1],g:1,pr:[B]}];
 };
 ZP.calf=e=>{const n=e.en;
+  if(/band tibialis/i.test(n)) return ZP.footwork(e).map((f,i)=>i?X(f,{label:"אצבעות נמשכות למעלה נגד הגומייה"}):f);
   if(/tibialis/i.test(n)) return [zp(X(CALF(0),{H:[70,127]}),{k:"wall",x:58,y1:50}),X(CALF(0),{label:"קדמת כף הרגל עולה"})];
   if(/seated/i.test(n)) return [ZSEAT({A:[96,160],eb:[0,1],pr:[box(40,165.5,48),ZW("K",0,-10)]}),ZSEAT({A:[96,152],eb:[0,1],H:[64,152],pr:[box(40,165.5,48),ZW("K",0,-10)],label:"עקבים למעלה"})];
   if(/single-leg/i.test(n)) return ILL["Single-Leg Calf Raise"];
+  // donkey calf raise: hinged ~90°, hands on a support, heels rise
+  if(/donkey/i.test(n)){const S=[box(150,126,30)];return [X(CALF(0),{t:-4,A:[150,126],pr:S}),X(CALF(9),{t:-4,A:[150,117],pr:S,label:"עקבים למעלה"})];}
   if(/leg press/i.test(n)){const f=ZP.legpress(e)[1];return [f,X(f,{L:[128,126],label:"דחיפה עם כרית כף הרגל"})];}
   const fr=[CALF(0),CALF(9)].map(f=>zp(f,zHeld(e.eq)));
   return /bosu/i.test(n)?zBosu(fr):fr;
