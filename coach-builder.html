@@ -3882,7 +3882,7 @@ function renderPanelInner(p, t){
         <button type="button" class="xbtn pback" data-act="backtr" aria-label="חזרה לרשימת המתאמנים"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`}
       ${PCAT ? "" : progsBar(t)}
       <div class="ttype">
-        ${t.days.length>1?`<div class="days">${t.days.map((x,i)=>`<button type="button" class="day" data-act="day" data-i="${i}" aria-pressed="${i===activeDay}" aria-label="אימון ${LET[i]}">${LET[i]} <small>${x.items.length}</small></button>`).join("")}</div>`:""}</div>
+        ${t.days.length>1?`<div class="days">${t.days.map((x,i)=>`<button type="button" class="day" data-act="day" data-i="${i}" aria-pressed="${i===activeDay}" aria-label="אימון ${LET[i]}">${LET[i]} <small>${x.items.length}${planN(x)}</small></button>`).join("")}</div>`:""}</div>
     </div>
     <div class="pbody"><ol class="items">${itemsHtml(d)}</ol></div>
     ${PCAT ? "" : `<div class="pfoot">
@@ -3891,6 +3891,8 @@ function renderPanelInner(p, t){
       ${t.days.some(x => x.items.some(it => it.done || it.plan)) ? `<button type="button" class="ghost" data-act="cleardone">ניקוי סימונים</button>` : ""}
     </div>`}`;
 }
+// how many of the day's exercises are marked "נעשה היום", in brackets (nothing when none)
+function planN(d){ const k = d.items.filter(it => it.plan).length; return k ? ` (${k})` : ""; }
 function itemRow(it,i,list){
   const n = list.length, r = rank(it);
   const e = BYID[it.x] || {he:it.he||"תרגיל שנמחק", en:"", lvl:1};
@@ -4046,7 +4048,7 @@ function renderBar(){
   const t = cur(), d = curDay();
   $("bar").hidden = !t;
   $("barT").textContent = t ? `${t.name} · ${d.name}` : "אין מתאמן נבחר";
-  $("barS").textContent = t ? `${d.items.length} תרגילים ביום הזה` : "לחצו כדי ליצור מתאמן";
+  $("barS").textContent = t ? `${d.items.length}${planN(d)} תרגילים ביום הזה` : "לחצו כדי ליצור מתאמן";
 }
 function renderAll(){ const t = cur(); $("panel").hidden = !t; $("layout").classList.toggle("solo", !t); if (!t) $("panel").classList.remove("open"); renderTrainees(); renderLibrary(); renderPanel(); renderBar(); }
 
@@ -4717,7 +4719,7 @@ document.addEventListener("click", ev => {
     case "sdel": { const it = curDay().items[+b.dataset.i]; if (!it) break; const S = setsArr(it);
       if (S.length > 1) S.splice(+b.dataset.si, 1); syncSets(it); save(activeId); renderPanel(); break; }
     case "easier": swap(+b.dataset.i, -1); break;
-    case "todo": { const it = curDay().items[+b.dataset.i]; if (it){ it.plan = !it.plan; save(activeId); renderPanel(); } break; }
+    case "todo": { const it = curDay().items[+b.dataset.i]; if (it){ it.plan = !it.plan; save(activeId); renderPanel(); renderBar(); } break; }
     case "done": { const it = curDay().items[+b.dataset.i]; if (it){ it.done = !it.done; save(activeId); renderPanel(); } break; }
     case "cleardone": { const tt = cur(); if (tt){ tt.days.forEach(x => x.items.forEach(it => { delete it.done; delete it.plan; })); save(activeId); renderPanel(); toast("הסימונים נוקו"); } break; }
     case "harder": swap(+b.dataset.i, 1); break;
@@ -4820,7 +4822,7 @@ document.addEventListener("focusout", ev => { const el = ev.target; if (el.datas
 renderAll();
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796312371";
+const APPV = "1796313173";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
