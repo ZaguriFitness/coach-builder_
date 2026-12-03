@@ -628,6 +628,7 @@ body.npopen .panel{padding-bottom:340px}
 .rsstep b{font-size:2.2rem;min-width:4.5ch;text-align:center;font-variant-numeric:tabular-nums}
 .rsstep button{width:58px;height:58px;border-radius:999px;border:1px solid var(--glass-b);background:var(--glass);color:var(--ink);font-weight:700;font-size:1rem}
 .rsgo{width:100%;font-size:1.1rem}
+.rsreset{width:100%;margin-top:10px;font-size:1.05rem}.rsreset[hidden]{display:none}
 /* iPhone-clock style picker: minutes and seconds wheels with a band across the middle */
 .rspick{position:relative;display:grid;grid-template-columns:auto 76px 28px auto 76px;align-items:center;justify-content:center;column-gap:10px;height:220px;margin:12px 0 18px}
 .rspick::before{content:"";position:absolute;left:0;right:0;top:88px;height:44px;border-radius:12px;background:color-mix(in srgb,var(--ink) 9%,transparent);pointer-events:none}
@@ -4637,7 +4638,8 @@ function openRestSet(){ const it = GREST; RS.it = it;
   openModal(`<div class="rshead"><h2>מנוחה</h2><button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
     <b id="rsnum" class="rsbig" hidden></b>
     <div class="rspick" id="rspick" dir="ltr"><small dir="rtl">דק'</small><div class="rscol" id="rsm" aria-label="דקות">${rsCol(31)}</div><span></span><small dir="rtl">שני'</small><div class="rscol" id="rss" aria-label="שניות">${rsCol(60)}</div></div>
-    <button type="button" class="primary rsgo" data-act="rstart">▶ התחל</button>`);
+    <button type="button" class="primary rsgo" data-act="rstart">▶ התחל</button>
+    <button type="button" class="ghost rsreset" data-act="rsreset" hidden>↺ איפוס</button>`);
   const sec = parseRest(it.rest), H = 44;
   $("rsm").scrollTop = Math.min(30, Math.floor(sec/60)) * H; $("rss").scrollTop = (sec % 60) * H;
   // the wheels stop on a number: that is the rest time (kept on this device)
@@ -4648,7 +4650,7 @@ function openRestSet(){ const it = GREST; RS.it = it;
 function rsCol(n){ return `<div class="rspad"></div>` + Array.from({length:n}, (_,k) => `<div>${k}</div>`).join("") + `<div class="rspad"></div>`; }
 function rsRead(){ const H = 44, m = $("rsm") ? Math.round($("rsm").scrollTop / H) : 0, s = $("rss") ? Math.round($("rss").scrollTop / H) : 0; return Math.min(30, m)*60 + Math.min(59, s); }
 // running: the big countdown; otherwise: the wheels
-function rsView(run){ const n = $("rsnum"), p = $("rspick"); if (!n || !p) return; n.hidden = !run; p.hidden = run; }
+function rsView(run){ const n = $("rsnum"), p = $("rspick"), z = document.querySelector(".rsreset"); if (!n || !p) return; n.hidden = !run; p.hidden = run; if (z) z.hidden = !run; }
 function startRest(v, name, inModal){
   const sec = parseRest(v);
   if (!sec){ toast("בחרו זמן מנוחה"); return; }
@@ -4777,6 +4779,7 @@ document.addEventListener("click", ev => {
       if (RT.inModal && (RT.paused ? RT.left > 0 : RT.end > Date.now())){ const d = +b.dataset.d;
         if (RT.paused) RT.left = Math.max(1, RT.left + d); else RT.end = Math.max(Date.now()+1000, RT.end + d*1000); RT.total = Math.max(RT.total + d, 1); paintRest(); break; }
       it.rest = String(Math.max(0, Math.min(900, (parseRest(it.rest)||0) + +b.dataset.d))); try { localStorage.setItem("cb-rest", it.rest); } catch(e){} $("rsnum").textContent = restLbl(it.rest); break; }
+    case "rsreset": { stopRest(); rsView(false); const g = document.querySelector(".rsgo"); if (g) g.textContent = "▶ התחל"; break; }
     case "rstart": { const it = RS.it; if (!it) break;
       if (RT.inModal && !RT.paused && RT.end > Date.now()){ RT.left = Math.max(0,(RT.end-Date.now())/1000); RT.paused = true; paintRest(); break; }
       if (RT.inModal && RT.paused && RT.left > 0){ RT.paused = false; RT.end = Date.now() + RT.left*1000; tickRest(); break; }
@@ -4923,7 +4926,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796324789";
+const APPV = "1796326201";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
