@@ -1419,7 +1419,7 @@ ZP.adducmach=e=>{const b=ZSEAT({A:[70,166]}),ab=/abductor/i.test(e.en);
 // ---- pushing ----
 ZP.pushup=e=>{const n=e.en;
   for(const k of ["Wall Push-Up","Diamond Push-Up","Decline Push-Up","Archer Push-Up","Ring Push-Up","Pseudo Planche Push-Up"]) if(n===k) return ILL[k];
-  if(/incline/i.test(n)) return INC_LO; if(/decline|swiss/i.test(n)) return DECL;
+  if(/incline/i.test(n)) return INC_LO; if(/decline|swiss|feet-elevated/i.test(n)) return DECL;
   if(/bosu|medicine/i.test(n)) return pushups([20,200],186,20,{hbox:true});
   if(/trx|ring/i.test(n)) return pushups([20,200],186,20,{ring:true});
   if(/knee/i.test(n)) return [KPL,X(KPL,{H:[90,192],t:ang([90,192],[137,190]),label:"ירידה"})];
@@ -1435,7 +1435,8 @@ ZP.bench=e=>{const n=e.en,inc=/incline/i.test(n),flo=/floor/i.test(n),ball=/swis
   if(flo){a={H:[90,192],t:180,A:[42,140],L:[126,200],kb:[1,-1],g:1};b={H:[90,192],t:180,A:[48,186],eb:[0,1],L:[126,200],kb:[1,-1],g:1};}
   if(ball){a=X(a,{pr:[box(20,176.5,40,24)]});b=X(b,{pr:[box(20,176.5,40,24)]});}
   const p=e.eq==="bd"?[ZC([36,200])]:e.eq==="cb"?[]:[ZW()];
-  return [b,a].map((f,i)=>X(zp(f,p),{label:["למטה","לחיצה"][i]}));
+  const fr=[b,a].map((f,i)=>X(zp(f,p),{label:["למטה","לחיצה"][i]}));
+  return inc?ZRAW_PADDED(fr):fr;
 };
 ZP.mpress=e=>{const s=ZSEAT({});return [ZSEAT({A:[76,118],eb:[0,1],label:"ידיות ליד החזה"}),ZSEAT({A:[112,112],label:"לחיצה קדימה"})];};
 ZP.cpress=e=>{const n=e.en,up=/incline/i.test(n),dn=/decline/i.test(n);
@@ -1450,6 +1451,7 @@ ZP.fly=e=>{const n=e.en;
   if(/pec deck/i.test(n)) return ZRAW_SEATFLY(false);
   if(/svend/i.test(n)) return [zA(ZST,[94,96],[0,1],{pr:[ZW()]}),zA(ZST,[133,94],[0,1],{pr:[ZW()],label:"לחיצה קדימה"})];
   if(/ring|trx/i.test(n)) return pushups([20,200],170,26,{ring:true});
+  if(/slider/i.test(n)) return [PU[0],X(PU[1],{label:"ידיים נפתחות לצדדים על הגלשנים"})];
   return ZRAW_FLY(/incline/i.test(n));
 };
 ZP.dip=e=>{const n=e.en; if(ILL[n]) return ILL[n];
@@ -2740,7 +2742,7 @@ function build(host,frames,opt){opt=opt||{};
     mb(){const g=new T.Group();g.add(new T.Mesh(G_(new T.SphereGeometry(11,28,20)),mBall));const r=new T.Mesh(G_(new T.TorusGeometry(11.05,0.55,8,48)),mRim);g.add(r);return g;},
     sd(){const g=new T.Group();g.add(cylZ(12,42,mBag,0,18));for(const z of [-21,21]){const c=new T.Mesh(G_(new T.SphereGeometry(12,18,12)),mBag);c.scale.z=0.35;c.position.z=z;g.add(c);}return g;},
     plate(){const g=new T.Group(),m=new T.Mesh(G_(new T.CylinderGeometry(13,13,2.4,36)),mRub);g.add(m);const h=new T.Mesh(G_(new T.CylinderGeometry(2.6,2.6,2.6,16)),mSteel);g.add(h);return g;}};
-  const kitOf=(eq,en)=>/ab wheel/i.test(en||"")?"wheel":/smith/i.test(en||"")?"bb":eq==="sw"?"swb":/plate/i.test(en||"")?"plate":({db:"db",bb:"bb",kb:"kb",mb:"mb",sd:"sd"})[eq]||"db";
+  const kitOf=(eq,en)=>/ab wheel/i.test(en||"")?"wheel":/swiss ball dumbbell|svend/i.test(en||"")?(/svend/i.test(en||"")?"plate":"db"):/smith/i.test(en||"")?"bb":eq==="sw"?"swb":/plate/i.test(en||"")?"plate":({db:"db",bb:"bb",kb:"kb",mb:"mb",sd:"sd"})[eq]||"db";
   const KIND=kitOf(opt.eq,opt.en), PAIR=KIND==="db"||(KIND==="kb"&&!(/swing|goblet|sumo|deadlift|halo|around|figure/i.test(opt.en||"")&&!/single|one-arm/i.test(opt.en||"")));   // one in each hand, or one object held by both hands
   const newKit=()=>{const a=KIT[KIND](),b=PAIR?KIT[KIND]():null;scene.add(a);if(b) scene.add(b);return {a,b};};
   const Zax=new T.Vector3(0,0,1),Yax=new T.Vector3(0,1,0);
