@@ -628,6 +628,17 @@ body.npopen .panel{padding-bottom:340px}
 .rsstep b{font-size:2.2rem;min-width:4.5ch;text-align:center;font-variant-numeric:tabular-nums}
 .rsstep button{width:58px;height:58px;border-radius:999px;border:1px solid var(--glass-b);background:var(--glass);color:var(--ink);font-weight:700;font-size:1rem}
 .rsgo{width:100%;font-size:1.1rem}
+/* iPhone-clock style picker: minutes and seconds wheels with a band across the middle */
+.rspick{position:relative;display:grid;grid-template-columns:auto 76px 28px auto 76px;align-items:center;justify-content:center;column-gap:10px;height:220px;margin:12px 0 18px}
+.rspick::before{content:"";position:absolute;left:0;right:0;top:88px;height:44px;border-radius:12px;background:color-mix(in srgb,var(--ink) 9%,transparent);pointer-events:none}
+.rscol{height:220px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;
+  -webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);position:relative;z-index:1}
+.rscol::-webkit-scrollbar{display:none}
+.rscol div{height:44px;display:grid;place-items:center end;padding-inline-end:6px;scroll-snap-align:center;font-size:1.7rem;font-variant-numeric:tabular-nums;color:var(--ink);-webkit-user-select:none;user-select:none}
+.rscol .rspad{scroll-snap-align:none;height:88px}
+.rspick small{font-size:1.05rem;font-weight:700;color:var(--ink);position:relative;z-index:1}
+.rsbig{display:block;text-align:center;font-size:3.4rem;font-variant-numeric:tabular-nums;margin:44px 0 52px}
+.rsbig[hidden],.rspick[hidden]{display:none}
 
 /* library home: the categories as slices of a wheel */
 .groups:has(.wheel){display:block}
@@ -4624,13 +4635,23 @@ function restLbl(v){ const n = parseRest(v); return n ? n + " שנ'" : "—"; }
 function openRestSet(){ const it = GREST; RS.it = it;
   const running = RT.left !== 0 && (RT.paused ? RT.left > 0 : RT.end > Date.now());
   openModal(`<div class="rshead"><h2>מנוחה</h2><button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
-    <div class="rsstep"><button type="button" data-act="rsd" data-d="-15" dir="ltr" aria-label="פחות 15 שניות">−15</button><b id="rsnum">${esc(restLbl(it.rest))}</b><button type="button" data-act="rsd" data-d="15" dir="ltr" aria-label="עוד 15 שניות">+15</button></div>
+    <b id="rsnum" class="rsbig" hidden></b>
+    <div class="rspick" id="rspick" dir="ltr"><small dir="rtl">דק'</small><div class="rscol" id="rsm" aria-label="דקות">${rsCol(31)}</div><span></span><small dir="rtl">שני'</small><div class="rscol" id="rss" aria-label="שניות">${rsCol(60)}</div></div>
     <button type="button" class="primary rsgo" data-act="rstart">▶ התחל</button>`);
+  const sec = parseRest(it.rest), H = 44;
+  $("rsm").scrollTop = Math.min(30, Math.floor(sec/60)) * H; $("rss").scrollTop = (sec % 60) * H;
+  // the wheels stop on a number: that is the rest time (kept on this device)
+  for (const c of [$("rsm"), $("rss")]){ let tm = 0; c.addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(() => { GREST.rest = String(rsRead()); try { localStorage.setItem("cb-rest", GREST.rest); } catch(e){} }, 150); }, {passive:true}); }
+  rsView(running);
   // opened while the timer runs: the window takes it over again
   if (running){ RT.inModal = true; const el = $("rtimer"); if (el) el.hidden = true; paintRest(); } }
+function rsCol(n){ return `<div class="rspad"></div>` + Array.from({length:n}, (_,k) => `<div>${k}</div>`).join("") + `<div class="rspad"></div>`; }
+function rsRead(){ const H = 44, m = $("rsm") ? Math.round($("rsm").scrollTop / H) : 0, s = $("rss") ? Math.round($("rss").scrollTop / H) : 0; return Math.min(30, m)*60 + Math.min(59, s); }
+// running: the big countdown; otherwise: the wheels
+function rsView(run){ const n = $("rsnum"), p = $("rspick"); if (!n || !p) return; n.hidden = !run; p.hidden = run; }
 function startRest(v, name, inModal){
   const sec = parseRest(v);
-  if (!sec){ toast("רשמו קודם זמן מנוחה בשניות"); return; }
+  if (!sec){ toast("בחרו זמן מנוחה"); return; }
   // sound needs a tap to start: create it now, while we are inside the tap
   try { RT.audio = RT.audio || new (window.AudioContext||window.webkitAudioContext)(); RT.audio.resume && RT.audio.resume(); } catch(e){ RT.audio = null; }
   const el = restEl(); el.hidden = !!inModal; el.classList.remove("done");
@@ -4641,7 +4662,7 @@ function stopRest(){ cancelAnimationFrame(RT.raf); RT.left = 0; RT.paused = fals
 function fmtSec(t){ t = Math.ceil(t); return Math.floor(t/60) + ":" + String(t%60).padStart(2,"0"); }
 function paintRest(){
   const left = RT.paused ? RT.left : Math.max(0,(RT.end-Date.now())/1000);
-  if (RT.inModal && $("rsnum")){ $("rsnum").textContent = left > 0 ? fmtSec(left) : "סוף המנוחה!";
+  if (RT.inModal && $("rsnum")){ $("rsnum").textContent = left > 0 ? fmtSec(left) : "סוף המנוחה!"; if (left > 0) rsView(true);
     const g = document.querySelector(".rsgo"); if (g) g.textContent = left <= 0 ? "▶ התחל" : RT.paused ? "▶ המשך" : "❚❚ השהה"; }
   $("rtnum").textContent = fmtSec(left);
   $("tmlbl").textContent = left > 0 ? fmtSec(left) : "טיימר"; $("tabTimer").classList.toggle("on", left > 0);
@@ -4652,7 +4673,7 @@ function paintRest(){
 function tickRest(){
   cancelAnimationFrame(RT.raf); if (RT.paused) return;
   const left = (RT.end - Date.now())/1000; paintRest();
-  if (left <= 0){ RT.left = 0; if (RT.inModal && $("rsnum")){ ringRest(); setTimeout(() => { if (RT.inModal && $("rsnum") && RT.left === 0 && RS.it){ $("rsnum").textContent = restLbl(RS.it.rest); } }, 2500); return; }
+  if (left <= 0){ RT.left = 0; if (RT.inModal && $("rsnum")){ ringRest(); setTimeout(() => { if (RT.inModal && $("rsnum") && RT.left === 0) rsView(false); }, 2500); return; }
     $("rtimer").classList.add("done"); $("rtname").textContent = "סוף המנוחה! לסט הבא"; ringRest(); return; }
   RT.raf = requestAnimationFrame(tickRest);
 }
@@ -4759,6 +4780,7 @@ document.addEventListener("click", ev => {
     case "rstart": { const it = RS.it; if (!it) break;
       if (RT.inModal && !RT.paused && RT.end > Date.now()){ RT.left = Math.max(0,(RT.end-Date.now())/1000); RT.paused = true; paintRest(); break; }
       if (RT.inModal && RT.paused && RT.left > 0){ RT.paused = false; RT.end = Date.now() + RT.left*1000; tickRest(); break; }
+      if ($("rspick") && !$("rspick").hidden){ it.rest = String(rsRead()); try { localStorage.setItem("cb-rest", it.rest); } catch(e){} }
       startRest(it.rest, "", true); break; }
     case "rest": { const v = $("f-rest-"+b.dataset.i), it = curDay().items[+b.dataset.i]; startRest(v ? v.value : "", it ? (BYID[it.x]||{he:it.he||""}).he : ""); break; }
     case "sadd": { const it = curDay().items[+b.dataset.i]; if (!it) break; const S = setsArr(it), last = S[S.length-1] || {r:"", w:""};
@@ -4901,7 +4923,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796323549";
+const APPV = "1796323613";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
