@@ -1372,6 +1372,14 @@ function ZRAW_SIDELIE(add){const G=-(GY+3.5),X0=150,flat=ZP.sidelie2D();
   const lab=add?"הרגל התחתונה עולה":"רגל עולה";
   return [{kind:"raw",K:pose(false),g:true,props3d:[],az:0.35,el:0.35,flat:flat[0]},{kind:"raw",K:pose(true),g:true,props3d:[],az:0.35,el:0.35,flat:X(flat[1],{label:lab})}];}
 ZP.clam=e=>ZRAW_CLAM(e.eq==="bd");
+// side-lying shoulder work on the top (right) arm: lying on the left side, legs long, the lower arm under the head
+function ZRAW_SIDESH(raise){const f=ZRAW_SIDELIE(false),G=-(GY+3.5),X0=150;
+  const arm=(K,el,wr)=>{const k=Object.assign({},K);k.elR=el;k.wrR=wr;return k;};
+  const k0=f[0].K,a=raise?arm(k0,[X0-26,G+30,5],[X0-50,G+30,9]):arm(k0,[X0-30,G+30,4],[X0-30,G+14,24]),
+    b=raise?arm(k0,[X0+1,G+55,1],[X0+2,G+80,2]):arm(k0,[X0-30,G+30,4],[X0-30,G+54,10]);
+  const fl=zp(ZP.sidelie2D()[0],ZW());
+  return [{kind:"raw",K:a,g:true,props3d:[],az:0.35,el:0.35,flat:X(fl,{label:raise?"יד לאורך הגוף":"מרפק צמוד לצד"})},
+    {kind:"raw",K:b,g:true,props3d:[],az:0.35,el:0.35,flat:X(fl,{label:raise?"יד עולה לתקרה":"אמה מסתובבת למעלה"})}];}
 // lying on the back, a mini band around both feet: one knee drives up to the chest, the other leg stays long on the floor
 ZP.supflex=e=>{const G=-(GY+3.5),X0=150,P=[X0-50,G+9,0];
   const flat=[{H:[95,192],t:180,th:-8,sh:-4,A:[64,199],g:1},{H:[95,192],t:180,th:-8,sh:-4,th2:-95,sh2:-5,A:[64,199],g:1,label:"ברך לחזה"}];
@@ -1477,7 +1485,8 @@ ZP.ohp=e=>{const n=e.en,eq=e.eq;
 };
 ZP.fraise=e=>{if(/prone/i.test(e.en)){const b={H:[60,138],t:-38,L:[22,198],kb:[1,0.1],g:1,pr:[]},s=zS(b);
     return ZRAW_PADDED([zA(b,[s[0]+2,s[1]+52],[0,1],{pr:[ZW()]}),zA(b,add(s,53,-32),[0,1],{pr:[ZW()],label:"ידיים קדימה בקו הגוף"})]);}
-  const p=e.eq==="cb"||e.eq==="bd"?[ZC([82,200])]:[ZW()];return [X(ZST,{ua:88,fa:88,pr:p}),X(ZST,{ua:-8,fa:-8,pr:p,label:"עד גובה העיניים"})];};
+  const p=e.eq==="cb"||e.eq==="bd"?[ZC([82,200])]:[ZW()],B=/seated/i.test(e.en)?ZSEAT({A:null}):ZST;
+  return [X(B,{A:null,ua:88,fa:88,pr:[...(B.pr||[]),...p]}),X(B,{A:null,ua:-8,fa:-8,pr:[...(B.pr||[]),...p],label:"עד גובה העיניים"})];};
 
 // ---- raw 3D helpers (arms or legs moving out to the sides) ----
 function zkeys(fr){const J=sideJ(fr),P=(p,z)=>[p[0],-p[1],z||0];
@@ -1491,9 +1500,9 @@ function zabd(fr,reach,drop,lab,legs){const k=zkeys(fr);
   if(legs){for(const s of [["L",1],["R",-1]]){const hp=k["hp"+s[0]],ft=k["ft"+s[0]];
     k["ft"+s[0]]=[ft[0],ft[1],hp[2]+s[1]*legs];k["kn"+s[0]]=[(hp[0]+ft[0])/2,(hp[1]+ft[1])/2,hp[2]+s[1]*legs*0.5];}}
   return {kind:"raw",K:k,g:true,props3d:[],flat:X(fr,{label:lab})};}
-function ZRAW_LAT(hinge){const b=hinge?zA(ZHIP,zHang(ZHIP),[0,1]):zA(ZST,[84,129],[0,1]);
+function ZRAW_LAT(hinge,seat){const B0=seat?ZSEAT({}):ZST,b=hinge?zA(ZHIP,zHang(ZHIP),[0,1]):zA(B0,[zS(B0)[0]+2,zS(B0)[1]+52],[0,1]);
   const k1=zabd(b,{z:8,x:hinge?0:2},hinge?52:52,"ידיים למטה"),k2=zabd(b,{z:54,x:0},0,"פתיחה לצדדים");
-  k1.flat=zp(k1.flat,ZW());k2.flat=X(hinge?zA(ZHIP,add(zS(ZHIP),53,-90),[0,1]):X(ZST,{ua:-5,fa:-5}),{pr:[ZW()],label:"פתיחה לצדדים"});return [k1,k2];}
+  k1.flat=zp(k1.flat,ZW());k2.flat=X(hinge?zA(ZHIP,add(zS(ZHIP),53,-90),[0,1]):X(B0,{A:null,ua:-5,fa:-5}),{pr:[ZW()],label:"פתיחה לצדדים"});return [k1,k2];}
 function ZRAW_OHEXT(inc,seat){
   const b=inc?ZINCL({}):seat?ZSEAT({}):ZST,ua=inc?-108:-86;
   const mk=(fa,lab)=>{const fr=X(b,{A:null,ua,fa}),k=zkeys(fr);
@@ -1527,6 +1536,15 @@ function ZRAW_PADDED(fr){const k0=zkeys(fr[0]),P=k0.pelv,N=k0.neck,d=[N[0]-P[0],
   const bk=n[1]<0?n:[-n[0],-n[1]],o=11,a=[P[0]+bk[0]*o-u[0]*14,P[1]+bk[1]*o-u[1]*14],c=[N[0]+bk[0]*o-u[0]*2,N[1]+bk[1]*o-u[1]*2];
   const pr=[{slab:[a,c,36,5]},{post:[a,[a[0],-(GY+3.5)]]}];
   return fr.map(f=>({kind:"raw",K:zkeys(f),g:true,props3d:pr,flat:f}));}
+// prone T raise: lying face down on the floor, arms straight out to the sides lift off the floor
+function ZRAW_PRONET(){const k0=zkeys(ZST),P=k0.pelv,F=-(GY+3.5);
+  const lay=k=>{const o={};for(const j in k){const [x,y,z]=k[j];o[j]=[P[0]+(y-P[1]),F+11+(x-P[0])*0.9,z];}return o;};
+  const arms=(k,up)=>{for(const [s,sg] of [["L",1],["R",-1]]){const sh=k["sh"+s];k["el"+s]=[sh[0]-1,sh[1]-(up?-6:6),sh[2]+sg*25];k["wr"+s]=[sh[0]-2,sh[1]-(up?-12:9),sh[2]+sg*50];}
+    k.head=[k.neck[0]+14,k.neck[1]+(up?0:-3),0];
+    // knees soft so the feet tip up a little: a knee only bends that way when lying face down
+    for(const sd of ["L","R"]){const f=k["ft"+sd];k["ft"+sd]=[f[0]+2,f[1]+7,f[2]];}return k;};
+  const a=arms(lay(zkeys(ZST)),false),b=arms(lay(zkeys(ZST)),true);
+  return [{kind:"raw",K:a,g:true,props3d:[],az:-0.5,el:0.3,flat:X(ZST,{label:"ידיים לצדדים על הרצפה"})},{kind:"raw",K:b,g:true,props3d:[],az:-0.5,el:0.3,flat:X(ZST,{label:"הרמת הידיים ב-T"})}];}
 function ZRAW_APART(){const b=zA(ZST,zFwd(ZST,4),[0,1]);const k1=zkeys(b),k2=zkeys(b);
   for(const s of [["L",1],["R",-1]]){const sh=k2["sh"+s[0]];k2["el"+s[0]]=[sh[0]+12,sh[1]-1,sh[2]+s[1]*25];k2["wr"+s[0]]=[sh[0]+16,sh[1]-3,sh[2]+s[1]*50];}
   return [{kind:"raw",K:k1,g:true,props3d:[],flat:X(b,{label:"ידיים קדימה",pr:[ZC([140,82])]})},{kind:"raw",K:k2,g:true,props3d:[],flat:X(b,{label:"פתיחה לצדדים"})}];}
@@ -1537,7 +1555,7 @@ function ZRAW_LATWALK(){const b=X(ZHALF,{t:-80,A:[100,130]});const k1=zkeys(b),k
   const pr=[{kband:true}];
   return [{kind:"raw",K:k1,g:true,props3d:pr,az:1.1,el:0.2,flat:X(b,{label:"עמידה"})},X(k2,{props3d:pr,az:1.1,el:0.2,flat:X(b,{label:"צעד לצד"})})];}
 
-ZP.lraise=e=>ZRAW_LAT(false);
+ZP.lraise=e=>ZRAW_LAT(false,/seated/i.test(e.en));
 ZP.halo=e=>[zA(ZST,[96,64],[1,1],{pr:[ZW()],label:"מול הפנים"}),zA(ZST,[84,40],[0,1],{pr:[ZW()],label:"מעל הראש"}),zA(ZST,[66,60],[-1,1],{pr:[ZW()],label:"מאחורי הראש"})].map((f,i)=>X(f,{rotY:[0,-20,20][i],pivot:[80]}));
 ZP.ironcross=e=>{const r=ZRAW_LAT(false);
   return [X(r[1],{flat:X(r[1].flat,{label:"ידיים פתוחות לצדדים"})}),X(r[0],{flat:X(r[0].flat,{label:"קירוב לצדי הגוף"})})];};
@@ -1545,7 +1563,7 @@ ZP.rearfly=e=>{const n=e.en;
   if(/machine|pec deck/i.test(n)) return ZRAW_SEATFLY(true);
   if(/cable/i.test(n)) return ZRAW_APART();
   if(/trx|ring face/i.test(n)) return [{H:[40,132],t:-108,L:[60,200],A:add(add([40,132],50,-108),53,-30),g:1,pr:[ring("W",55)]},{H:[60,128],t:-96,L:[60,200],A:[92,64],eb:[-1,-1],g:1,pr:[ring("W",55)],label:"משיכה"}];
-  if(/prone/i.test(n)) return ZRAW_APART();
+  if(/prone/i.test(n)) return ZRAW_PRONET();
   return ZRAW_LAT(true);
 };
 ZP.facepull=e=>{const p=e.eq==="bd"?[ZC([200,66])]:[ZC([200,62])];
@@ -1568,7 +1586,7 @@ ZP.rot=e=>{const n=e.en;
   if(/arm bar/i.test(n)) return [{H:[95,192],t:180,A:[45,138],th:0,sh:0,g:1,pr:[ZW()]},{H:[95,190],t:180,A:[45,138],th:-10,sh:60,g:1,pr:[ZW()],label:"גלגול לצד"}];
   if(/cuban/i.test(n)) return [zA(ZST,[92,80],[-1,-1],{pr:[ZW()],label:"חתירה גבוהה"}),zA(ZST,[86,52],[0,1],{pr:[ZW()],label:"סיבוב"}),zA(ZST,zOver(ZST),[0,1],{pr:[ZW()],label:"לחיצה"})];
   const p=e.eq==="db"?[ZW()]:[ZC([-10,105])];
-  if(/side-lying/i.test(n)) return [{H:[95,190],t:180,th:0,sh:0,ua:90,fa:0,g:1,pr:p},{H:[95,190],t:180,th:0,sh:0,ua:90,fa:-80,g:1,pr:p,label:"סיבוב החוצה"}];
+  if(/side-lying/i.test(n)) return ZRAW_SIDESH(false);
   return [X(ZST,{ua:90,fa:0,pr:p}),X(ZST,{ua:90,fa:-30,pr:p,label:"סיבוב"})];
 };
 
@@ -1863,7 +1881,8 @@ ZP.standcurl=e=>{const pr=e.eq==="cb"?[ZC([150,196],"F")]:[{k:"pole",x:132,y1:70
 ZP.seatpullover=e=>[ZSEAT({A:[100,46],eb:[0,1],label:"ידיים למעלה"}),ZSEAT({A:[96,150],eb:[0,1],label:"ידיים למטה"})];
 ZP.seatcrunch=e=>[ZSEAT({A:[96,110],eb:[0,1]}),ZSEAT({t:-58,A:[110,130],eb:[0,1],label:"כפיפת גו"})];
 ZP.ballsq=e=>[X(GB_D,{pr:[ZW("K")]}),X(GB_D,{pr:[ZW("K")],label:"לחיצה של הברכיים"})];
-ZP.sidelat=e=>[{H:[100,186],t:180,th:0,sh:0,A:[100,160],g:1,pr:[box(40,190,130,8),ZW()]},{H:[100,186],t:180,th:0,sh:0,A:[150,130],g:1,pr:[box(40,190,130,8),ZW()],label:"יד עולה"}];
+ZP.sidelat=e=>ZRAW_SIDESH(true);
+ZP.sidelatOld=e=>[{H:[100,186],t:180,th:0,sh:0,A:[100,160],g:1,pr:[box(40,190,130,8),ZW()]},{H:[100,186],t:180,th:0,sh:0,A:[150,130],g:1,pr:[box(40,190,130,8),ZW()],label:"יד עולה"}];
 ZP.sleeper=e=>[{H:[100,190],t:180,th:0,sh:0,A:[136,170],eb:[0,1],g:1,label:"אמה נדחפת לרצפה"}];
 // standing cable hip extension: facing a low pulley, hands on the column, trunk leaning a little forward; the working
 // leg (model's left) stays straight and swings from slightly in front of the body to behind it, the cable on the ankle
