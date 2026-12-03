@@ -16,7 +16,7 @@ for(const id of ids.slice(START,START+LIM)){
     if(!has){fail.push(id+':noframes');continue;}
     await p.waitForFunction(()=>TD.dbg.cur&&document.querySelector('#mbox canvas'),null,{timeout:30000});
     await p.waitForTimeout(150);
-    const d=await p.evaluate(()=>TD.dbg.cur.shot(1.6,null,null));
+    const d=await p.evaluate(()=>TD.dbg.cur.shot(TD.dbg.cur.peak||1.6,null,null));
     fs.writeFileSync(OUT+'/'+id+'.png',Buffer.from(d.split(',')[1],'base64'));n++;
   }catch(e){fail.push(id+':'+e.message.slice(0,60));}
 }

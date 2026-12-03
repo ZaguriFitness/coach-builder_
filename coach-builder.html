@@ -1231,6 +1231,9 @@ ZP.squat=e=>{const eq=e.eq,n=e.en;
     const a=fr?zShd:zBack, ebb=fr?[1,1]:[-1,1], at=fr?["S",8,2]:["S",-5,-3];
     const rk=fr&&!/zercher/i.test(n)?{rack:1}:{};
     return [X(zA(ZST,a(ZST),ebb,{pr:[ZW(...at)]}),rk),X(zA(ZSQ,a(ZSQ),ebb,{pr:[ZW(...at)]}),rk)];}
+  // goblet: one weight held at the chest; heels-elevated: a small wedge under the heels
+  if(/goblet/i.test(n)){const w=/heels-elevated/i.test(n)?[box(66,195.5,14,5)]:[];const pr=[ZW(),...w];
+    return [zA(ZST,zChest(ZST),[0,1],{pr}),zA(ZSQ,zChest(ZSQ),[0,1],{pr})];}
   if(eq==="db") return [zA(ZST,zHang(ZST),[0,1],{pr:[ZW()]}),zA(ZSQ,zHang(ZSQ),[0,1],{pr:[ZW()]})];
   if(eq==="kb"||eq==="sd"||eq==="mb"||eq==="lm") {const pr=eq==="lm"?[ZC(LMF)]:[ZW()];
     return [zA(ZST,zChest(ZST),[0,1],{pr}),zA(ZSQ,zChest(ZSQ),[0,1],{pr})];}
@@ -1274,8 +1277,8 @@ ZP.stairs=e=>{const mc=/climber/i.test(e.en),S=[box(68,182.5,32,21),box(100,164.
           X({H:[108,94],t:-84,L:[116,164],kb:[1,-0.2],L2:[148,146],kb2:[1,-0.3],A:hA||[122,104],g:1,pr:[...S,...rail],label:"צעד למדרגה הבאה"},{})];};
 ZP.stepdown=e=>{const B=box(70,153.5,50);return [{H:[90,80],t:-90,L:[92,150],A:[93,84],g:1,pr:[B]},{H:[80,114],t:-75,L:[90,150],kb:[1,-0.2],L2:[118,196],A:[120,110],g:1,pr:[B],label:"ירידה איטית"}];};
 ZP.legpress=e=>{const P=[];
-  return [{H:[60,172],t:-125,L:[100,142],kb:[-0.3,-1],A:[60,182],g:1,pr:[box(10,177.5,70),...P]},
-          {H:[60,172],t:-125,L:[126,128],kb:[-0.3,-1],A:[60,182],g:1,pr:[box(10,177.5,70),...P]}];};
+  return [{H:[60,172],t:-125,L:[100,142],kb:[-0.3,-1],A:[60,182],g:1,az:-0.35,el:0.25,pr:[box(10,177.5,70),...P]},
+          {H:[60,172],t:-125,L:[126,128],kb:[-0.3,-1],A:[60,182],g:1,az:-0.35,el:0.25,pr:[box(10,177.5,70),...P]}];};
 // knee-friendly rehab exercises
 ZP.knee=e=>{const n=e.en,H=[95,192];
   if(/terminal knee/i.test(n)){const pr=[ZC([150,150],"K"),{k:"pole",x:152,y1:110,y2:200}];return [X(ZST,{kb:[1,-0.5],L:[84,200],A:[96,130],pr}),X(ZST,{pr,A:[96,130],label:"ברך ננעלת"})];}
@@ -1291,7 +1294,7 @@ ZP.footwork=e=>[ZSEAT({A:[74,168],eb:[0,1]}),ZSEAT({A:[74,168],eb:[0,1],label:"�
 ZP.chintuck=e=>[X(ZST,{label:"ראש ישר"}),X(ZST,{label:"סנטר פנימה"})];
 ZP.legext=e=>[ZSEAT({A:[74,168],eb:[0,1]}),ZSEAT({A:[74,168],eb:[0,1],sh:8})];
 ZP.sled=e=>{const n=e.en;
-  if(/backward|drag/i.test(n)) return [X(ZHALF,{t:-100,A:[118,140],eb:[0,1],pr:[ZC([200,195])]}),X(ZHALF,{t:-100,L:[60,200],L2:[96,200],A:[118,140],eb:[0,1],pr:[ZC([200,195])]})];
+  if(/backward|drag/i.test(n)){const S=box(214,104,36),R=ZC([198,192]);return [X(ZHALF,{t:-100,A:[118,140],eb:[0,1],pr:[R,S]}),X(ZHALF,{t:-100,L:[60,200],L2:[96,200],A:[118,140],eb:[0,1],pr:[R,S]})];}
   const S=box(150,104,36);
   return [{H:[66,140],t:-38,L:[100,200],kb:[1,-0.4],L2:[22,198],A:[150,100],eb:[0,1],g:1,pr:[S]},
           {H:[74,140],t:-38,L:[40,200],L2:[110,186],kb2:[1,-0.6],A:[150,100],eb:[0,1],g:1,pr:[S]}];};
@@ -1320,7 +1323,7 @@ ZP.bridge=e=>{const n=e.en;
   if(/single-leg/i.test(n)) fr=fr.map(f=>X(f,{L2:add(f.H,73,-35)}));
   if(/frog/i.test(n)) fr=fr.map(f=>X(f,{L:[112,200]}));
   let p=[];
-  if(e.eq==="bb"||e.eq==="db") p=[ZW("H",0,-12)];
+  if(e.eq==="bb"||e.eq==="db") return fr.map(f=>zp(f,ZW([f.H[0]+6,f.H[1]-11])));
   if(e.eq==="bd") p=[ZC([60,200],"H")];
   if(e.eq==="bs"||(e.eq==="sw"&&!thrust)) p=[box(100,188.5,40,12)];
   return fr.map(f=>zp(f,p));
@@ -1331,10 +1334,10 @@ ZP.revhyper=e=>[{H:[100,150],t:180,th:95,sh:90,A:[48,170],g:1,pr:[box(40,155.5,7
 ZP.legcurl=e=>{const n=e.en;
   if(/nordic/i.test(n)) return ILL["Nordic Curl"];
   if(/seated/i.test(n)) return [ZSEAT({A:[74,168],sh:20}),ZSEAT({A:[74,168],sh:125})];
-  if(/glute ham/i.test(n)) return ILL["Assisted Nordic Curl"];
+  if(/glute ham/i.test(n)) return ILL["Nordic Curl"];
   if(/walkout/i.test(n)) return [GB_U,X(GB_U,{H:[84,176],L:[150,200],label:"עקבים החוצה"})];
   if(/swiss|slider|trx/i.test(n)){const pr=/swiss/i.test(n)?[ZW("F",4,4)]:/trx/i.test(n)?[ZC([180,40],"F")]:[];
-    return [{H:[96,184],t:180,L:[166,196],A:[60,199],eb:[0,-1],g:1,pr},{H:[98,166],t:180,L:[134,196],kb:[0.2,-1],A:[60,199],eb:[0,-1],g:1,pr}];}
+    return [{H:[96,184],t:170,L:[166,196],A:[96,199],eb:[0,-1],g:1,pr},{H:[98,166],t:152,L:[134,196],kb:[0.2,-1],A:[96,199],eb:[0,-1],g:1,pr,label:"עקבים נמשכים פנימה, אגן למעלה"}];}
   const B=box(26,168.5,140);
   return [{H:[100,160],t:180,th:0,sh:0,A:[34,168],eb:[0,1],g:1,pr:[B]},{H:[100,160],t:180,th:0,sh:-95,A:[34,168],eb:[0,1],g:1,pr:[B]}];
 };
@@ -1342,6 +1345,7 @@ ZP.calf=e=>{const n=e.en;
   if(/tibialis/i.test(n)) return [zp(X(CALF(0),{H:[70,127]}),{k:"wall",x:58,y1:50}),X(CALF(0),{label:"קדמת כף הרגל עולה"})];
   if(/seated/i.test(n)) return [ZSEAT({A:[96,160],eb:[0,1],pr:[box(40,165.5,48),ZW("K",0,-10)]}),ZSEAT({A:[96,152],eb:[0,1],H:[64,152],pr:[box(40,165.5,48),ZW("K",0,-10)],label:"עקבים למעלה"})];
   if(/single-leg/i.test(n)) return ILL["Single-Leg Calf Raise"];
+  if(/leg press/i.test(n)){const f=ZP.legpress(e)[1];return [f,X(f,{L:[128,126],label:"דחיפה עם כרית כף הרגל"})];}
   const fr=[CALF(0),CALF(9)].map(f=>zp(f,zHeld(e.eq)));
   return /bosu/i.test(n)?zBosu(fr):fr;
 };
@@ -1401,7 +1405,11 @@ ZP.hydrant=e=>{const k1=zkeys(X(ZQUAD,{th2:90,sh2:180})),k2=zkeys(X(ZQUAD,{th2:9
   const hp=k2.hpL;k2.knL=[hp[0]+2,hp[1]-6,hp[2]+36];k2.ftL=[k2.knL[0]-35,k2.knL[1]-2,k2.knL[2]];
   return [{kind:"raw",K:k1,g:true,props3d:[],flat:X(ZQUAD,{label:"עמידת שש"})},{kind:"raw",K:k2,g:true,props3d:[],flat:X(ZQUAD,{label:"ברך אחת לצד"})}];};
 ZP.birddog=e=>[ZQUAD,X(ZQUAD,{A:[170,140],A2:[118,199],eb2:[0,-1],th:180,sh:180,th2:90,sh2:180,label:"יד ורגל נגדיות"})];
-ZP.adducmach=e=>[ZSEAT({A:[70,166],label:"רגליים פתוחות"}),ZSEAT({A:[70,166],label:"סגירה"})];
+ZP.adducmach=e=>{const b=ZSEAT({A:[70,166]}),ab=/abductor/i.test(e.en);
+  const legs=(k,open)=>{for(const [s,sg] of [["L",1],["R",-1]]){const h=k["hp"+s],kn=k["kn"+s],ft=k["ft"+s],w=open?30:3;
+      k["kn"+s]=[kn[0]-(open?5:0),kn[1],h[2]+sg*w];k["ft"+s]=[ft[0],ft[1],h[2]+sg*(w+2)];}return k;};
+  const kO=legs(zkeys(b),true),kC=legs(zkeys(b),false),f=(K,lab)=>({kind:"raw",K,g:true,props3d:[],az:1.2,el:0.3,flat:X(b,{label:lab})});
+  return ab?[f(kC,"ברכיים צמודות"),f(kO,"פתיחה החוצה")]:[f(kO,"רגליים פתוחות"),f(kC,"סגירה")];};
 
 // ---- pushing ----
 ZP.pushup=e=>{const n=e.en;
@@ -2035,7 +2043,7 @@ function frames3d(ex,r){
     if(fr.v==="front") return {kind:"front",J:frontJ(fr),g:false};
     const J=sideJ(fr);
     const pr=(fr.pr||[]).map(q=>{const o=Object.assign({},q);for(const k of ["at","from","to","via"]) if(o[k]!=null){if(typeof o[k]==="string") o[k+"Ref"]=o[k];o[k]=pt(J,o[k]);}return o;});
-    return {kind:"side",J,pr,g:!!fr.g,rotY:fr.rotY||0,pivot:fr.pivot,wz:fr.wz,rack:fr.rack};
+    return {kind:"side",J,pr,g:!!fr.g,rotY:fr.rotY||0,pivot:fr.pivot,wz:fr.wz,rack:fr.rack,az:fr.az,el:fr.el};
   });
 }
 return {has:(ex,r)=>!!pick(ex,r), frames3d, GY, zframes, zpat, ILL};
@@ -2741,7 +2749,7 @@ function build(host,frames,opt){opt=opt||{};
     const kbOrient=(o,g)=>{const press=g.f.y>0.35,bd=press?g.n.clone().negate():new T.Vector3(0,-1,0),Y=bd.clone().negate().normalize();
       let X=new T.Vector3().crossVectors(g.f,g.n);X.addScaledVector(Y,-X.dot(Y));if(X.lengthSq()<1e-4) X=lat.clone();X.normalize();
       o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(X,Y,new T.Vector3().crossVectors(X,Y)));o.position.copy(g.p);};
-    if(PAIR&&dist<15){// both hands on one dumbbell / kettlebell (goblet)
+    if(PAIR&&(dist<15||/goblet/i.test(opt.en||""))){// both hands on one dumbbell / kettlebell (goblet)
       a.position.copy(mid);
       if(KIND==="db"){const fa=/extension/i.test(opt.en||"")?bonePos("handL").add(bonePos("handR")).sub(bonePos("farmL")).sub(bonePos("farmR")):null;aim(a,fa&&fa.lengthSq()>1?fa:up);}
       else kbOrient(a,{p:mid,f:up,n:fwd.clone().negate()});return;}
@@ -2832,11 +2840,11 @@ function build(host,frames,opt){opt=opt||{};
   const f0=frames[0];
   // leg machines: a padded roller across both shins just above the ankles, plus the seat's backrest
   // squat / press machines: a back pad that follows the trunk (hack, pendulum, belt) and a foot plate (leg press, hack)
-  if(/hack squat|pendulum squat|leg press/i.test(EN_)&&!/calf/i.test(EN_)){const plate=new T.Mesh(new T.BoxGeometry(4,52,58),mDark);scene.add(plate);dyn.push({footPlate:plate,flat:!/leg press/i.test(EN_)});}
+  if(/hack squat|pendulum squat|leg press/i.test(EN_)&&(!/calf/i.test(EN_)||/leg press/i.test(EN_))){const plate=new T.Mesh(new T.BoxGeometry(4,52,58),mDark);scene.add(plate);dyn.push({footPlate:plate,flat:!/leg press/i.test(EN_)});}
   // seated machines (chest / shoulder press, pec deck, rows, pulldowns on a machine): a backrest behind the trunk
   if(EQ_==="mc"&&/press machine|chest press|shoulder press|pec deck|machine fly|machine row|high row|lateral raise|rear delt|reverse pec|triceps|preacher|crunch/i.test(EN_+" "+opt.he)&&!/smith|leg|hack/i.test(EN_)){
     const pad=new T.Mesh(new T.BoxGeometry(8,64,34),mPad);scene.add(pad);dyn.push({backPad:pad,seat:true});}
-  if(/hack squat|pendulum squat/i.test(EN_)){const pad=new T.Mesh(new T.BoxGeometry(8,70,34),mPad);scene.add(pad);dyn.push({backPad:pad});}
+  if(/hack squat|pendulum squat|leg press/i.test(EN_)&&(!/calf/i.test(EN_)||/leg press/i.test(EN_))){const pad=new T.Mesh(new T.BoxGeometry(8,70,34),mPad);scene.add(pad);dyn.push({backPad:pad});}
   // cardio machines, placed from the first pose
   once(["cardio"],()=>{const k0=keys[0];if(!k0||!k0.ftL) return;const fx=(k0.ftL[0]+k0.ftR[0])/2,wx=k0.wrL?(k0.wrL[0]+k0.wrR[0])/2:fx+30,wy=k0.wrL?(k0.wrL[1]+k0.wrR[1])/2:FY+110;
     if(/bike|spin/i.test(EN_)){const fan=new T.Mesh(new T.CylinderGeometry(24,24,8,32),mDark);fan.rotation.x=Math.PI/2;fan.position.set(fx+34,FY+27,0);scene.add(fan);
@@ -2978,11 +2986,17 @@ function build(host,frames,opt){opt=opt||{};
       seq.forEach((k,i)=>TL.push({a:k,b:seq[(i+1)%seq.length],hold:0.7,move:1.15}));}
   }
   const TOTAL=TL.reduce((t,x)=>t+x.hold+x.move,0);
+  // the moment the last key is reached (the end of the work, e.g. the bottom of a lunge): used for the still pictures
+  let PEAK=0;{const d=(a,b)=>Object.keys(a).reduce((s,n)=>n[0]!=="_"&&Array.isArray(a[n])&&Array.isArray(b[n])?s+Math.hypot(a[n][0]-b[n][0],a[n][1]-b[n][1],(a[n][2]||0)-(b[n][2]||0)):s,0);
+    let m=keys.length-1,best=-1;keys.forEach((k,i)=>{if(!i) return;const v=d(keys[0],k);if(v>best+1){best=v;m=i;}});
+    let t=0;for(const x of TL){t+=x.hold+x.move;if(x.b===m){PEAK=t+0.05;break;}}}
   // camera framing over every frame
   const all=keys.flatMap(k=>Object.keys(k).filter(n=>n[0]!=="_"&&k[n]).map(n=>k[n]));
   const mn=[0,1,2].map(i=>Math.min(...all.map(p=>p[i]))), mx=[0,1,2].map(i=>Math.max(...all.map(p=>p[i])));
   const ctr=V(mn.map((v,i)=>(v+mx[i])/2)), size=Math.max(mx[0]-mn[0],mx[1]-mn[1],110);
-  let az=f0.az!=null?f0.az:f0.kind==="front"?0.55:(f0.kind==="raw"?0.35:(Mo?0.8*(f0.face||1):-0.75)), el=f0.el!=null?f0.el:0.22, dist=size*(f0.kind==="front"?2.0:2.25);
+  // lying exercises (trunk close to level at the start): look from higher up, so face-up / face-down reads at once
+  const flatBody=(()=>{const k=keys[0];if(!k||!k.neck||!k.pelv) return false;const dx=k.neck[0]-k.pelv[0],dy=k.neck[1]-k.pelv[1],dz=k.neck[2]-k.pelv[2];return Math.abs(dy)/(Math.hypot(dx,dy,dz)||1)<0.45;})();
+  let az=f0.az!=null?f0.az:f0.kind==="front"?0.55:(f0.kind==="raw"?0.35:(Mo?0.8*(f0.face||1):-0.75)), el=f0.el!=null?f0.el:flatBody?0.8:0.22, dist=size*(f0.kind==="front"?2.0:2.25);
   function camUpdate(){cam.position.set(ctr.x+dist*Math.sin(az)*Math.cos(el),ctr.y+dist*Math.sin(el),ctr.z+dist*Math.cos(az)*Math.cos(el));cam.lookAt(ctr);}
   camUpdate();
   let drag=null;
@@ -3012,7 +3026,7 @@ function build(host,frames,opt){opt=opt||{};
   return {stop(){alive=false;cancelAnimationFrame(raf);ro.disconnect();if(Mo)Mo.dispose();renderer.dispose();cyl.dispose();sph.dispose();tor.dispose();eqGeo.forEach(g=>g.dispose());cv.remove();},
     // for tests: show one moment of the timeline from a chosen angle
     shot(sec,a,e){playing=false;cancelAnimationFrame(raf);if(a!=null){az=a;el=e;camUpdate();}pose(frameAt(sec));renderer.render(scene,cam);return cv.toDataURL("image/png");},
-    total:TOTAL,az0:az};
+    total:TOTAL,peak:PEAK,az0:az};
 }
 function fallback(host,ex,ring,msg){
   const m=host.querySelector(".tdmsg");if(m) m.textContent=msg;
