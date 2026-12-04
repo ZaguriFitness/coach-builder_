@@ -628,6 +628,18 @@ body.npopen .panel{padding-bottom:340px}
 .rsstep b{font-size:2.2rem;min-width:4.5ch;text-align:center;font-variant-numeric:tabular-nums}
 .rsstep button{width:58px;height:58px;border-radius:999px;border:1px solid var(--glass-b);background:var(--glass);color:var(--ink);font-weight:700;font-size:1rem}
 .rsgo{width:100%;font-size:1.1rem}
+/* the trainee's notebook: write and draw by hand (Apple Pencil or finger) on lined pages */
+.nb{position:fixed;inset:0;z-index:120;display:grid;grid-template-rows:auto minmax(0,1fr);background:#1b1d22;color:#f4f4f5}
+.nb[hidden]{display:none}
+.nbbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;background:#111317;border-bottom:1px solid #2a2d35}
+.nbbar b{font-size:1.05rem;margin-inline-end:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}
+.nbbar button{font:inherit;font-weight:700;min-width:44px;height:44px;padding:0 12px;border-radius:12px;border:1px solid #2f333d;background:#1d2027;color:#f4f4f5;cursor:pointer;touch-action:manipulation}
+.nbbar button[aria-pressed="true"]{border-color:#3B82F6;box-shadow:inset 0 0 0 2px #3B82F6}
+.nbbar .nbc{width:44px;padding:0;display:grid;place-items:center}
+.nbbar .nbc i{width:22px;height:22px;border-radius:50%;display:block;border:2px solid #fff3}
+.nbbar .nbpg{min-width:auto;border:0;background:none;padding:0 4px;font-variant-numeric:tabular-nums}
+.nbwrap{position:relative;overflow:hidden;display:grid;place-items:center;padding:10px}
+.nbwrap canvas{touch-action:none;background:#fdfcf8;border-radius:6px;box-shadow:0 20px 50px -20px rgba(0,0,0,.7);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .rsreset{width:100%;margin-top:10px;font-size:1.05rem}.rsreset[hidden]{display:none}
 /* iPhone-clock style picker: minutes and seconds wheels with a band across the middle */
 .rspick{position:relative;display:grid;grid-template-columns:auto 76px 28px auto 76px;align-items:center;justify-content:center;column-gap:10px;height:220px;margin:12px 0 18px}
@@ -3814,6 +3826,7 @@ function applyImport(){ const P = IMP; if (!P) return; IMP = null;
   T[id] = {name:P.name, goal:P.goal||"", level:P.level||1, notes:old ? old.notes : "", created:old ? old.created : Date.now(), mine:true,
     days:P.days.map(d => ({id:"d-"+uid(), name:d.name, items:d.items.map(it => { const o = Object.assign({}, it); if (!o.done) delete o.done; if (!o.plan) delete o.plan; if (!o.g) delete o.g; return o; })})),
     logs:old ? old.logs || [] : []};
+  if (old && old.nb) T[id].nb = old.nb;   // the handwritten notebook stays with the trainee
   save(id); activeId = id; activeDay = 0; PCAT = null; closeModal(); setView("lib"); renderAll(); $("panel").classList.add("open");
   toast(old ? "התוכנית עודכנה. ההיסטוריה שלך נשמרה" : "התוכנית נשמרה באפליקציה"); }
 // ===== several programs per trainee: t.progs = [{id, name, days}] ; the open one lives in t.days (its own days = null)
@@ -3922,7 +3935,7 @@ function renderPanelInner(p, t){
   sortDay(d);
   const total = t.days.reduce((a,x)=>a+x.items.length,0);
   p.innerHTML = `<div class="phead">
-      ${PCAT ? "" : `<div class="ptop"><div><div class="pnrow"><h2>${esc(t.name)}</h2><button type="button" class="pdet ptbtn" data-act="editT">פרטים</button></div></div>
+      ${PCAT ? "" : `<div class="ptop"><div><div class="pnrow"><h2>${esc(t.name)}</h2><button type="button" class="pdet ptbtn" data-act="editT">פרטים</button><button type="button" class="pdet ptbtn" data-act="notes">מחברת</button></div></div>
         <button type="button" class="xbtn pback" data-act="backtr" aria-label="חזרה לרשימת המתאמנים"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`}
       ${PCAT ? "" : progsBar(t)}
       <div class="ttype">
@@ -4647,6 +4660,96 @@ function openRestSet(){ const it = GREST; RS.it = it;
   rsView(running);
   // opened while the timer runs: the window takes it over again
   if (running){ RT.inModal = true; const el = $("rtimer"); if (el) el.hidden = true; paintRest(); } }
+// ===================== notebook =====================
+// one notebook per trainee: lined pages to write / draw on by hand. Strokes are kept as points on a fixed page
+// (1000 × 1400) so they look the same on every screen; each stroke is a string ("x,y,x,y…") because the cloud
+// cannot keep lists inside lists. A pen (Apple Pencil) once used, the hand resting on the screen draws nothing.
+const NBW = 1000, NBH = 1400;
+const NB = {pg:0, tool:"pen", c:"#111111", undo:[], cur:null, pen:false, k:1, el:null};
+function nbT(){ return cur(); }
+function nbPages(){ const t = nbT(); if (!t) return null; if (!Array.isArray(t.nb) || !t.nb.length) t.nb = [{s:[]}]; return t.nb; }
+function openNotes(){
+  const t = nbT(); if (!t) return; nbPages(); NB.pg = Math.min(NB.pg, t.nb.length-1); NB.undo = []; NB.tid = activeId;
+  let el = $("nb"); if (!el){ el = document.createElement("div"); el.id = "nb"; el.className = "nb"; el.dir = "rtl"; document.body.appendChild(el);
+    el.addEventListener("click", nbClick); }
+  el.innerHTML = `<div class="nbbar"><b id="nbname"></b>
+      <button type="button" data-nb="pen" aria-label="עט">✎</button>
+      ${[["#111111","שחור"],["#1E40AF","כחול"],["#B91C1C","אדום"]].map(([c,n]) => `<button type="button" class="nbc" data-nb="c" data-c="${c}" aria-label="${n}"><i style="background:${c}"></i></button>`).join("")}
+      <button type="button" data-nb="er" aria-label="מחק">⌫</button>
+      <button type="button" data-nb="undo" aria-label="בטל">↶</button>
+      <button type="button" data-nb="prev" aria-label="דף קודם">›</button><span class="nbpg" id="nbpg"></span><button type="button" data-nb="next" aria-label="דף הבא">‹</button>
+      <button type="button" data-nb="add">+ דף</button>
+      <button type="button" data-nb="clr">ניקוי</button>
+      <button type="button" data-nb="x" aria-label="סגירה">✕</button></div>
+    <div class="nbwrap" id="nbwrap"><canvas id="nbcv"></canvas></div>`;
+  $("nbname").textContent = t.name || "";
+  el.hidden = false; document.body.style.overflow = "hidden";
+  const cv = $("nbcv"); cv.addEventListener("pointerdown", nbDown); cv.addEventListener("pointermove", nbMove); cv.addEventListener("pointerup", nbUp); cv.addEventListener("pointercancel", nbUp);
+  cv.addEventListener("touchstart", ev => ev.preventDefault(), {passive:false});
+  nbSize(); nbBar(); }
+function closeNotes(){ const el = $("nb"); if (el) el.hidden = true; document.body.style.overflow = ""; NB.cur = null; }
+window.addEventListener("resize", () => { const el = $("nb"); if (el && !el.hidden) nbSize(); });
+function nbSize(){ const w = $("nbwrap"), cv = $("nbcv"); if (!w || !cv) return;
+  const W = w.clientWidth - 20, H = w.clientHeight - 20, k = Math.min(W / NBW, H / NBH), dpr = window.devicePixelRatio || 1;
+  cv.style.width = Math.floor(NBW*k) + "px"; cv.style.height = Math.floor(NBH*k) + "px"; cv.width = Math.floor(NBW*k*dpr); cv.height = Math.floor(NBH*k*dpr);
+  NB.k = k; NB.dpr = dpr; nbDraw(); }
+function nbBar(){ const el = $("nb"); if (!el) return; const P = nbPages();
+  el.querySelector('[data-nb="pen"]').setAttribute("aria-pressed", NB.tool === "pen"); el.querySelector('[data-nb="er"]').setAttribute("aria-pressed", NB.tool === "er");
+  el.querySelectorAll('[data-nb="c"]').forEach(b => b.setAttribute("aria-pressed", NB.tool === "pen" && b.dataset.c === NB.c));
+  $("nbpg").textContent = `${NB.pg+1}/${P.length}`; }
+const nbPts = s => s.p.split(",").map(Number);
+function nbStroke(x, s){ const p = nbPts(s); if (p.length < 2) return; const k = NB.k*NB.dpr;
+  x.strokeStyle = s.c; x.fillStyle = s.c; x.lineWidth = (s.w||3)*k; x.lineCap = "round"; x.lineJoin = "round";
+  if (p.length === 2){ x.beginPath(); x.arc(p[0]*k, p[1]*k, (s.w||3)*k/2, 0, 7); x.fill(); return; }
+  x.beginPath(); x.moveTo(p[0]*k, p[1]*k);
+  for (let i = 2; i < p.length - 2; i += 2){ const mx = (p[i]+p[i+2])/2, my = (p[i+1]+p[i+3])/2; x.quadraticCurveTo(p[i]*k, p[i+1]*k, mx*k, my*k); }
+  x.lineTo(p[p.length-2]*k, p[p.length-1]*k); x.stroke(); }
+function nbDraw(){ const cv = $("nbcv"); if (!cv) return; const x = cv.getContext("2d"), k = NB.k*NB.dpr, P = nbPages(); if (!P) return;
+  x.clearRect(0, 0, cv.width, cv.height);
+  // lined paper: faint blue lines and a red margin on the right (Hebrew writes from the right)
+  x.lineWidth = Math.max(1, 1.2*k); x.strokeStyle = "rgba(37,99,235,.16)";
+  for (let y = 120; y < NBH; y += 56){ x.beginPath(); x.moveTo(0, y*k); x.lineTo(NBW*k, y*k); x.stroke(); }
+  x.strokeStyle = "rgba(185,28,28,.22)"; x.beginPath(); x.moveTo((NBW-80)*k, 0); x.lineTo((NBW-80)*k, NBH*k); x.stroke();
+  for (const s of (P[NB.pg].s || [])) nbStroke(x, s);
+  if (NB.cur) nbStroke(x, NB.cur); }
+function nbXY(ev){ const r = $("nbcv").getBoundingClientRect(); return [Math.round((ev.clientX - r.left) / NB.k), Math.round((ev.clientY - r.top) / NB.k)]; }
+function nbOK(ev){ if (ev.pointerType === "pen") NB.pen = true; return !(NB.pen && ev.pointerType === "touch"); }
+function nbDown(ev){ if (!nbOK(ev)) return; ev.preventDefault(); try { $("nbcv").setPointerCapture(ev.pointerId); } catch(e){} NB.id = ev.pointerId;
+  const [x,y] = nbXY(ev);
+  if (NB.tool === "er"){ NB.erase = []; nbErase(x, y); return; }
+  NB.cur = {c:NB.c, w:3.2, p:`${x},${y}`}; NB.last = [x,y]; nbDraw(); }
+function nbMove(ev){ if (ev.pointerId !== NB.id) return; ev.preventDefault();
+  const evs = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [ev];
+  for (const e of (evs.length ? evs : [ev])){ const [x,y] = nbXY(e);
+    if (NB.tool === "er"){ if (NB.erase) nbErase(x, y); continue; }
+    if (!NB.cur) continue; if (Math.hypot(x-NB.last[0], y-NB.last[1]) < 2) continue; NB.cur.p += `,${x},${y}`; NB.last = [x,y]; }
+  if (NB.cur) nbDraw(); }
+function nbUp(ev){ if (ev.pointerId !== NB.id) return; NB.id = null; const P = nbPages(); if (!P) return;
+  if (NB.tool === "er"){ if (NB.erase && NB.erase.length){ NB.undo.push({pg:NB.pg, del:NB.erase}); nbSave(); } NB.erase = null; return; }
+  if (!NB.cur) return; const pg = P[NB.pg]; (pg.s = pg.s || []).push(NB.cur); NB.undo.push({pg:NB.pg, add:NB.cur}); NB.cur = null; nbDraw(); nbSave(); }
+// the eraser takes away whole strokes it touches
+function nbErase(x, y){ const pg = nbPages()[NB.pg], S = pg.s || []; let hit = false;
+  for (let i = S.length - 1; i >= 0; i--){ const p = nbPts(S[i]), r = 14 + (S[i].w||3);
+    for (let j = 0; j < p.length; j += 2) if (Math.abs(p[j]-x) < r && Math.abs(p[j+1]-y) < r){ NB.erase.push({s:S[i], i}); S.splice(i, 1); hit = true; break; } }
+  if (hit) nbDraw(); }
+function nbSave(){ if (NB.tid && T[NB.tid]) save(NB.tid); }
+function nbClick(ev){ const b = ev.target.closest("[data-nb]"); if (!b) return; const a = b.dataset.nb, P = nbPages(); if (!P) return;
+  if (a === "x") return closeNotes();
+  if (a === "pen"){ NB.tool = "pen"; }
+  else if (a === "c"){ NB.tool = "pen"; NB.c = b.dataset.c; }
+  else if (a === "er"){ NB.tool = "er"; }
+  else if (a === "undo"){ const u = NB.undo.pop(); if (!u) return; NB.pg = Math.min(u.pg, P.length-1); const S = (P[NB.pg].s = P[NB.pg].s || []);
+    if (u.add){ const i = S.lastIndexOf(u.add); if (i >= 0) S.splice(i, 1); }
+    else if (u.del){ for (const d of u.del.slice().reverse()) S.splice(Math.min(d.i, S.length), 0, d.s); }
+    else if (u.clr){ P[NB.pg].s = u.clr; }
+    nbSave(); }
+  else if (a === "prev"){ if (NB.pg > 0) NB.pg--; }
+  else if (a === "next"){ if (NB.pg < P.length-1) NB.pg++; }
+  else if (a === "add"){ P.push({s:[]}); NB.pg = P.length-1; nbSave(); }
+  else if (a === "clr"){ const S = P[NB.pg].s || []; if (!S.length) return;
+    if (b.dataset.armed !== "1"){ b.dataset.armed = "1"; b.textContent = "בטוח?"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "ניקוי"; }, 2500); return; }
+    b.dataset.armed = ""; b.textContent = "ניקוי"; NB.undo.push({pg:NB.pg, clr:S}); P[NB.pg].s = []; nbSave(); }
+  nbBar(); nbDraw(); }
 function rsCol(n){ return `<div class="rspad"></div>` + Array.from({length:n}, (_,k) => `<div>${k}</div>`).join("") + `<div class="rspad"></div>`; }
 function rsRead(){ const H = 44, m = $("rsm") ? Math.round($("rsm").scrollTop / H) : 0, s = $("rss") ? Math.round($("rss").scrollTop / H) : 0; return Math.min(30, m)*60 + Math.min(59, s); }
 // running: the big countdown; otherwise: the wheels
@@ -4722,6 +4825,7 @@ document.addEventListener("click", ev => {
     case "acct": openAccount(); break;
     case "logout": CLOUD.auth.signOut().then(() => location.reload()); break;
     case "editT": openTrainee(true); break;
+    case "notes": openNotes(); break;
     case "cancel": pendingAdd = null; closeModal(); break;
     case "info": case "open": if (a === "info" && !$("picker").hidden && inDay(b.dataset.id)){ goToItem(b.dataset.id); break; } openInfo(b.dataset.id); break;
     case "rename": openRename(b.dataset.id); break;
@@ -4926,7 +5030,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796326201";
+const APPV = "1796414983";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
