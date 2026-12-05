@@ -641,6 +641,18 @@ body.npopen .panel{padding-bottom:340px}
 .nbwrap{position:relative;overflow:hidden;display:grid;place-items:center;padding:10px}
 .nbwrap canvas{touch-action:none;background:#fdfcf8;border-radius:6px;box-shadow:0 20px 50px -20px rgba(0,0,0,.7);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .rsreset{width:100%;margin-top:10px;font-size:1.05rem}
+/* countdown screen: a big ring with the time inside, two round buttons under it (איפוס on the right) */
+.tmring{position:relative;width:min(78vw,300px);aspect-ratio:1;margin:8px auto 22px}
+.tmring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.tmtrack{fill:none;stroke:color-mix(in srgb,var(--ink) 10%,transparent);stroke-width:10}
+.tmprog{fill:none;stroke:url(#tmg);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.tmring b{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(3rem,15vw,4.4rem);font-weight:300;letter-spacing:.02em;font-variant-numeric:tabular-nums;direction:ltr}
+.tmbtns{display:flex;justify-content:space-between;align-items:center;padding:0 6px 6px}
+.tmb{width:96px;height:96px;border-radius:50%;font:inherit;font-size:1.1rem;font-weight:700;cursor:pointer;touch-action:manipulation;
+  box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--tmb-ring)}
+.tmreset{--tmb-ring:color-mix(in srgb,var(--ink) 18%,transparent);background:color-mix(in srgb,var(--ink) 12%,var(--surface));color:var(--ink);border:0}
+.tmgo{--tmb-ring:rgba(37,99,235,.45);background:color-mix(in srgb,#2563EB 22%,var(--surface));color:#3B82F6;border:0}
+.tmb:active{transform:scale(.95)}
 .tmback{font:inherit;font-weight:700;color:var(--ink);cursor:pointer;border:1px solid var(--glass-b);background:var(--glass);border-radius:999px;padding:8px 16px;min-height:44px}
 /* iPhone-clock style picker: minutes and seconds wheels with a band across the middle */
 .rspick{position:relative;display:grid;grid-template-columns:auto 76px 28px auto 76px;align-items:center;justify-content:center;column-gap:10px;height:220px;margin:12px 0 18px}
@@ -4623,6 +4635,7 @@ function downloadDoc(kind){
 const TM = {st:"idle", total:60, end:0, left:0, raf:0, audio:null, view:"pick"};
 try { const v = parseInt(localStorage.getItem("cb-rest"), 10); if (v > 0) TM.total = v; } catch(e){}
 function fmtSec(t){ t = Math.max(0, Math.ceil(t)); return Math.floor(t/60) + ":" + String(t%60).padStart(2,"0"); }
+function fmtBig(t){ t = Math.max(0, Math.ceil(t)); return String(Math.floor(t/60)).padStart(2,"0") + ":" + String(t%60).padStart(2,"0"); }
 function tmLeft(){ return TM.st === "run" ? Math.max(0, (TM.end - Date.now())/1000) : TM.left; }
 function openRestSet(){ TM.view = TM.st === "idle" ? "pick" : "run"; openModal(`<div id="tmbox" class="tmbox"></div>`); tmRender(); }
 function tmOpen(){ return !$("modal").hidden && !!$("tmbox"); }
@@ -4637,16 +4650,19 @@ function tmRender(){ const box = $("tmbox"); if (!box) return;
       c.addEventListener("click", ev => { const d = ev.target.closest(".rscol > div:not(.rspad)"); if (!d) return; const k = [...c.children].indexOf(d) - 1; c.scrollTo({top:k*H, behavior:"smooth"}); }); }
   } else {
     box.innerHTML = `<div class="rshead"><button type="button" class="tmback" data-act="tmback">→ חזור</button><button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
-      <b id="rsnum" class="rsbig" role="timer"></b>
-      <button type="button" class="primary rsgo" data-act="tmgo"></button>
-      <button type="button" class="ghost rsreset" data-act="tmreset">↺ איפוס</button>`;
+      <div class="tmring"><svg viewBox="0 0 260 260" aria-hidden="true"><defs><linearGradient id="tmg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B82F6"/><stop offset="1" stop-color="#1E40AF"/></linearGradient></defs>
+        <circle cx="130" cy="130" r="118" class="tmtrack"/><circle cx="130" cy="130" r="118" class="tmprog" id="tmprog"/></svg>
+        <b id="rsnum" role="timer"></b></div>
+      <div class="tmbtns"><button type="button" class="tmb tmreset" data-act="tmreset">איפוס</button><button type="button" class="tmb tmgo" data-act="tmgo"></button></div>`;
   }
   tmPaint(); }
 // the wheels' number is the time (kept on this device)
 function tmKeep(){ if (!$("rsm")) return; const v = rsRead(); if (v > 0){ TM.total = v; try { localStorage.setItem("cb-rest", String(v)); } catch(e){} } }
 function tmPaint(){ const left = tmLeft(), on = TM.st === "run" || TM.st === "pause";
-  if ($("rsnum")) $("rsnum").textContent = fmtSec(left);
-  const g = document.querySelector('[data-act="tmgo"]'); if (g) g.textContent = TM.st === "run" ? "❚❚ השהה" : TM.st === "pause" ? "▶ המשך" : "▶ התחל";
+  if ($("rsnum")) $("rsnum").textContent = fmtBig(left);
+  // the ring empties as the time runs out (full when chosen, empty after איפוס / the end)
+  const pr = $("tmprog"); if (pr){ const C = 2*Math.PI*118, f = TM.total ? Math.min(1, left/TM.total) : 0; pr.style.strokeDasharray = C; pr.style.strokeDashoffset = String(C*(1-f)); }
+  const g = document.querySelector('[data-act="tmgo"]'); if (g) g.textContent = TM.st === "run" ? "השהה" : TM.st === "pause" ? "המשך" : "התחל";
   $("tmlbl").textContent = on ? fmtSec(left) : "טיימר"; $("tabTimer").classList.toggle("on", on); }
 function tmRun(sec){ // start counting down from sec
   try { TM.audio = TM.audio || new (window.AudioContext||window.webkitAudioContext)(); TM.audio.resume && TM.audio.resume(); } catch(e){ TM.audio = null; }
@@ -4995,7 +5011,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796475224";
+const APPV = "1796475523";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
