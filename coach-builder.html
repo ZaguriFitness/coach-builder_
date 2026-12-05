@@ -641,6 +641,14 @@ body.npopen .panel{padding-bottom:340px}
 .nbwrap{position:relative;overflow:hidden;display:grid;place-items:center;padding:10px}
 .nbwrap canvas{touch-action:none;background:#fdfcf8;border-radius:6px;box-shadow:0 20px 50px -20px rgba(0,0,0,.7);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .rsreset{width:100%;margin-top:10px;font-size:1.05rem}
+.snack{position:fixed;z-index:95;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));width:min(480px,calc(100% - 24px));
+  display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;padding-inline-start:18px;border-radius:14px;background:#1f2430;color:#f4f4f5;box-shadow:0 18px 40px -12px rgba(0,0,0,.6);font-weight:600}
+.snack[hidden]{display:none}
+.snack span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.snack button{font:inherit;font-weight:700;border:0;background:none;cursor:pointer;min-height:44px;padding:0 12px;border-radius:10px}
+.snack .snundo{color:#7CB3FF}
+.snack .snx{color:#c9ccd3;font-size:1.1rem}
+@media (min-width:980px){.snack{bottom:calc(24px + env(safe-area-inset-bottom,0px))}}
 /* countdown screen: a big ring with the time inside, two round buttons under it (איפוס on the right) */
 .tmring{position:relative;width:min(78vw,300px);aspect-ratio:1;margin:8px auto 22px}
 .tmring svg{width:100%;height:100%;transform:rotate(-90deg)}
@@ -4236,7 +4244,6 @@ function openItMenu(i){ const it = curDay() && curDay().items[i]; if (!it) retur
 function itPickProg(i, mv){ const t = cur(), it = curDay() && curDay().items[i]; if (!t || !it) return;
   const P = ensureProgs(t).filter(p => p.id !== t.cur);
   if (!P.length){ toast("למתאמן יש רק תוכנית אחת"); return; }
-  if (P.length === 1) return itPickDay(i, mv, P[0].id);
   openModal(itHead(it, mv ? "להעביר לאיזו תוכנית?" : "להעתיק לאיזו תוכנית?") + `<div class="itlist">${P.map(p => `<button type="button" class="ghost" data-act="itprog" data-i="${i}" data-m="${mv?1:0}" data-p="${esc(p.id)}">${esc(p.name)}</button>`).join("")}</div>`); }
 function itPickDay(i, mv, pid){ const t = cur(), it = curDay() && curDay().items[i]; if (!t || !it) return;
   const D = progDays(t, pid); if (D.length === 1) return itTransfer(i, mv, pid, 0);
@@ -4244,10 +4251,25 @@ function itPickDay(i, mv, pid){ const t = cur(), it = curDay() && curDay().items
 function itTransfer(i, mv, pid, k){ const t = cur(), src = curDay(), it = src && src.items[i]; if (!t || !it) return;
   const d = progDays(t, pid)[k], e = BYID[it.x] || {he:it.he||""}; if (!d) return;
   if (d.items.some(x => x.x === it.x)){ toast(`${e.he} כבר נמצא ב${progName(t, pid)}`); closeModal(); return; }
-  const o = JSON.parse(JSON.stringify(it));
+  const o = JSON.parse(JSON.stringify(it)), back = JSON.parse(JSON.stringify(it)), tid = activeId, spid = t.cur, sday = src.id, dday = d.id;
   d.items.push(o); sortDay(d); if (mv) src.items.splice(i, 1);
   save(activeId); closeModal(); renderAll(); $("panel").classList.add("open");
-  toast((mv ? "הועבר ל" : "הועתק ל") + progName(t, pid)); }
+  // a few seconds to take it back (like Gmail): בטל puts everything as it was, ✕ lets the chance go
+  snack((mv ? "הועבר ל" : "הועתק ל") + progName(t, pid), () => {
+    const tt = T[tid]; if (!tt) return;
+    const dd = progDays(tt, pid).find(x => x.id === dday), j = dd ? dd.items.findIndex(x => x.x === back.x) : -1; if (j >= 0) dd.items.splice(j, 1);
+    if (mv){ const sd = progDays(tt, spid).find(x => x.id === sday); if (sd && !sd.items.some(x => x.x === back.x)) sd.items.splice(Math.min(i, sd.items.length), 0, back); }
+    save(tid); if (tid === activeId) renderAll(); toast(mv ? "ההעברה בוטלה" : "ההעתקה בוטלה"); }); }
+// a bar at the bottom with "בטל" for a few seconds after a change; ✕ closes it (the change stays)
+let snackT = 0, snackUndo = null;
+function snack(msg, undo){ let el = $("snack");
+  if (!el){ el = document.createElement("div"); el.id = "snack"; el.className = "snack"; el.setAttribute("role","status"); el.dir = "rtl";
+    el.innerHTML = `<span id="snackmsg"></span><button type="button" class="snundo" data-sn="undo">בטל</button><button type="button" class="snx" data-sn="x" aria-label="סגירה">✕</button>`;
+    document.body.appendChild(el);
+    el.addEventListener("click", ev => { const b = ev.target.closest("[data-sn]"); if (!b) return; const f = snackUndo; snackHide(); if (b.dataset.sn === "undo" && f) f(); }); }
+  $("snackmsg").textContent = msg; snackUndo = undo; el.hidden = false; $("toast").hidden = true;
+  clearTimeout(snackT); snackT = setTimeout(snackHide, 7000); }
+function snackHide(){ clearTimeout(snackT); snackUndo = null; const el = $("snack"); if (el) el.hidden = true; }
 function addToProgram(tid, pid, day, g, id){
   const t = T[tid], e = BYID[id], D = t ? progDays(t, pid) : null, d = D && D[day]; if (!d || !e) return;
   const G = GROUPS.find(x => x.k === g);
@@ -5011,7 +5033,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796475523";
+const APPV = "1796477483";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
