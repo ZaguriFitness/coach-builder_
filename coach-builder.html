@@ -638,8 +638,8 @@ body.npopen .panel{padding-bottom:340px}
 .nbbar .nbc{width:44px;padding:0;display:grid;place-items:center}
 .nbbar .nbc i{width:22px;height:22px;border-radius:50%;display:block;border:2px solid #fff3}
 .nbbar .nbpg{min-width:auto;border:0;background:none;padding:0 4px;font-variant-numeric:tabular-nums}
-.nbwrap{position:relative;overflow:hidden;display:grid;place-items:center;padding:10px}
-.nbwrap canvas{touch-action:none;background:#fdfcf8;border-radius:6px;box-shadow:0 20px 50px -20px rgba(0,0,0,.7);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.nbwrap{position:relative;overflow:hidden;touch-action:none}
+.nbwrap canvas{display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .rsreset{width:100%;margin-top:10px;font-size:1.05rem}
 .snack{position:fixed;z-index:95;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));width:min(480px,calc(100% - 24px));
   display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;padding-inline-start:18px;border-radius:14px;background:#1f2430;color:#f4f4f5;box-shadow:0 18px 40px -12px rgba(0,0,0,.6);font-weight:600}
@@ -4724,7 +4724,9 @@ function nbPages(){ const t = nbT(); if (!t) return null; if (!Array.isArray(t.n
 function openNotes(){
   const t = nbT(); if (!t) return; nbPages(); NB.pg = Math.min(NB.pg, t.nb.length-1); NB.undo = []; NB.tid = activeId;
   let el = $("nb"); if (!el){ el = document.createElement("div"); el.id = "nb"; el.className = "nb"; el.dir = "rtl"; document.body.appendChild(el);
-    el.addEventListener("click", nbClick); }
+    el.addEventListener("click", nbClick);
+    // Safari's own pinch-zoom of the whole page stays off inside the notebook
+    for (const t of ["gesturestart","gesturechange"]) el.addEventListener(t, ev => ev.preventDefault()); }
   el.innerHTML = `<div class="nbbar"><b id="nbname"></b>
       <button type="button" data-nb="pen" aria-label="עט">✎</button>
       ${[["#111111","שחור"],["#1E40AF","כחול"],["#B91C1C","אדום"]].map(([c,n]) => `<button type="button" class="nbc" data-nb="c" data-c="${c}" aria-label="${n}"><i style="background:${c}"></i></button>`).join("")}
@@ -4739,50 +4741,95 @@ function openNotes(){
   el.hidden = false; document.body.style.overflow = "hidden";
   const cv = $("nbcv"); cv.addEventListener("pointerdown", nbDown); cv.addEventListener("pointermove", nbMove); cv.addEventListener("pointerup", nbUp); cv.addEventListener("pointercancel", nbUp);
   cv.addEventListener("touchstart", ev => ev.preventDefault(), {passive:false});
-  nbSize(); nbBar(); }
-function closeNotes(){ const el = $("nb"); if (el) el.hidden = true; document.body.style.overflow = ""; NB.cur = null; }
+  nbReset(); nbSize(); nbBar(); }
+function nbReset(){ NBT.clear(); NB.g = null; NB.pan = null; NB.id = null; NB.cur = null; NB.erase = null; }
+function closeNotes(){ nbReset(); const el = $("nb"); if (el) el.hidden = true; document.body.style.overflow = ""; NB.cur = null; }
 window.addEventListener("resize", () => { const el = $("nb"); if (el && !el.hidden) nbSize(); });
+// the page is drawn into a canvas that fills the screen, through a view: zoom z and offset (ox, oy) in screen px.
+// screen = o + page × k × z  (k fits the whole page at z = 1)
 function nbSize(){ const w = $("nbwrap"), cv = $("nbcv"); if (!w || !cv) return;
-  const W = w.clientWidth - 20, H = w.clientHeight - 20, k = Math.min(W / NBW, H / NBH), dpr = window.devicePixelRatio || 1;
-  cv.style.width = Math.floor(NBW*k) + "px"; cv.style.height = Math.floor(NBH*k) + "px"; cv.width = Math.floor(NBW*k*dpr); cv.height = Math.floor(NBH*k*dpr);
-  NB.k = k; NB.dpr = dpr; nbDraw(); }
+  const W = w.clientWidth, H = w.clientHeight, dpr = window.devicePixelRatio || 1;
+  cv.style.width = W + "px"; cv.style.height = H + "px"; cv.width = Math.floor(W*dpr); cv.height = Math.floor(H*dpr);
+  NB.W = W; NB.H = H; NB.dpr = dpr; NB.k = Math.min((W - 20) / NBW, (H - 20) / NBH); nbFit(); }
+function nbFit(){ NB.z = 1; NB.ox = (NB.W - NBW*NB.k) / 2; NB.oy = (NB.H - NBH*NB.k) / 2; nbDraw(); }
+// keep at least part of the page on the screen
+function nbClamp(){ const s = NB.k*NB.z, pw = NBW*s, ph = NBH*s, m = 80;
+  NB.ox = Math.min(NB.W - m, Math.max(m - pw, NB.ox)); NB.oy = Math.min(NB.H - m, Math.max(m - ph, NB.oy));
+  if (NB.z <= 1.001){ NB.ox = (NB.W - pw) / 2; NB.oy = (NB.H - ph) / 2; } }
 function nbBar(){ const el = $("nb"); if (!el) return; const P = nbPages();
   el.querySelector('[data-nb="pen"]').setAttribute("aria-pressed", NB.tool === "pen"); el.querySelector('[data-nb="er"]').setAttribute("aria-pressed", NB.tool === "er");
   el.querySelectorAll('[data-nb="c"]').forEach(b => b.setAttribute("aria-pressed", NB.tool === "pen" && b.dataset.c === NB.c));
   $("nbpg").textContent = `${NB.pg+1}/${P.length}`; }
 const nbPts = s => s.p.split(",").map(Number);
-function nbStroke(x, s){ const p = nbPts(s); if (p.length < 2) return; const k = NB.k*NB.dpr;
-  x.strokeStyle = s.c; x.fillStyle = s.c; x.lineWidth = (s.w||3)*k; x.lineCap = "round"; x.lineJoin = "round";
-  if (p.length === 2){ x.beginPath(); x.arc(p[0]*k, p[1]*k, (s.w||3)*k/2, 0, 7); x.fill(); return; }
-  x.beginPath(); x.moveTo(p[0]*k, p[1]*k);
-  for (let i = 2; i < p.length - 2; i += 2){ const mx = (p[i]+p[i+2])/2, my = (p[i+1]+p[i+3])/2; x.quadraticCurveTo(p[i]*k, p[i+1]*k, mx*k, my*k); }
-  x.lineTo(p[p.length-2]*k, p[p.length-1]*k); x.stroke(); }
-function nbDraw(){ const cv = $("nbcv"); if (!cv) return; const x = cv.getContext("2d"), k = NB.k*NB.dpr, P = nbPages(); if (!P) return;
-  x.clearRect(0, 0, cv.width, cv.height);
-  // lined paper: faint blue lines and a red margin on the right (Hebrew writes from the right)
-  x.lineWidth = Math.max(1, 1.2*k); x.strokeStyle = "rgba(37,99,235,.16)";
-  for (let y = 120; y < NBH; y += 56){ x.beginPath(); x.moveTo(0, y*k); x.lineTo(NBW*k, y*k); x.stroke(); }
-  x.strokeStyle = "rgba(185,28,28,.22)"; x.beginPath(); x.moveTo((NBW-80)*k, 0); x.lineTo((NBW-80)*k, NBH*k); x.stroke();
-  for (const s of (P[NB.pg].s || [])) nbStroke(x, s);
-  if (NB.cur) nbStroke(x, NB.cur); }
-function nbXY(ev){ const r = $("nbcv").getBoundingClientRect(); return [Math.round((ev.clientX - r.left) / NB.k), Math.round((ev.clientY - r.top) / NB.k)]; }
-function nbOK(ev){ if (ev.pointerType === "pen") NB.pen = true; return !(NB.pen && ev.pointerType === "touch"); }
-function nbDown(ev){ if (!nbOK(ev)) return; ev.preventDefault(); try { $("nbcv").setPointerCapture(ev.pointerId); } catch(e){} NB.id = ev.pointerId;
+function nbStroke(x, s){ const p = nbPts(s); if (p.length < 2) return; const w = s.w || 3;
+  x.strokeStyle = s.c; x.fillStyle = s.c; x.lineWidth = w; x.lineCap = "round"; x.lineJoin = "round";
+  if (p.length === 2){ x.beginPath(); x.arc(p[0], p[1], w/2, 0, 7); x.fill(); return; }
+  x.beginPath(); x.moveTo(p[0], p[1]);
+  for (let i = 2; i < p.length - 2; i += 2) x.quadraticCurveTo(p[i], p[i+1], (p[i]+p[i+2])/2, (p[i+1]+p[i+3])/2);
+  x.lineTo(p[p.length-2], p[p.length-1]); x.stroke(); }
+function nbDraw(){ const cv = $("nbcv"); if (!cv || !NB.W) return; const x = cv.getContext("2d"), P = nbPages(); if (!P) return; const d = NB.dpr, s = NB.k*NB.z;
+  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
+  x.setTransform(d*s, 0, 0, d*s, d*NB.ox, d*NB.oy);
+  // the sheet, then lined paper: faint blue lines and a red margin on the right (Hebrew writes from the right)
+  x.shadowColor = "rgba(0,0,0,.45)"; x.shadowBlur = 30/s; x.fillStyle = "#fdfcf8"; x.fillRect(0, 0, NBW, NBH); x.shadowBlur = 0; x.shadowColor = "transparent";
+  x.lineWidth = 1.2; x.strokeStyle = "rgba(37,99,235,.16)";
+  for (let y = 120; y < NBH; y += 56){ x.beginPath(); x.moveTo(0, y); x.lineTo(NBW, y); x.stroke(); }
+  x.strokeStyle = "rgba(185,28,28,.22)"; x.beginPath(); x.moveTo(NBW-80, 0); x.lineTo(NBW-80, NBH); x.stroke();
+  x.save(); x.beginPath(); x.rect(0, 0, NBW, NBH); x.clip();
+  for (const st of (P[NB.pg].s || [])) nbStroke(x, st);
+  if (NB.cur) nbStroke(x, NB.cur); x.restore(); }
+function nbXY(ev){ const r = $("nbcv").getBoundingClientRect(), s = NB.k*NB.z;
+  return [Math.round((ev.clientX - r.left - NB.ox) / s), Math.round((ev.clientY - r.top - NB.oy) / s)]; }
+// fingers: two fingers pinch to zoom and move the page; a quick two-finger tap undoes. Once a pen was used,
+// one finger moves the page instead of drawing (the hand on the screen draws nothing).
+const NBT = new Map();   // touches on the screen now: id → [x, y]
+function nbGest(){ const [a, b] = [...NBT.values()]; return {d: Math.hypot(a[0]-b[0], a[1]-b[1]) || 1, m: [(a[0]+b[0])/2, (a[1]+b[1])/2]}; }
+function nbDown(ev){ ev.preventDefault(); try { $("nbcv").setPointerCapture(ev.pointerId); } catch(e){}
+  if (ev.pointerType === "pen") NB.pen = true;
+  if (ev.pointerType === "touch"){ NBT.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    if (NBT.size === 2){   // second finger: whatever the first finger began is a gesture, not ink
+      if (NB.cur && NB.curTouch){ NB.cur = null; NB.id = null; } if (NB.erase && NB.curTouch){ nbUnerase(); NB.id = null; }
+      const g = nbGest(); NB.g = {d0:g.d, m0:g.m, z0:NB.z, ox0:NB.ox, oy0:NB.oy, t0:Date.now(), moved:false}; NB.pan = null; nbDraw(); return; }
+    if (NBT.size > 2) return;
+    if (NB.pen || NB.g){ NB.pan = {x:ev.clientX, y:ev.clientY, ox:NB.ox, oy:NB.oy, id:ev.pointerId}; return; } }
+  if (NB.g || NB.id != null) return;
+  NB.id = ev.pointerId; NB.curTouch = ev.pointerType === "touch";
   const [x,y] = nbXY(ev);
   if (NB.tool === "er"){ NB.erase = []; nbErase(x, y); return; }
   NB.cur = {c:NB.c, w:3.2, p:`${x},${y}`}; NB.last = [x,y]; nbDraw(); }
-function nbMove(ev){ if (ev.pointerId !== NB.id) return; ev.preventDefault();
+function nbMove(ev){ ev.preventDefault();
+  if (ev.pointerType === "touch" && NBT.has(ev.pointerId)){ NBT.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    if (NB.g && NBT.size >= 2){ const g = nbGest(), G = NB.g;
+      if (Math.abs(g.d - G.d0) > 10 || Math.hypot(g.m[0]-G.m0[0], g.m[1]-G.m0[1]) > 10) G.moved = true;
+      if (G.moved){ const r = $("nbcv").getBoundingClientRect(), z = Math.min(6, Math.max(1, G.z0 * g.d / G.d0)), f = z / G.z0;
+        NB.z = z; NB.ox = (g.m[0]-r.left) - ((G.m0[0]-r.left) - G.ox0) * f; NB.oy = (g.m[1]-r.top) - ((G.m0[1]-r.top) - G.oy0) * f; nbClamp(); nbDraw(); }
+      return; }
+    if (NB.pan && NB.pan.id === ev.pointerId){ NB.ox = NB.pan.ox + ev.clientX - NB.pan.x; NB.oy = NB.pan.oy + ev.clientY - NB.pan.y; nbClamp(); nbDraw(); return; } }
+  if (ev.pointerId !== NB.id) return;
   const evs = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [ev];
   for (const e of (evs.length ? evs : [ev])){ const [x,y] = nbXY(e);
     if (NB.tool === "er"){ if (NB.erase) nbErase(x, y); continue; }
-    if (!NB.cur) continue; if (Math.hypot(x-NB.last[0], y-NB.last[1]) < 2) continue; NB.cur.p += `,${x},${y}`; NB.last = [x,y]; }
+    if (!NB.cur) continue; if (Math.hypot(x-NB.last[0], y-NB.last[1]) < 1.5) continue; NB.cur.p += `,${x},${y}`; NB.last = [x,y]; }
   if (NB.cur) nbDraw(); }
-function nbUp(ev){ if (ev.pointerId !== NB.id) return; NB.id = null; const P = nbPages(); if (!P) return;
+function nbUp(ev){
+  if (ev.pointerType === "touch" && NBT.has(ev.pointerId)){ NBT.delete(ev.pointerId);
+    if (NB.g){ if (NBT.size < 2){ const G = NB.g; if (!G.moved && Date.now() - G.t0 < 350 && ev.type === "pointerup") nbUndo(); }
+      if (NBT.size === 0){ NB.g = null; NB.pan = null; } return; }
+    if (NB.pan && NB.pan.id === ev.pointerId){ NB.pan = null; return; } }
+  if (ev.pointerId !== NB.id) return; NB.id = null; const P = nbPages(); if (!P) return;
+  if (ev.type === "pointercancel"){ if (NB.erase) nbUnerase(); NB.cur = null; nbDraw(); return; }
   if (NB.tool === "er"){ if (NB.erase && NB.erase.length){ NB.undo.push({pg:NB.pg, del:NB.erase}); nbSave(); } NB.erase = null; return; }
   if (!NB.cur) return; const pg = P[NB.pg]; (pg.s = pg.s || []).push(NB.cur); NB.undo.push({pg:NB.pg, add:NB.cur}); NB.cur = null; nbDraw(); nbSave(); }
+// an erase cut short by a second finger: put the strokes back
+function nbUnerase(){ const S = nbPages()[NB.pg].s || []; for (const d of (NB.erase || []).slice().reverse()) S.splice(Math.min(d.i, S.length), 0, d.s); NB.erase = null; nbDraw(); }
+function nbUndo(){ const P = nbPages(), u = NB.undo.pop(); if (!P || !u) return; NB.pg = Math.min(u.pg, P.length-1); const S = (P[NB.pg].s = P[NB.pg].s || []);
+  if (u.add){ const i = S.lastIndexOf(u.add); if (i >= 0) S.splice(i, 1); }
+  else if (u.del){ for (const d of u.del.slice().reverse()) S.splice(Math.min(d.i, S.length), 0, d.s); }
+  else if (u.clr){ P[NB.pg].s = u.clr; }
+  nbSave(); nbBar(); nbDraw(); }
 // the eraser takes away whole strokes it touches
 function nbErase(x, y){ const pg = nbPages()[NB.pg], S = pg.s || []; let hit = false;
-  for (let i = S.length - 1; i >= 0; i--){ const p = nbPts(S[i]), r = 14 + (S[i].w||3);
+  for (let i = S.length - 1; i >= 0; i--){ const p = nbPts(S[i]), r = 14 / (NB.z || 1) + (S[i].w||3);
     for (let j = 0; j < p.length; j += 2) if (Math.abs(p[j]-x) < r && Math.abs(p[j+1]-y) < r){ NB.erase.push({s:S[i], i}); S.splice(i, 1); hit = true; break; } }
   if (hit) nbDraw(); }
 function nbSave(){ if (NB.tid && T[NB.tid]) save(NB.tid); }
@@ -4791,14 +4838,10 @@ function nbClick(ev){ const b = ev.target.closest("[data-nb]"); if (!b) return; 
   if (a === "pen"){ NB.tool = "pen"; }
   else if (a === "c"){ NB.tool = "pen"; NB.c = b.dataset.c; }
   else if (a === "er"){ NB.tool = "er"; }
-  else if (a === "undo"){ const u = NB.undo.pop(); if (!u) return; NB.pg = Math.min(u.pg, P.length-1); const S = (P[NB.pg].s = P[NB.pg].s || []);
-    if (u.add){ const i = S.lastIndexOf(u.add); if (i >= 0) S.splice(i, 1); }
-    else if (u.del){ for (const d of u.del.slice().reverse()) S.splice(Math.min(d.i, S.length), 0, d.s); }
-    else if (u.clr){ P[NB.pg].s = u.clr; }
-    nbSave(); }
-  else if (a === "prev"){ if (NB.pg > 0) NB.pg--; }
-  else if (a === "next"){ if (NB.pg < P.length-1) NB.pg++; }
-  else if (a === "add"){ P.push({s:[]}); NB.pg = P.length-1; nbSave(); }
+  else if (a === "undo"){ nbUndo(); return; }
+  else if (a === "prev"){ if (NB.pg > 0){ NB.pg--; nbFit(); } }
+  else if (a === "next"){ if (NB.pg < P.length-1){ NB.pg++; nbFit(); } }
+  else if (a === "add"){ P.push({s:[]}); NB.pg = P.length-1; nbSave(); nbFit(); }
   else if (a === "clr"){ const S = P[NB.pg].s || []; if (!S.length) return;
     if (b.dataset.armed !== "1"){ b.dataset.armed = "1"; b.textContent = "בטוח?"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "ניקוי"; }, 2500); return; }
     b.dataset.armed = ""; b.textContent = "ניקוי"; NB.undo.push({pg:NB.pg, clr:S}); P[NB.pg].s = []; nbSave(); }
@@ -5033,7 +5076,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796477483";
+const APPV = "1796477712";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
