@@ -1761,7 +1761,7 @@ ZP.pull=e=>{const n=e.en;
   const m={"Pull-Up":"Pull-Up","Chin-Up":"Pull-Up","Negative Pull-Up":"Negative Pull-Up","Scapular Pull-Up":"Scapular Pull-Up","Active Hang":"Active Hang",
     "Archer Pull-Up":"Archer Pull-Up","Ring Pull-Up":"Ring Pull-Up","Band-Assisted Pull-Up":"Band-Assisted Pull-Up — מתח עם גומייה","Assisted Pull-Up Machine":"Band-Assisted Pull-Up — מתח עם גומייה",
     "Weighted Pull-Up":"Weighted Muscle-Up","L-Sit Pull-Up":"Pull-Up","Tuck Front Lever":"Tuck Front Lever"};
-  if(n==="Dead Hang"||n==="Towel Hang") return [X(FP.hang,{label:"החזקה",towel:n==="Towel Hang"})];
+  if(n==="Dead Hang"||n==="Towel Hang"||n==="Dead Hang Towel") return [X(FP.hang,{label:"החזקה",towel:n!=="Dead Hang"})];
   if(n==="Weighted Pull-Up") return [X(FP.hang,{w:true}),X(FP.top,{w:true})];
   if(n==="L-Sit Pull-Up") return [X(FP.hang,{legs:"L"}),X(FP.top,{legs:"L"})];
   return ILL[m[n]]||ILL["Pull-Up"];
@@ -2754,6 +2754,12 @@ function prepKeys(keys,cfg){
       const tv=(x,a,b)=>{const r=transport([x.x,x.y,x.z],[a.x,a.y,a.z],[b.x,b.y,b.z]);return new T.Vector3(r[0],r[1],r[2]);};
       if(!h){let bj=-1;for(let j=0;j<keys.length;j++) if(hs[j].h&&(bj<0||Math.abs(j-i)<Math.abs(bj-i))) bj=j;
         h=bj>=0?tv(hs[bj].h,hs[bj].u,hs[i].u):(i&&hs[i-1].hFinal?tv(hs[i-1].hFinal,hs[i-1].u,hs[i].u):hs[i].hf);}
+      // straight arms hanging from a bar or rings with no bend anywhere in the move (dead hang, scapular pull-up):
+      // the elbow crease faces the head, as in the bottom of a pull-up (the biceps never faces forward there)
+      const cH=k._c&&k._c["h"+(s==="L"?fr[i].KL:fr[i].KR)];
+      if(!li&&!hs.some(x=>x.h)&&cH&&(cH.t==="bar"||cH.t==="ring")&&cH.p[1]>k["sh"+(s==="L"?fr[i].KL:fr[i].KR)][1]){
+        const K=s==="L"?fr[i].KL:fr[i].KR,m=new T.Vector3(...k.neck).sub(new T.Vector3(...k["sh"+K])).applyQuaternion(fr[i].Qt.clone().invert()),uu=hs[i].u;
+        m.addScaledVector(uu,-m.dot(uu));if(m.lengthSq()>1e-4) h=new T.Vector3().crossVectors(uu,m.normalize()).normalize();}
       const u=hs[i].u,pj=a=>a.clone().addScaledVector(u,-a.dot(u)),hn=pj(hs[i].hn).normalize(),hp=pj(h);
       if(lim&&hp.lengthSq()>1e-6&&hn.lengthSq()>0.5){hp.normalize();
         let ph=Math.atan2(new T.Vector3().crossVectors(hn,hp).dot(u),hn.dot(hp));
@@ -2826,6 +2832,17 @@ function poseModel(Mo,k,cfg){
   for(const n of ["uarmL","uarmR","thighL","thighR"]) B[n].quaternion.identity();
   Mo.grp.updateMatrixWorld(true);
   const wpos=n=>{const w=new T.Vector3();B[n].getWorldPosition(w);return w;};
+  // hanging with straight arms (dead hang, scapular pull-up): the elbows stay straight and the shoulder blades
+  // take up the difference - they drop (depression) as the body rises toward the bar, instead of the elbow bending
+  const SH={};
+  for(const s of ["L","R"]){const K=s==="L"?KL:KR,c0=k._c&&k._c["h"+K],sd=s==="L"?1:-1;
+    if(!(c0&&(c0.t==="bar"||c0.t==="ring")&&c0.p[1]>k["sh"+K][1])) continue;
+    const a=v(k["el"+K]).sub(v(k["sh"+K])),b=v(k["wr"+K]).sub(v(k["el"+K]));if(a.angleTo(b)>0.2) continue;
+    SH[s]=true;
+    const rr=rests["uarm"+s],want=(rr.a+rr.b)*0.995,to=v(k["wr"+K]),base=W["clav"+s].clone();let best=0,be=1e9;
+    for(let d=-0.5;d<=0.7;d+=0.02){W["clav"+s]=base.clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),-sd*d));setLocal("clav"+s);
+      Mo.grp.updateMatrixWorld(true);const e=Math.abs(wpos("uarm"+s).distanceTo(to)-want);if(e<be){be=e;best=d;}}
+    W["clav"+s]=base.clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),-sd*best));setLocal("clav"+s);Mo.grp.updateMatrixWorld(true);}
   const C=k._c||{}, CW=k._cw||[0,0,0,0];
   // ---- targets: hands (wrist position + hand orientation) and feet (ankle position + foot orientation)
   const tg={};
@@ -2834,7 +2851,7 @@ function poseModel(Mo,k,cfg){
       const p1=v(k[L[3]+K]),p2=v(k[L[4]+K]),p3=v(k[L[5]+K]),A1=p2.clone().sub(p1),A2=p3.clone().sub(p2);
       const H=v(k["_h"+(li?"leg":"arm")+s]||[1,0,0]).applyQuaternion(li?Qr:Qt).normalize();
       // free limb: drawn direction from the joint, drawn amount of bend, model's own length
-      const ext=Math.min(0.999,p3.distanceTo(p1)/((cfg.len&&cfg.len[L[0]+K])||(A1.length()+A2.length())||1));
+      const ext=!li&&SH[s]?0.999:Math.min(0.999,p3.distanceTo(p1)/((cfg.len&&cfg.len[L[0]+K])||(A1.length()+A2.length())||1));
       const free=base.clone().addScaledVector(p3.clone().sub(p1).normalize(),ext*(rr.a+rr.b));
       const c=C[(li?"f":"h")+K], w=c?(CW[(li?2:0)+(K==="L"?0:1)]||0):0;
       const t={base,H,free,c,w,rr,A2,ext,dir:p3.clone().sub(p1).normalize()};
@@ -3446,6 +3463,10 @@ function build(host,frames,opt){opt=opt||{};
   return {stop(){alive=false;cancelAnimationFrame(raf);ro.disconnect();if(Mo)Mo.dispose();renderer.dispose();cyl.dispose();sph.dispose();tor.dispose();eqGeo.forEach(g=>g.dispose());cv.remove();},
     // for tests: show one moment of the timeline from a chosen angle
     shot(sec,a,e){playing=false;cancelAnimationFrame(raf);if(a!=null){az=a;el=e;camUpdate();}pose(frameAt(sec));renderer.render(scene,cam);return cv.toDataURL("image/png");},
+    // for tests: the model's elbow angles (degrees, 180 = straight) at one moment
+    get keys(){return keys;},
+    elbows(sec){if(!Mo) return null;pose(frameAt(sec));const g=n=>{const w=new T.Vector3();Mo.bones[n].getWorldPosition(w);return w;};
+      return ["L","R"].map(s=>{const a=g("uarm"+s),b=g("farm"+s),c=g("hand"+s);return Math.round(a.clone().sub(b).angleTo(c.clone().sub(b))*180/Math.PI);});},
     // for tests: what equipment is on the stage (visible), by material / carried weight kind
     inv(){const M=new Map([[mBand,"band"],[mCableS,"cable"],[mPad,"pad"],[mDark,"frame"],[mWood,"box"],[ballMat,"ball"],[mEq,"eq"],[mWall,"wall"],[mBag,"bag"]]),out=new Set();
       const vis=o=>{for(let q=o;q;q=q.parent) if(!q.visible) return false;return true;};
@@ -5640,7 +5661,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796496695";
+const APPV = "1796497131";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
