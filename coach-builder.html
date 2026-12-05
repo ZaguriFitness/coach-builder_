@@ -640,7 +640,8 @@ body.npopen .panel{padding-bottom:340px}
 .nbbar .nbpg{min-width:auto;border:0;background:none;padding:0 4px;font-variant-numeric:tabular-nums}
 .nbwrap{position:relative;overflow:hidden;display:grid;place-items:center;padding:10px}
 .nbwrap canvas{touch-action:none;background:#fdfcf8;border-radius:6px;box-shadow:0 20px 50px -20px rgba(0,0,0,.7);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.rsreset{width:100%;margin-top:10px;font-size:1.05rem}.rsreset[hidden]{display:none}
+.rsreset{width:100%;margin-top:10px;font-size:1.05rem}
+.tmback{font:inherit;font-weight:700;color:var(--ink);cursor:pointer;border:1px solid var(--glass-b);background:var(--glass);border-radius:999px;padding:8px 16px;min-height:44px}
 /* iPhone-clock style picker: minutes and seconds wheels with a band across the middle */
 .rspick{position:relative;display:grid;grid-template-columns:auto 76px 28px auto 76px;align-items:center;justify-content:center;column-gap:10px;height:220px;margin:12px 0 18px}
 .rspick::before{content:"";position:absolute;left:0;right:0;top:88px;height:44px;border-radius:12px;background:color-mix(in srgb,var(--ink) 9%,transparent);pointer-events:none}
@@ -4182,8 +4183,7 @@ function dayNames(split, n){ const names = SPLITS[split].names; return Array.fro
 
 function openModal(html, wide){ try{TD.stop();}catch(e){} const m=$("mbox"); m.className = "mbox" + (wide?" wide":""); m.innerHTML = html; $("modal").hidden = false; m.scrollTop = 0; const f = wide ? m.querySelector(".dclose") : m.querySelector("input,select,textarea"); if (f){ f.readOnly = false; f.focus(); } }
 function closeModal(){ try{TD.stop();}catch(e){} $("modal").hidden = true; $("mbox").innerHTML = "";
-  // a rest running in the rest window keeps going in the small timer once the window closes
-  if (RT.inModal){ RT.inModal = false; if (RT.paused || RT.end > Date.now()){ const el = restEl(); el.hidden = false; el.classList.remove("done"); $("rtname").textContent = RT.name; paintRest(); tickRest(); } } }
+}
 // ===== "+ הכנס לתוכנית" with no trainee open: pick the trainee, the workout (split programs) and the body area =====
 const CH = {id:null, tid:null, pid:null, day:null};
 function openChooser(id){ CH.id = id; CH.tid = null; CH.pid = null; CH.day = null; renderChooser(); }
@@ -4615,51 +4615,63 @@ function downloadDoc(kind){
 }
 
 // ===================== rest timer =====================
-// counts down from the exercise's rest time; floats above everything so it keeps running while you move around
-// the program. Time comes from the clock (not from ticks), so it stays right when the phone locks or the tab sleeps.
-const RT = {end:0, total:0, left:0, paused:false, raf:0, name:"", audio:null};
-function parseRest(v){
-  v = String(v||"").trim(); let m;
-  if ((m = v.match(/^(\d+):(\d{1,2})/))) return (+m[1])*60 + (+m[2]);   // 1:30
-  if ((m = v.match(/\d+/))) return +m[0];                                 // 60, 60-90 → 60
-  return 0;
+// one timer for the whole app, opened from the "טיימר" tab. Two screens in one window:
+//   pick – minutes / seconds wheels (iPhone clock style) and "התחל"
+//   run  – the countdown with pause / continue, "איפוס" (stops at 0:00) and "חזור" (stops, back to the wheels)
+// ✕ closes the window; a running countdown keeps going and shows on the tab. Time comes from the clock, not from
+// ticks, so it stays right when the screen locks.
+const TM = {st:"idle", total:60, end:0, left:0, raf:0, audio:null, view:"pick"};
+try { const v = parseInt(localStorage.getItem("cb-rest"), 10); if (v > 0) TM.total = v; } catch(e){}
+function fmtSec(t){ t = Math.max(0, Math.ceil(t)); return Math.floor(t/60) + ":" + String(t%60).padStart(2,"0"); }
+function tmLeft(){ return TM.st === "run" ? Math.max(0, (TM.end - Date.now())/1000) : TM.left; }
+function openRestSet(){ TM.view = TM.st === "idle" ? "pick" : "run"; openModal(`<div id="tmbox" class="tmbox"></div>`); tmRender(); }
+function tmOpen(){ return !$("modal").hidden && !!$("tmbox"); }
+function tmRender(){ const box = $("tmbox"); if (!box) return;
+  if (TM.view === "pick"){
+    box.innerHTML = `<div class="rshead"><span></span><button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
+      <div class="rspick" id="rspick" dir="ltr"><small dir="rtl">דק'</small><div class="rscol" id="rsm" aria-label="דקות">${rsCol(31)}</div><span></span><small dir="rtl">שני'</small><div class="rscol" id="rss" aria-label="שניות">${rsCol(60)}</div></div>
+      <button type="button" class="primary rsgo" data-act="tmstart">▶ התחל</button>`;
+    const H = 44; $("rsm").scrollTop = Math.min(30, Math.floor(TM.total/60)) * H; $("rss").scrollTop = (TM.total % 60) * H;
+    for (const c of [$("rsm"), $("rss")]){ let t = 0; c.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(tmKeep, 150); }, {passive:true}); }
+  } else {
+    box.innerHTML = `<div class="rshead"><button type="button" class="tmback" data-act="tmback">→ חזור</button><button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
+      <b id="rsnum" class="rsbig" role="timer"></b>
+      <button type="button" class="primary rsgo" data-act="tmgo"></button>
+      <button type="button" class="ghost rsreset" data-act="tmreset">↺ איפוס</button>`;
+  }
+  tmPaint(); }
+// the wheels' number is the time (kept on this device)
+function tmKeep(){ if (!$("rsm")) return; const v = rsRead(); if (v > 0){ TM.total = v; try { localStorage.setItem("cb-rest", String(v)); } catch(e){} } }
+function tmPaint(){ const left = tmLeft(), on = TM.st === "run" || TM.st === "pause";
+  if ($("rsnum")) $("rsnum").textContent = fmtSec(left);
+  const g = document.querySelector('[data-act="tmgo"]'); if (g) g.textContent = TM.st === "run" ? "❚❚ השהה" : TM.st === "pause" ? "▶ המשך" : "▶ התחל";
+  $("tmlbl").textContent = on ? fmtSec(left) : "טיימר"; $("tabTimer").classList.toggle("on", on); }
+function tmRun(sec){ // start counting down from sec
+  try { TM.audio = TM.audio || new (window.AudioContext||window.webkitAudioContext)(); TM.audio.resume && TM.audio.resume(); } catch(e){ TM.audio = null; }
+  cancelAnimationFrame(TM.raf); TM.st = "run"; TM.end = Date.now() + sec*1000; TM.left = sec; tmTick(); }
+function tmStop(st, left){ cancelAnimationFrame(TM.raf); TM.raf = 0; TM.st = st; TM.left = left; TM.end = 0; tmPaint(); }
+function tmTick(){ cancelAnimationFrame(TM.raf); if (TM.st !== "run") return;
+  const left = (TM.end - Date.now())/1000;
+  if (left <= 0){ tmStop("done", 0); ringRest(); return; }
+  tmPaint(); TM.raf = requestAnimationFrame(tmTick); }
+function tmAct(a){
+  if (a === "tmstart"){ tmKeep(); if (!TM.total){ toast("בחרו זמן"); return; } TM.view = "run"; tmRender(); tmRun(TM.total); return; }
+  if (a === "tmgo"){
+    if (TM.st === "run"){ tmStop("pause", Math.max(0, (TM.end - Date.now())/1000)); return; }
+    if (TM.st === "pause" && TM.left > 0){ tmRun(TM.left); return; }
+    tmRun(TM.total); return; }                        // after איפוס or the end: again from the chosen time
+  if (a === "tmreset"){ tmStop("reset", 0); return; }  // stops and shows 0:00
+  if (a === "tmback"){ tmStop("idle", 0); TM.view = "pick"; tmRender(); return; }  // stops, back to the wheels
 }
-function restEl(){
-  let el = $("rtimer"); if (el) return el;
-  el = document.createElement("div"); el.id = "rtimer"; el.className = "rtimer"; el.setAttribute("role","timer"); el.dir = "rtl";
-  el.innerHTML = `<svg class="rtring" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="rtg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1E3A8A"/><stop offset="1" stop-color="#1D4ED8"/></linearGradient></defs>
-      <circle cx="50" cy="50" r="44" class="rtbg"/><circle cx="50" cy="50" r="44" class="rtfg" id="rtfg"/></svg>
-    <div class="rtmid"><b id="rtnum">0:00</b><small id="rtname"></small></div>
-    <div class="rtbtns"><button type="button" dir="ltr" data-rt="minus" aria-label="פחות 15 שניות">−15</button><button type="button" data-rt="pause" id="rtpause">השהה</button><button type="button" dir="ltr" data-rt="plus" aria-label="עוד 15 שניות">+15</button><button type="button" data-rt="stop" class="rtx" aria-label="סגירת הטיימר">✕</button></div>`;
-  document.body.appendChild(el);
-  el.addEventListener("click", ev => { const b = ev.target.closest("[data-rt]"); if (!b) return; const a = b.dataset.rt;
-    if (a === "stop") return stopRest();
-    if (a === "pause"){ if (RT.paused){ RT.paused = false; RT.end = Date.now() + RT.left*1000; tickRest(); } else { RT.left = Math.max(0,(RT.end-Date.now())/1000); RT.paused = true; } paintRest(); return; }
-    const d = a === "plus" ? 15 : -15;
-    if (RT.left <= 0 && !RT.paused){ if (d < 0) return; RT.end = Date.now() + d*1000; RT.total = d; el.classList.remove("done"); tickRest(); return; }
-    if (RT.paused) RT.left = Math.max(1, RT.left + d); else RT.end = Math.max(Date.now()+1000, RT.end + d*1000);
-    RT.total = Math.max(RT.total + d, 1); paintRest(); });
-  return el;
+function ringRest(){
+  try { navigator.vibrate && navigator.vibrate([300,120,300,120,500]); } catch(e){}
+  const a = TM.audio; if (!a) return;
+  try { [0,0.32,0.64].forEach((t,i) => { const o = a.createOscillator(), g = a.createGain(); o.type = "sine"; o.frequency.value = i===2 ? 1175 : 880;
+    g.gain.setValueAtTime(0.0001, a.currentTime+t); g.gain.exponentialRampToValueAtTime(0.35, a.currentTime+t+0.02); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime+t+0.26);
+    o.connect(g).connect(a.destination); o.start(a.currentTime+t); o.stop(a.currentTime+t+0.3); }); } catch(e){}
 }
-// tapping the rest value opens a small window: set the time (−15 / +15) and start the timer.
-// The running timer itself has pause / continue and ✕ to stop.
-let GREST = {rest:"60"}; try { const v = localStorage.getItem("cb-rest"); if (v) GREST.rest = v; } catch(e){}
-const RS = {it:GREST};
-function restLbl(v){ const n = parseRest(v); return n ? n + " שנ'" : "—"; }
-function openRestSet(){ const it = GREST; RS.it = it;
-  const running = RT.left !== 0 && (RT.paused ? RT.left > 0 : RT.end > Date.now());
-  openModal(`<div class="rshead"><h2>מנוחה</h2><button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
-    <b id="rsnum" class="rsbig" hidden></b>
-    <div class="rspick" id="rspick" dir="ltr"><small dir="rtl">דק'</small><div class="rscol" id="rsm" aria-label="דקות">${rsCol(31)}</div><span></span><small dir="rtl">שני'</small><div class="rscol" id="rss" aria-label="שניות">${rsCol(60)}</div></div>
-    <button type="button" class="primary rsgo" data-act="rstart">▶ התחל</button>
-    <button type="button" class="ghost rsreset" data-act="rsreset" hidden>↺ איפוס</button>`);
-  const sec = parseRest(it.rest), H = 44;
-  $("rsm").scrollTop = Math.min(30, Math.floor(sec/60)) * H; $("rss").scrollTop = (sec % 60) * H;
-  // the wheels stop on a number: that is the rest time (kept on this device)
-  for (const c of [$("rsm"), $("rss")]){ let tm = 0; c.addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(() => { GREST.rest = String(rsRead()); try { localStorage.setItem("cb-rest", GREST.rest); } catch(e){} }, 150); }, {passive:true}); }
-  rsView(running);
-  // opened while the timer runs: the window takes it over again
-  if (running){ RT.inModal = true; const el = $("rtimer"); if (el) el.hidden = true; paintRest(); } }
+// back from a locked phone / another app: catch up (the end may have passed meanwhile)
+document.addEventListener("visibilitychange", () => { if (!document.hidden && TM.st === "run") tmTick(); });
 // ===================== notebook =====================
 // one notebook per trainee: lined pages to write / draw on by hand. Strokes are kept as points on a fixed page
 // (1000 × 1400) so they look the same on every screen; each stroke is a string ("x,y,x,y…") because the cloud
@@ -4752,45 +4764,6 @@ function nbClick(ev){ const b = ev.target.closest("[data-nb]"); if (!b) return; 
   nbBar(); nbDraw(); }
 function rsCol(n){ return `<div class="rspad"></div>` + Array.from({length:n}, (_,k) => `<div>${k}</div>`).join("") + `<div class="rspad"></div>`; }
 function rsRead(){ const H = 44, m = $("rsm") ? Math.round($("rsm").scrollTop / H) : 0, s = $("rss") ? Math.round($("rss").scrollTop / H) : 0; return Math.min(30, m)*60 + Math.min(59, s); }
-// running: the big countdown; otherwise: the wheels
-function rsView(run){ const n = $("rsnum"), p = $("rspick"), z = document.querySelector(".rsreset"); if (!n || !p) return; n.hidden = !run; p.hidden = run; if (z) z.hidden = !run; }
-function startRest(v, name, inModal){
-  const sec = parseRest(v);
-  if (!sec){ toast("בחרו זמן מנוחה"); return; }
-  // sound needs a tap to start: create it now, while we are inside the tap
-  try { RT.audio = RT.audio || new (window.AudioContext||window.webkitAudioContext)(); RT.audio.resume && RT.audio.resume(); } catch(e){ RT.audio = null; }
-  const el = restEl(); el.hidden = !!inModal; el.classList.remove("done");
-  Object.assign(RT, {end: Date.now() + sec*1000, total: sec, left: sec, paused: false, name: name||"", inModal: !!inModal});
-  $("rtname").textContent = RT.name; tickRest();
-}
-function stopRest(){ cancelAnimationFrame(RT.raf); RT.left = 0; RT.paused = false; const el = $("rtimer"); if (el) el.hidden = true; $("tmlbl").textContent = "טיימר"; $("tabTimer").classList.remove("on"); }
-function fmtSec(t){ t = Math.ceil(t); return Math.floor(t/60) + ":" + String(t%60).padStart(2,"0"); }
-function paintRest(){
-  const left = RT.paused ? RT.left : Math.max(0,(RT.end-Date.now())/1000);
-  if (RT.inModal && $("rsnum")){ $("rsnum").textContent = left > 0 ? fmtSec(left) : "סוף המנוחה!"; if (left > 0) rsView(true);
-    const g = document.querySelector(".rsgo"); if (g) g.textContent = left <= 0 ? "▶ התחל" : RT.paused ? "▶ המשך" : "❚❚ השהה"; }
-  $("rtnum").textContent = fmtSec(left);
-  $("tmlbl").textContent = left > 0 ? fmtSec(left) : "טיימר"; $("tabTimer").classList.toggle("on", left > 0);
-  $("rtfg").style.strokeDashoffset = String(276.5 * (1 - (RT.total ? left/RT.total : 0)));
-  $("rtpause").textContent = RT.paused ? "המשך" : "השהה";
-  $("rtpause").disabled = !RT.paused && left <= 0;
-}
-function tickRest(){
-  cancelAnimationFrame(RT.raf); if (RT.paused) return;
-  const left = (RT.end - Date.now())/1000; paintRest();
-  if (left <= 0){ RT.left = 0; if (RT.inModal && $("rsnum")){ ringRest(); setTimeout(() => { if (RT.inModal && $("rsnum") && RT.left === 0) rsView(false); }, 2500); return; }
-    $("rtimer").classList.add("done"); $("rtname").textContent = "סוף המנוחה! לסט הבא"; ringRest(); return; }
-  RT.raf = requestAnimationFrame(tickRest);
-}
-function ringRest(){
-  try { navigator.vibrate && navigator.vibrate([300,120,300,120,500]); } catch(e){}
-  const a = RT.audio; if (!a) return;
-  try { [0,0.32,0.64].forEach((t,i) => { const o = a.createOscillator(), g = a.createGain(); o.type = "sine"; o.frequency.value = i===2 ? 1175 : 880;
-    g.gain.setValueAtTime(0.0001, a.currentTime+t); g.gain.exponentialRampToValueAtTime(0.35, a.currentTime+t+0.02); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime+t+0.26);
-    o.connect(g).connect(a.destination); o.start(a.currentTime+t); o.stop(a.currentTime+t+0.3); }); } catch(e){}
-}
-// back from a locked phone / another app: catch up (the end may have passed meanwhile)
-document.addEventListener("visibilitychange", () => { if (!document.hidden && $("rtimer") && !$("rtimer").hidden && !RT.paused && RT.left !== 0) tickRest(); });
 
 
 let downOnOverlay = false;
@@ -4876,20 +4849,9 @@ document.addEventListener("click", ev => {
     case "itrm": closeModal(); { const d = curDay(); if (d){ d.items.splice(+b.dataset.i,1); save(activeId); renderTrainees(); renderLibrary(); renderPanel(); renderBar(); } } break;
     case "rm": { const d = curDay(); d.items.splice(+b.dataset.i,1); save(activeId); renderTrainees(); renderLibrary(); renderPanel(); renderBar(); break; }
     case "up": case "down": { const d = curDay(), i = +b.dataset.i, j = a==="up"?i-1:i+1; [d.items[i], d.items[j]] = [d.items[j], d.items[i]]; save(activeId); renderPanel(); break; }
-    case "restset": openRestSet(); break;
     case "itfold": { const it = curDay().items[+b.dataset.i]; if (!it) break; if (OPENIT.has(it)) OPENIT.delete(it); else OPENIT.add(it);
       const li = b.closest(".it"); li.classList.toggle("fold", !OPENIT.has(it)); li.querySelector(".itn").setAttribute("aria-expanded", OPENIT.has(it)); break; }
-    case "rsd": { const it = RS.it; if (!it) break;
-      if (RT.inModal && (RT.paused ? RT.left > 0 : RT.end > Date.now())){ const d = +b.dataset.d;
-        if (RT.paused) RT.left = Math.max(1, RT.left + d); else RT.end = Math.max(Date.now()+1000, RT.end + d*1000); RT.total = Math.max(RT.total + d, 1); paintRest(); break; }
-      it.rest = String(Math.max(0, Math.min(900, (parseRest(it.rest)||0) + +b.dataset.d))); try { localStorage.setItem("cb-rest", it.rest); } catch(e){} $("rsnum").textContent = restLbl(it.rest); break; }
-    case "rsreset": { stopRest(); rsView(false); const g = document.querySelector(".rsgo"); if (g) g.textContent = "▶ התחל"; break; }
-    case "rstart": { const it = RS.it; if (!it) break;
-      if (RT.inModal && !RT.paused && RT.end > Date.now()){ RT.left = Math.max(0,(RT.end-Date.now())/1000); RT.paused = true; paintRest(); break; }
-      if (RT.inModal && RT.paused && RT.left > 0){ RT.paused = false; RT.end = Date.now() + RT.left*1000; tickRest(); break; }
-      if ($("rspick") && !$("rspick").hidden){ it.rest = String(rsRead()); try { localStorage.setItem("cb-rest", it.rest); } catch(e){} }
-      startRest(it.rest, "", true); break; }
-    case "rest": { const v = $("f-rest-"+b.dataset.i), it = curDay().items[+b.dataset.i]; startRest(v ? v.value : "", it ? (BYID[it.x]||{he:it.he||""}).he : ""); break; }
+    case "tmstart": case "tmgo": case "tmreset": case "tmback": tmAct(a); break;
     case "sadd": { const it = curDay().items[+b.dataset.i]; if (!it) break; const S = setsArr(it), last = S[S.length-1] || {r:"", w:""};
       if (S.length < 20) S.push({r:last.r, w:last.w}); syncSets(it); save(activeId); renderPanel(); break; }
     case "sdel": { const it = curDay().items[+b.dataset.i]; if (!it) break; const S = setsArr(it);
@@ -5030,7 +4992,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796414983";
+const APPV = "1796465453";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
