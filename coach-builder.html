@@ -4792,7 +4792,7 @@ function openNotes(own){
   const cv = $("nbcv"); cv.addEventListener("pointerdown", nbDown); cv.addEventListener("pointermove", nbMove); cv.addEventListener("pointerup", nbUp); cv.addEventListener("pointercancel", nbUp);
   cv.addEventListener("touchstart", ev => ev.preventDefault(), {passive:false});
   nbReset(); nbSize(); nbBar(); }
-function nbReset(){ NBT.clear(); NB.g = null; NB.pan = null; NB.id = null; NB.cur = null; NB.erase = null; }
+function nbReset(){ nbHoldOff(); NBT.clear(); NB.g = null; NB.pan = null; NB.id = null; NB.cur = null; NB.erase = null; }
 function closeNotes(){ nbReset(); const el = $("nb"); if (el) el.hidden = true; document.body.style.overflow = NB.bo || ""; NB.cur = null;
   const o = NB.own; NB.own = null; if (o && o.done) o.done(); }
 window.addEventListener("resize", () => { const el = $("nb"); if (el && !el.hidden) nbSize(); });
@@ -4848,7 +4848,7 @@ function nbDown(ev){ ev.preventDefault(); try { $("nbcv").setPointerCapture(ev.p
   if (ev.pointerType === "pen") NB.pen = true;
   if (ev.pointerType === "touch"){ NBT.set(ev.pointerId, [ev.clientX, ev.clientY]);
     if (NBT.size === 2){   // second finger: whatever the first finger began is a gesture, not ink
-      if (NB.cur && NB.curTouch){ NB.cur = null; NB.id = null; } if (NB.erase && NB.curTouch){ nbUnerase(); NB.id = null; }
+      if (NB.cur && NB.curTouch){ NB.cur = null; NB.id = null; nbHoldOff(); } if (NB.erase && NB.curTouch){ nbUnerase(); NB.id = null; }
       const g = nbGest(); NB.g = {d0:g.d, m0:g.m, z0:NB.z, ox0:NB.ox, oy0:NB.oy, t0:Date.now(), moved:false}; NB.pan = null; nbDraw(); return; }
     if (NBT.size > 2) return;
     if (NB.pen || NB.g){ NB.pan = {x:ev.clientX, y:ev.clientY, ox:NB.ox, oy:NB.oy, id:ev.pointerId}; return; } }
@@ -4856,7 +4856,7 @@ function nbDown(ev){ ev.preventDefault(); try { $("nbcv").setPointerCapture(ev.p
   NB.id = ev.pointerId; NB.curTouch = ev.pointerType === "touch";
   const [x,y] = nbXY(ev);
   if (NB.tool === "er"){ NB.erase = []; nbErase(x, y); return; }
-  NB.cur = {c:NB.c, w:3.2, p:`${x},${y}`}; NB.last = [x,y]; NB.sm = [x,y];
+  NB.cur = {c:NB.c, w:3.2, p:`${x},${y}`}; NB.last = [x,y]; NB.sm = [x,y]; NB.line = null; nbHoldArm(ev);
   if (ev.pointerType === "pen"){ NB.pr = ev.pressure || 0.5; NB.cur.q = nbQ(NB.pr); }
   nbDraw(); }
 function nbMove(ev){ ev.preventDefault();
@@ -4868,6 +4868,8 @@ function nbMove(ev){ ev.preventDefault();
       return; }
     if (NB.pan && NB.pan.id === ev.pointerId){ NB.ox = NB.pan.ox + ev.clientX - NB.pan.x; NB.oy = NB.pan.oy + ev.clientY - NB.pan.y; nbClamp(); nbDraw(); return; } }
   if (ev.pointerId !== NB.id) return;
+  if (NB.cur && NB.line){ const [x,y] = nbXY(ev); nbLineTo(x, y); nbDraw(); return; }
+  if (NB.cur && NB.hold && Math.hypot(ev.clientX - NB.hold.x, ev.clientY - NB.hold.y) > 5) nbHoldArm(ev);
   const evs = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [ev];
   for (const e of (evs.length ? evs : [ev])){ const [x,y] = nbXY(e);
     if (NB.tool === "er"){ if (NB.erase) nbErase(x, y); continue; }
@@ -4877,7 +4879,7 @@ function nbMove(ev){ ev.preventDefault();
     if (Math.hypot(sx-NB.last[0], sy-NB.last[1]) < 0.9 / (NB.z || 1)) continue; NB.cur.p += `,${sx},${sy}`; NB.last = [sx,sy];
     if (NB.cur.q != null){ NB.pr = NB.pr * 0.8 + (e.pressure || NB.pr) * 0.2; NB.cur.q += nbQ(NB.pr); } }
   if (NB.cur) nbDraw(); }
-function nbUp(ev){
+function nbUp(ev){ if (ev.pointerId === NB.id) nbHoldOff();
   if (ev.pointerType === "touch" && NBT.has(ev.pointerId)){ NBT.delete(ev.pointerId);
     if (NB.g){ if (NBT.size < 2){ const G = NB.g; if (!G.done && !G.moved && Date.now() - G.t0 < 350 && ev.type === "pointerup") nbUndo(); G.done = true; }
       if (NBT.size === 0){ NB.g = null; NB.pan = null; } return; }
@@ -4887,6 +4889,20 @@ function nbUp(ev){
   if (NB.tool === "er"){ if (NB.erase && NB.erase.length){ NB.undo.push({pg:NB.pg, del:NB.erase}); nbSave(); } NB.erase = null; return; }
   if (!NB.cur) return; const pg = P[NB.pg]; (pg.s = pg.s || []).push(NB.cur); NB.undo.push({pg:NB.pg, add:NB.cur}); NB.cur = null; nbDraw(); nbSave(); }
 // an erase cut short by a second finger: put the strokes back
+// hold the pen still for a moment at the end of a stroke: it turns into a straight line from where it began
+// (kept at the angle it was drawn; within 8° of level / upright it becomes exactly horizontal / vertical).
+// While still held, moving the pen swings the line's end.
+const NB_HOLD = 1500;
+function nbHoldOff(){ if (NB.hold){ clearTimeout(NB.hold.t); NB.hold = null; } NB.line = null; }
+function nbHoldArm(ev){ if (NB.hold) clearTimeout(NB.hold.t); NB.hold = {x:ev.clientX, y:ev.clientY, t:setTimeout(nbSnap, NB_HOLD)}; }
+function nbSnap(){ if (NB.hold) NB.hold = null; const c = NB.cur; if (!c || NB.id == null || NB.tool !== "pen") return;
+  const p = nbPts(c); if (p.length < 4) return; const x0 = p[0], y0 = p[1], x1 = p[p.length-2], y1 = p[p.length-1];
+  if (Math.hypot(x1-x0, y1-y0) < 12) return;
+  NB.line = {x0, y0, q: c.q ? c.q[Math.floor(c.q.length/2)] : null}; nbLineTo(x1, y1); nbDraw(); }
+function nbLineTo(x, y){ const L = NB.line, c = NB.cur; let dx = x - L.x0, dy = y - L.y0;
+  const a = Math.abs(Math.atan2(dy, dx) * 180 / Math.PI) % 180, snapH = Math.min(a, 180 - a) < 8, snapV = Math.abs(a - 90) < 8;
+  if (snapH) dy = 0; else if (snapV) dx = 0;
+  const r = v => Math.round(v * 10) / 10; c.p = `${L.x0},${L.y0},${r(L.x0+dx)},${r(L.y0+dy)}`; if (L.q != null) c.q = L.q + L.q; }
 function nbUnerase(){ const S = nbPages()[NB.pg].s || []; for (const d of (NB.erase || []).slice().reverse()) S.splice(Math.min(d.i, S.length), 0, d.s); NB.erase = null; nbDraw(); }
 function nbUndo(){ const P = nbPages(), u = NB.undo.pop(); if (!P || !u) return; NB.pg = Math.min(u.pg, P.length-1); const S = (P[NB.pg].s = P[NB.pg].s || []);
   if (u.add){ const i = S.lastIndexOf(u.add); if (i >= 0) S.splice(i, 1); }
@@ -5162,7 +5178,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796487475";
+const APPV = "1796487552";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
