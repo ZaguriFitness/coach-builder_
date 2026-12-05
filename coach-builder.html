@@ -4761,9 +4761,18 @@ function nbBar(){ const el = $("nb"); if (!el) return; const P = nbPages();
   el.querySelectorAll('[data-nb="c"]').forEach(b => b.setAttribute("aria-pressed", NB.tool === "pen" && b.dataset.c === NB.c));
   $("nbpg").textContent = `${NB.pg+1}/${P.length}`; }
 const nbPts = s => s.p.split(",").map(Number);
-function nbStroke(x, s){ const p = nbPts(s); if (p.length < 2) return; const w = s.w || 3;
+// pen pressure (Apple Pencil): s.q holds one digit 0–9 per point; pressing harder makes the line a little thicker
+const nbQ = pr => String(Math.max(0, Math.min(9, Math.round((pr || 0) * 9))));
+const nbWq = (w, d) => w * (0.7 + 0.9 * (+d / 9));
+function nbStroke(x, s){ const p = nbPts(s); if (p.length < 2) return; const w = s.w || 3, q = s.q && s.q.length === p.length/2 ? s.q : null;
   x.strokeStyle = s.c; x.fillStyle = s.c; x.lineWidth = w; x.lineCap = "round"; x.lineJoin = "round";
-  if (p.length === 2){ x.beginPath(); x.arc(p[0], p[1], w/2, 0, 7); x.fill(); return; }
+  if (p.length === 2){ x.beginPath(); x.arc(p[0], p[1], (q ? nbWq(w, q[0]) : w)/2, 0, 7); x.fill(); return; }
+  if (q){   // each piece with its own width (round ends join them smoothly)
+    let px = p[0], py = p[1];
+    for (let i = 2; i < p.length; i += 2){ const last = i >= p.length - 2, mx = last ? p[i] : (p[i]+p[i+2])/2, my = last ? p[i+1] : (p[i+1]+p[i+3])/2;
+      x.lineWidth = nbWq(w, (+q[i/2-1] + +q[i/2]) / 2); x.beginPath(); x.moveTo(px, py);
+      if (last) x.lineTo(mx, my); else x.quadraticCurveTo(p[i], p[i+1], mx, my); x.stroke(); px = mx; py = my; }
+    return; }
   x.beginPath(); x.moveTo(p[0], p[1]);
   for (let i = 2; i < p.length - 2; i += 2) x.quadraticCurveTo(p[i], p[i+1], (p[i]+p[i+2])/2, (p[i+1]+p[i+3])/2);
   x.lineTo(p[p.length-2], p[p.length-1]); x.stroke(); }
@@ -4796,7 +4805,9 @@ function nbDown(ev){ ev.preventDefault(); try { $("nbcv").setPointerCapture(ev.p
   NB.id = ev.pointerId; NB.curTouch = ev.pointerType === "touch";
   const [x,y] = nbXY(ev);
   if (NB.tool === "er"){ NB.erase = []; nbErase(x, y); return; }
-  NB.cur = {c:NB.c, w:3.2, p:`${x},${y}`}; NB.last = [x,y]; nbDraw(); }
+  NB.cur = {c:NB.c, w:3.2, p:`${x},${y}`}; NB.last = [x,y];
+  if (ev.pointerType === "pen"){ NB.pr = ev.pressure || 0.5; NB.cur.q = nbQ(NB.pr); }
+  nbDraw(); }
 function nbMove(ev){ ev.preventDefault();
   if (ev.pointerType === "touch" && NBT.has(ev.pointerId)){ NBT.set(ev.pointerId, [ev.clientX, ev.clientY]);
     if (NB.g && NBT.size >= 2){ const g = nbGest(), G = NB.g;
@@ -4809,7 +4820,8 @@ function nbMove(ev){ ev.preventDefault();
   const evs = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [ev];
   for (const e of (evs.length ? evs : [ev])){ const [x,y] = nbXY(e);
     if (NB.tool === "er"){ if (NB.erase) nbErase(x, y); continue; }
-    if (!NB.cur) continue; if (Math.hypot(x-NB.last[0], y-NB.last[1]) < 1.5) continue; NB.cur.p += `,${x},${y}`; NB.last = [x,y]; }
+    if (!NB.cur) continue; if (Math.hypot(x-NB.last[0], y-NB.last[1]) < 1.5) continue; NB.cur.p += `,${x},${y}`; NB.last = [x,y];
+    if (NB.cur.q != null){ NB.pr = NB.pr * 0.6 + (e.pressure || NB.pr) * 0.4; NB.cur.q += nbQ(NB.pr); } }
   if (NB.cur) nbDraw(); }
 function nbUp(ev){
   if (ev.pointerType === "touch" && NBT.has(ev.pointerId)){ NBT.delete(ev.pointerId);
@@ -5076,7 +5088,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796477712";
+const APPV = "1796477764";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
