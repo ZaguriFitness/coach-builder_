@@ -4616,8 +4616,8 @@ function downloadDoc(kind){
 
 // ===================== rest timer =====================
 // one timer for the whole app, opened from the "טיימר" tab. Two screens in one window:
-//   pick – minutes / seconds wheels (iPhone clock style) and "התחל"
-//   run  – the countdown with pause / continue, "איפוס" (stops at 0:00) and "חזור" (stops, back to the wheels)
+//   pick – minutes / seconds wheels (iPhone clock style) and "בחר"
+//   run  – the chosen time, "התחל" / pause / continue, "איפוס" (stops at 0:00) and "חזור" (stops, back to the wheels)
 // ✕ closes the window; a running countdown keeps going and shows on the tab. Time comes from the clock, not from
 // ticks, so it stays right when the screen locks.
 const TM = {st:"idle", total:60, end:0, left:0, raf:0, audio:null, view:"pick"};
@@ -4630,9 +4630,11 @@ function tmRender(){ const box = $("tmbox"); if (!box) return;
   if (TM.view === "pick"){
     box.innerHTML = `<div class="rshead"><span></span><button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
       <div class="rspick" id="rspick" dir="ltr"><small dir="rtl">דק'</small><div class="rscol" id="rsm" aria-label="דקות">${rsCol(31)}</div><span></span><small dir="rtl">שני'</small><div class="rscol" id="rss" aria-label="שניות">${rsCol(60)}</div></div>
-      <button type="button" class="primary rsgo" data-act="tmstart">▶ התחל</button>`;
+      <button type="button" class="primary rsgo" data-act="tmpick">בחר</button>`;
     const H = 44; $("rsm").scrollTop = Math.min(30, Math.floor(TM.total/60)) * H; $("rss").scrollTop = (TM.total % 60) * H;
-    for (const c of [$("rsm"), $("rss")]){ let t = 0; c.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(tmKeep, 150); }, {passive:true}); }
+    for (const c of [$("rsm"), $("rss")]){ let t = 0; c.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(tmKeep, 150); }, {passive:true});
+      // tapping a number turns the wheel to it
+      c.addEventListener("click", ev => { const d = ev.target.closest(".rscol > div:not(.rspad)"); if (!d) return; const k = [...c.children].indexOf(d) - 1; c.scrollTo({top:k*H, behavior:"smooth"}); }); }
   } else {
     box.innerHTML = `<div class="rshead"><button type="button" class="tmback" data-act="tmback">→ חזור</button><button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
       <b id="rsnum" class="rsbig" role="timer"></b>
@@ -4655,7 +4657,8 @@ function tmTick(){ cancelAnimationFrame(TM.raf); if (TM.st !== "run") return;
   if (left <= 0){ tmStop("done", 0); ringRest(); return; }
   tmPaint(); TM.raf = requestAnimationFrame(tmTick); }
 function tmAct(a){
-  if (a === "tmstart"){ tmKeep(); if (!TM.total){ toast("בחרו זמן"); return; } TM.view = "run"; tmRender(); tmRun(TM.total); return; }
+  // "בחר": the chosen time waits on the second screen; it starts only with "התחל"
+  if (a === "tmpick"){ tmKeep(); if (!rsRead()){ toast("בחרו זמן"); return; } TM.view = "run"; tmRender(); tmStop("ready", TM.total); return; }
   if (a === "tmgo"){
     if (TM.st === "run"){ tmStop("pause", Math.max(0, (TM.end - Date.now())/1000)); return; }
     if (TM.st === "pause" && TM.left > 0){ tmRun(TM.left); return; }
@@ -4851,7 +4854,7 @@ document.addEventListener("click", ev => {
     case "up": case "down": { const d = curDay(), i = +b.dataset.i, j = a==="up"?i-1:i+1; [d.items[i], d.items[j]] = [d.items[j], d.items[i]]; save(activeId); renderPanel(); break; }
     case "itfold": { const it = curDay().items[+b.dataset.i]; if (!it) break; if (OPENIT.has(it)) OPENIT.delete(it); else OPENIT.add(it);
       const li = b.closest(".it"); li.classList.toggle("fold", !OPENIT.has(it)); li.querySelector(".itn").setAttribute("aria-expanded", OPENIT.has(it)); break; }
-    case "tmstart": case "tmgo": case "tmreset": case "tmback": tmAct(a); break;
+    case "tmpick": case "tmgo": case "tmreset": case "tmback": tmAct(a); break;
     case "sadd": { const it = curDay().items[+b.dataset.i]; if (!it) break; const S = setsArr(it), last = S[S.length-1] || {r:"", w:""};
       if (S.length < 20) S.push({r:last.r, w:last.w}); syncSets(it); save(activeId); renderPanel(); break; }
     case "sdel": { const it = curDay().items[+b.dataset.i]; if (!it) break; const S = setsArr(it);
@@ -4992,7 +4995,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796465453";
+const APPV = "1796475224";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
