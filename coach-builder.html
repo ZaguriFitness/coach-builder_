@@ -629,6 +629,7 @@ body.npopen .panel{padding-bottom:340px}
 .rsstep button{width:58px;height:58px;border-radius:999px;border:1px solid var(--glass-b);background:var(--glass);color:var(--ink);font-weight:700;font-size:1rem}
 .rsgo{width:100%;font-size:1.1rem}
 /* the trainee's notebook: write and draw by hand (Apple Pencil or finger) on lined pages */
+.cnbbtn{width:100%;margin:4px 0 2px}.nbth{display:flex;gap:8px;overflow-x:auto;padding:2px 0}.nbth:empty{display:none}.nbth canvas{flex:none;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}
 .nb{position:fixed;inset:0;z-index:120;display:grid;grid-template-rows:auto minmax(0,1fr);background:#1b1d22;color:#f4f4f5}
 .nb[hidden]{display:none}
 .nbbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;background:#111317;border-bottom:1px solid #2a2d35}
@@ -4340,7 +4341,7 @@ function openInfo(id){
   if (fr) ill = `<div class="td" id="tdhost"><div class="tdbar"><span class="tdmsg">טוען הדמיה…</span><button type="button" class="tdplay" hidden>⏸ עצירה</button></div></div>`;
   openModal(`<div class="dhead" data-act="cancel" role="button" tabindex="0" aria-label="סגירה" style="cursor:pointer"><div style="min-width:0;flex:1"><h2 class="fit1">${esc(e.he)}</h2>${e.en?`<div class="exe">${esc(e.en)}</div>`:""}</div><button type="button" class="xbtn dclose" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
     <div class="dbody">
-      ${e.own?`<div class="dtags"><span class="tag own">שלי</span></div>`:""}
+      ${e.own?`<div class="dtags"><span class="tag own">שלי</span></div><div class="dsec"><button type="button" class="ghost cnbbtn" data-act="ownnb" data-id="${esc(id)}">✎ מחברת</button><div class="nbth" id="d-nbth" data-act="ownnb" data-id="${esc(id)}"></div></div>`:""}
       ${ill}
       <div class="vidrow"><span>${fr?"":"אין הדמיה לתרגיל הזה"}</span><a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">סרטוני ביצוע ביוטיוב ↗</a></div>
       <div class="dsec"><h3>על מה זה עובד</h3><div class="mus">${mus[0].map(m=>`<span class="p">${m}</span>`).join("")}${mus[1].map(m=>`<span>${m}</span>`).join("")}</div></div>
@@ -4360,6 +4361,7 @@ function openInfo(id){
     </div>
     <div class="dfoot"><span class="tgt" id="dtgt">${esc(b.tgt)}</span><button type="button" class="ghost" data-act="rename" data-id="${esc(id)}">✎ שינוי שם</button><button type="button" class="ghost" data-act="recat" data-id="${esc(id)}">⇄ קטגוריה</button>${e.own?`<button type="button" class="danger" data-act="delown" data-id="${esc(id)}">מחק תרגיל</button>`:""}<button type="button" class="primary${b.on?" on":""}" id="dbtn" data-act="dadd" data-id="${esc(id)}">${b.txt}</button></div>`, true);
   if (fr){ const host = $("tdhost"); if (host) TD.mount(host, fr, false, {mus, en:e.en, eq:e.eq}); }
+  if (e.own){ const c = CUSTOM.find(c => c.id === id); if (c && c.nb) nbThumbs($("d-nbth"), c.nb); }
 }
 function openRename(id){
   const e = BYID[id]; if (!e) return;
@@ -4449,7 +4451,7 @@ function openCustom(g0, toProg){
   const groupOpts = GROUPS.map(g => `<option value="${g.k}" ${g.k===gk?"selected":""}>${g.he}</option>`).join("");
   openModal(`<h2>תרגיל משלי</h2>
     <form id="cform" class="mbox" style="padding:0;border:0;max-height:none;overflow:visible">
-      <label>שם התרגיל<input id="c-he" required placeholder="תנוחה, תנועה כנגד ציוד. למשל: בעמידה, כפיפת מרפקים כנגד מוט"></label>
+      <label>שם התרגיל<input id="c-he" placeholder="תנוחה, תנועה כנגד ציוד. למשל: בעמידה, כפיפת מרפקים כנגד מוט"></label>
       <label>שם באנגלית (לא חובה)<input id="c-en" dir="ltr"></label>
       <div class="g2"><label>קבוצת שריר<select id="c-g">${groupOpts}</select></label>
         <label>תת-קטגוריה<select id="c-sub">${Object.entries(G.subs).map(([k,v])=>`<option value="${k}" ${k===sk?"selected":""}>${v}</option>`).join("")}</select></label></div>
@@ -4457,16 +4459,23 @@ function openCustom(g0, toProg){
         <label>רמה<select id="c-lvl">${[1,2,3].map(l=>`<option value="${l}">${LVL[l]}</option>`).join("")}</select></label></div>
       <label>סוג<select id="c-type">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label>
       <label>דגש טכני<input id="c-cue" placeholder="משפט קצר שיופיע על הכרטיס"></label>
+      <button type="button" class="ghost cnbbtn" id="c-nb">✎ מחברת</button><div class="nbth" id="c-nbth"></div>
       <div class="macts"><button class="primary" type="submit">${toProg ? "הוסף לתוכנית" : "הוסף לספרייה"}</button><button class="ghost" type="button" data-act="cancel">ביטול</button></div>
     </form>`);
+  const draft = {nb:[{s:[]}]};
+  const nbShow = () => nbThumbs($("c-nbth"), draft.nb);
+  $("c-nb").addEventListener("click", () => openNotes({obj:draft, title:$("c-he").value.trim() || "תרגיל משלי", done:nbShow}));
   $("c-g").addEventListener("change", () => {
     const g = GROUPS.find(x => x.k === $("c-g").value);
     $("c-sub").innerHTML = Object.entries(g.subs).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
   });
   $("cform").addEventListener("submit", ev => {
     ev.preventDefault();
-    const he = $("c-he").value.trim(); if (!he) return;
+    const drawn = nbHas(draft.nb);
+    let he = $("c-he").value.trim(); if (!he && !drawn){ $("c-he").focus(); return; }
+    if (!he) he = "תרגיל משלי " + (CUSTOM.length + 1);
     const c = {id:"u-"+uid(), he, en:$("c-en").value.trim(), g:$("c-g").value, sub:$("c-sub").value, eq:$("c-eq").value, lvl:+$("c-lvl").value, type:$("c-type").value, cue:$("c-cue").value.trim()};
+    if (drawn) c.nb = draft.nb.filter(pg => pg.s && pg.s.length);
     CUSTOM.push(c); rebuild(); saveCustom();
     if (toProg && cur()){ closeModal(); toggle(c.id); renderPicker(); renderPanel(); toast(`${he} נוסף לתוכנית`); return; }
     F.g = c.g; F.sub = "all"; F.q = ""; $("q").value = "";
@@ -4758,10 +4767,12 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && TM
 // cannot keep lists inside lists. A pen (Apple Pencil) once used, the hand resting on the screen draws nothing.
 const NBW = 1000, NBH = 1400;
 const NB = {pg:0, tool:"pen", c:"#111111", undo:[], cur:null, pen:false, k:1, el:null};
-function nbT(){ return cur(); }
+function nbT(){ return NB.own ? NB.own.obj : cur(); }
 function nbPages(){ const t = nbT(); if (!t) return null; if (!Array.isArray(t.nb) || !t.nb.length) t.nb = [{s:[]}]; return t.nb; }
-function openNotes(){
-  const t = nbT(); if (!t) return; nbPages(); NB.pg = Math.min(NB.pg, t.nb.length-1); NB.undo = []; NB.tid = activeId;
+// own: {obj, title, save, done} writes into obj.nb instead of the open trainee's notebook
+function openNotes(own){
+  NB.own = own && own.obj ? own : null; if (NB.own) NB.pg = 0;
+  const t = nbT(); if (!t) return; nbPages(); NB.pg = Math.min(NB.pg, t.nb.length-1); NB.undo = []; NB.tid = NB.own ? null : activeId; NB.bo = document.body.style.overflow;
   let el = $("nb"); if (!el){ el = document.createElement("div"); el.id = "nb"; el.className = "nb"; el.dir = "rtl"; document.body.appendChild(el);
     el.addEventListener("click", nbClick);
     // Safari's own pinch-zoom of the whole page stays off inside the notebook
@@ -4776,13 +4787,14 @@ function openNotes(){
       <button type="button" data-nb="clr">ניקוי</button>
       <button type="button" data-nb="x" aria-label="סגירה">✕</button></div>
     <div class="nbwrap" id="nbwrap"><canvas id="nbcv"></canvas></div>`;
-  $("nbname").textContent = t.name || "";
+  $("nbname").textContent = NB.own ? (NB.own.title || "") : (t.name || "");
   el.hidden = false; document.body.style.overflow = "hidden";
   const cv = $("nbcv"); cv.addEventListener("pointerdown", nbDown); cv.addEventListener("pointermove", nbMove); cv.addEventListener("pointerup", nbUp); cv.addEventListener("pointercancel", nbUp);
   cv.addEventListener("touchstart", ev => ev.preventDefault(), {passive:false});
   nbReset(); nbSize(); nbBar(); }
 function nbReset(){ NBT.clear(); NB.g = null; NB.pan = null; NB.id = null; NB.cur = null; NB.erase = null; }
-function closeNotes(){ nbReset(); const el = $("nb"); if (el) el.hidden = true; document.body.style.overflow = ""; NB.cur = null; }
+function closeNotes(){ nbReset(); const el = $("nb"); if (el) el.hidden = true; document.body.style.overflow = NB.bo || ""; NB.cur = null;
+  const o = NB.own; NB.own = null; if (o && o.done) o.done(); }
 window.addEventListener("resize", () => { const el = $("nb"); if (el && !el.hidden) nbSize(); });
 // the page is drawn into a canvas that fills the screen, through a view: zoom z and offset (ox, oy) in screen px.
 // screen = o + page × k × z  (k fits the whole page at z = 1)
@@ -4864,7 +4876,7 @@ function nbMove(ev){ ev.preventDefault();
   if (NB.cur) nbDraw(); }
 function nbUp(ev){
   if (ev.pointerType === "touch" && NBT.has(ev.pointerId)){ NBT.delete(ev.pointerId);
-    if (NB.g){ if (NBT.size < 2){ const G = NB.g; if (!G.moved && Date.now() - G.t0 < 350 && ev.type === "pointerup") nbUndo(); }
+    if (NB.g){ if (NBT.size < 2){ const G = NB.g; if (!G.done && !G.moved && Date.now() - G.t0 < 350 && ev.type === "pointerup") nbUndo(); G.done = true; }
       if (NBT.size === 0){ NB.g = null; NB.pan = null; } return; }
     if (NB.pan && NB.pan.id === ev.pointerId){ NB.pan = null; return; } }
   if (ev.pointerId !== NB.id) return; NB.id = null; const P = nbPages(); if (!P) return;
@@ -4883,7 +4895,14 @@ function nbErase(x, y){ const pg = nbPages()[NB.pg], S = pg.s || []; let hit = f
   for (let i = S.length - 1; i >= 0; i--){ const p = nbPts(S[i]), r = 14 / (NB.z || 1) + (S[i].w||3);
     for (let j = 0; j < p.length; j += 2) if (Math.abs(p[j]-x) < r && Math.abs(p[j+1]-y) < r){ NB.erase.push({s:S[i], i}); S.splice(i, 1); hit = true; break; } }
   if (hit) nbDraw(); }
-function nbSave(){ if (NB.tid && T[NB.tid]) save(NB.tid); }
+function nbSave(){ if (NB.own){ if (NB.own.save) NB.own.save(); return; } if (NB.tid && T[NB.tid]) save(NB.tid); }
+const nbHas = P => Array.isArray(P) && P.some(pg => pg.s && pg.s.length);
+// small pictures of the pages (for the exercise card)
+function nbThumbs(host, P){ if (!host) return; host.innerHTML = ""; const W = 120, k = W/NBW, d = window.devicePixelRatio || 1;
+  for (const pg of P){ if (!pg.s || !pg.s.length) continue; const cv = document.createElement("canvas"); cv.width = W*d; cv.height = NBH*k*d; cv.style.width = W+"px"; cv.style.height = NBH*k+"px";
+    const x = cv.getContext("2d"); x.setTransform(d*k, 0, 0, d*k, 0, 0); x.fillStyle = "#fdfcf8"; x.fillRect(0, 0, NBW, NBH);
+    x.lineWidth = 2; x.strokeStyle = "rgba(37,99,235,.16)"; for (let y = 120; y < NBH; y += 56){ x.beginPath(); x.moveTo(0, y); x.lineTo(NBW, y); x.stroke(); }
+    for (const st of pg.s) nbStroke(x, st); host.appendChild(cv); } }
 function nbClick(ev){ const b = ev.target.closest("[data-nb]"); if (!b) return; const a = b.dataset.nb, P = nbPages(); if (!P) return;
   if (a === "x") return closeNotes();
   if (a === "pen"){ NB.tool = "pen"; }
@@ -4943,6 +4962,8 @@ document.addEventListener("click", ev => {
     case "logout": CLOUD.auth.signOut().then(() => location.reload()); break;
     case "editT": openTrainee(true); break;
     case "notes": openNotes(); break;
+    case "ownnb": { const id = b.dataset.id, c = CUSTOM.find(c => c.id === id); if (!c) break;
+      openNotes({obj:c, title:c.he, save:() => saveCustom(), done:() => { if (c.nb && !nbHas(c.nb)) delete c.nb; saveCustom(); rebuild(); nbThumbs($("d-nbth"), c.nb || []); }}); break; }
     case "skins": openSkins(); break;
     case "skin": setSkin(b.dataset.k); break;
     case "cancel": pendingAdd = null; closeModal(); break;
@@ -5138,7 +5159,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796478378";
+const APPV = "1796485318";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
