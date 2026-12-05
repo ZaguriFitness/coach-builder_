@@ -1697,6 +1697,21 @@ function ZRAW_FACEPULL(p,seated){const B=seated?ZSEAT({}):ZST,b=X(B,{A:null,ua:-
   const sh=f0.shL,pr=[{cable:{from:[sh[0]+110,sh[1]+12,0],end:["wrL","wrR"]}}];
   const f=(K,lab)=>({kind:"raw",K,g:true,props3d:pr,az:0.9,el:0.2,flat:X(seated?zA(B,add(zS(B),48,lab?-60:-8),lab?[-1,-1]:[0,1],{pr:[...B.pr,...p]}):zA(ZST,lab?[92,62]:zFwd(ZST,-10),lab?[-1,-1]:[0,1],{pr:p}),{label:lab||"ידיים ישרות מול הכבל"})});
   return [f(f0),f(f1,"מרפקים לצדדים, ידיים ליד הפנים")];}
+// shoulder rotation, standing side-on to the pulley / band anchor, right arm working. Elbow bent 90° and kept at
+// the side (towel under it); only the forearm swings: across the belly (internal) ↔ out to the side (external).
+// 90-90: facing the pulley, upper arm out to the side at shoulder height, the forearm turns from forward to straight up.
+function ZRAW_SHROT(n,band){const k0=zkeys(ZST),sh=k0.shR,F=24,
+  pose=(el,wr)=>{const k=Object.assign({},k0);k.elR=el;k.wrR=wr;return k;};
+  let a,b,from,la,lb,az=0.55,el=0.3;
+  if(/90-90/.test(n)){const E=[sh[0]+2,sh[1],sh[2]-27];
+    a=pose(E,[E[0]+F,E[1]-1,E[2]]);b=pose(E,[E[0]+1,E[1]+F,E[2]]);from=[sh[0]+120,sh[1],E[2]];
+    la="מרפק בגובה הכתף, אמה קדימה";lb="אמה עולה למעלה";az=0.9;el=0.15;}
+  else{const E=[sh[0]+5,sh[1]-27,sh[2]-5],r=d=>{const t=d*Math.PI/180;return [E[0]+F*Math.cos(t),E[1]+1,E[2]+F*Math.sin(t)];},
+      inn=pose(E,r(52)),out=pose(E,r(-68));az=1.3;el=0.45;
+    if(/external/i.test(n)){a=inn;b=out;from=[E[0]+20,E[1]+1,90];la="אמה מול הבטן";lb="אמה מסתובבת החוצה";}
+    else{a=out;b=inn;from=[E[0]+20,E[1]+1,E[2]-80];la="אמה בצד";lb="אמה פנימה לבטן";}}
+  const pr=[{cable:{from,end:"wrR",band}}],fl=X(ZST,{ua:90,fa:0});
+  return [{kind:"raw",K:a,g:true,props3d:pr,az,el,flat:X(fl,{label:la})},{kind:"raw",K:b,g:true,props3d:pr,az,el,flat:X(fl,{fa:-30,label:lb})}];}
 ZP.rot=e=>{const n=e.en;
   if(/halo/i.test(n)) return [zA(ZST,[96,64],[1,1],{pr:[ZW()]}),zA(ZST,[66,60],[-1,1],{pr:[ZW()],label:"סביב הראש"})];
   if(/wall slide/i.test(n)) return [zA(ZST,[84,72],[0,1],{pr:[{k:"wall",x:94,y1:10}]}),zA(ZST,[86,26],[0,1],{pr:[{k:"wall",x:94,y1:10}],label:"החלקה למעלה"})];
@@ -1705,6 +1720,7 @@ ZP.rot=e=>{const n=e.en;
   if(/cuban/i.test(n)) return [zA(ZST,[92,80],[-1,-1],{pr:[ZW()],label:"חתירה גבוהה"}),zA(ZST,[86,52],[0,1],{pr:[ZW()],label:"סיבוב"}),zA(ZST,zOver(ZST),[0,1],{pr:[ZW()],label:"לחיצה"})];
   const p=e.eq==="db"?[ZW()]:[ZC([-10,105])];
   if(/side-lying/i.test(n)) return ZRAW_SIDESH(false);
+  if(/(external|internal) rotation/i.test(n)&&/band|cable/i.test(n)) return ZRAW_SHROT(n,/band/i.test(n));
   return [X(ZST,{ua:90,fa:0,pr:p}),X(ZST,{ua:90,fa:-30,pr:p,label:"סיבוב"})];
 };
 
@@ -5122,7 +5138,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796478171";
+const APPV = "1796478378";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
