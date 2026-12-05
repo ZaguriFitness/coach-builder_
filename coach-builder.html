@@ -1354,6 +1354,7 @@ ZP.squat=e=>{const eq=e.eq,n=e.en;
   if(/wall squat/i.test(n)){const wall={k:"wall",x:-2,y1:40};
     return [{H:[82,130],t:-92,L:[106,200],kb:[1,-0.3],A:[96,112],eb:[0,1],g:1,pr:[wall,{k:"wt",at:[36,112]}]},
             {H:[80,160],t:-88,L:[106,200],kb:[1,-0.3],A:[106,138],eb:[0,1],g:1,pr:[wall,{k:"wt",at:[34,140]}],label:"יורדים, הכדור מתגלגל על הגב"}];}
+  if(/box squat/i.test(n)&&eq==="bb") return ZP.squat({...e,en:"Back Squat"}).map(f=>zp(f,box(22,168,46)));
   if(/box squat/i.test(n)) return ILL["Box Squat"];
   // reverse nordic: kneeling tall, the body leans back in one line from the knees
   if(/reverse nordic/i.test(n)) return [X(NORD(-90),{pr:[],A:[96,132]}),X(NORD(-128),{pr:[],A:[66,140],label:"נטייה לאחור בקו ישר"})];
@@ -1539,7 +1540,7 @@ function ZRAW_CLAM(band){const G=-(GY+3.5),X0=150,c45=Math.SQRT1_2;
     return k;};
   const pr=band?[{kband:true}]:[];
   return [{kind:"raw",K:pose(false),g:true,props3d:pr,az:-0.5,el:0.8,flat:flat[0]},{kind:"raw",K:pose(true),g:true,props3d:pr,az:-0.5,el:0.8,flat:flat[1]}];}
-ZP.copen=e=>ZRAW_SIDEPLANK({copen:true,short:/short/i.test(e.en)});
+ZP.copen=e=>{const fr=ZRAW_SIDEPLANK({copen:true,short:/short/i.test(e.en)});return /hold/i.test(e.en)?[X(fr[1],{flat:X(fr[1].flat,{label:"החזקה"})})]:fr;};
 ZP.copen2D=e=>[{H:[60,176],t:180,L:[133,166],A:[16,199],eb:[0,-1],g:1,pr:[box(120,169.5,36)]},{H:[64,160],t:ang([64,160],[15,170]),L:[133,166],A:[16,199],eb:[0,-1],g:1,pr:[box(120,169.5,36)],label:"אגן מורם"}];
 ZP.walk=e=>[X(ZHALF,{t:-80,A:zHang(X(ZHALF,{t:-80})),eb:[0,1],L2:[44,200],pr:[box(68,150,40,4)]}),X(ZHALF,{t:-80,A:zHang(X(ZHALF,{t:-80})),eb:[0,1],L:[60,200],L2:[96,200],pr:[box(68,150,40,4)],label:"צעד"})];
 // support leg stays kneeling (th2/sh2), only one leg moves
@@ -1558,12 +1559,14 @@ ZP.adducmach=e=>{const b=ZSEAT({A:[70,166]}),ab=/abductor/i.test(e.en);
 ZP.pushup=e=>{const n=e.en;
   for(const k of ["Wall Push-Up","Diamond Push-Up","Decline Push-Up","Archer Push-Up","Ring Push-Up","Pseudo Planche Push-Up"]) if(n===k) return ILL[k];
   if(/incline/i.test(n)) return INC_LO; if(/decline|swiss|feet-elevated/i.test(n)) return DECL;
-  if(/bosu|medicine/i.test(n)) return pushups([20,200],186,20,{hbox:true});
+  if(/medicine/i.test(n)) return pushups([20,200],176,20);
+  if(/kettlebell/i.test(n)) return pushups([20,200],177,20);
+  if(/bosu/i.test(n)) return pushups([20,200],186,20,{hbox:true});
   if(/trx|ring/i.test(n)) return pushups([20,200],186,20,{ring:true});
   if(/knee/i.test(n)) return [KPL,X(KPL,{H:[90,192],t:ang([90,192],[137,190]),label:"ירידה"})];
   if(/plyo|clap/i.test(n)) return [PU[1],zshift(PU[0],0,-12),PU[0]].map((f,i)=>X(f,{label:["למטה","דחיפה באוויר","נחיתה רכה"][i]}));
   if(/weighted/i.test(n)) return PU.map(f=>zp(f,ZW("S",-10,-12)));
-  if(/deficit/i.test(n)) return pushups([20,200],186,26,{hbox:true});
+  if(/deficit/i.test(n)) return pushups([20,200],190,28);
   if(/band/i.test(n)) return PU.map(f=>zp(f,ZC([140,199],"S")));
   return PU;
 };
@@ -1886,7 +1889,9 @@ ZP.legraise=e=>{const n=e.en;
   // lying knee raise: on the back, legs almost straight just above the floor, the bent knees come up to the chest
   if(/lying knee raise/i.test(n)) return [{H:[95,192],t:180,th:-8,sh:-4,A:[64,199],g:1},{H:[95,192],t:180,th:-112,sh:-12,A:[64,199],g:1,label:"ברכיים לחזה"}];
   if(/v-up/i.test(n)) return [{H:[85,192],t:186,L:add([85,192],73,-6),ua:186,fa:186,g:1},{H:[85,192],t:236,L:add([85,192],73,-56),A:add(add([85,192],50,236),54,-60),g:1,label:"ידיים לרגליים"}];
-  return [{H:[95,192],t:180,th:-4,sh:-4,A:[64,199],g:1},{H:[95,192],t:180,th:-84,sh:-84,A:[64,199],g:1,label:"רגליים למעלה"}];
+  const lr=[{H:[95,192],t:180,th:-4,sh:-4,A:[64,199],g:1},{H:[95,192],t:180,th:-84,sh:-84,A:[64,199],g:1,label:"רגליים למעלה"}];
+  if(/bench/i.test(n)) return lr.map(f=>zp(X(zshift(f,0,-34),{A:[84,166]}),box(14,165,90)));
+  return lr;
 };
 ZP.rollout=e=>{const n=e.en;
   // bench knee tuck: sitting on the bench end, leaning back on the hands; long legs fold in to the chest
@@ -2159,7 +2164,7 @@ const ZRULES=[
  [/side-lying lateral raise/i,"sidelat"],[/external rotation 90-90/i,"yraise"],[/tate press/i,"bench"],[/^reverse curl$/i,"curl"],
  [/sleeper stretch/i,"sleeper"],[/cable glute kickback/i,"cablehipext"],
  [/stair/i,"stairs"],
- [/iron cross/i,"ironcross"],[/halo/i,"halo"],[/squat row/i,"thruster"],[/windmill/i,"windmill"],[/triceps kickback/i,"tri"],[/scapular push/i,"rot"],[/side plank/i,"plank"],[/landmine rotation|woodchop|wood chop|side bend/i,"chop"],
+ [/copenhagen side plank/i,"copen"],[/iron cross/i,"ironcross"],[/halo/i,"halo"],[/squat row/i,"thruster"],[/windmill/i,"windmill"],[/triceps kickback/i,"tri"],[/scapular push/i,"rot"],[/side plank/i,"plank"],[/landmine rotation|woodchop|wood chop|side bend/i,"chop"],
  [/plank jack|jumping jack|battle rope/i,"cardio"],[/jump rope|double unders/i,"run"],[/snatch(?!-grip)/i,"snatch"],[/high pull/i,"highpull"],
  [/hamstring curl/i,"legcurl"],[/reverse curl|wrist|plate pinch|towel|roller|finger|bottoms-up hold/i,"grip"],[/upright row/i,"upright"],
  [/rear delt|reverse pec|prone t raise|ring face pull/i,"rearfly"],
@@ -2212,7 +2217,72 @@ function cableize(fr,e){
   if(!fr.some(f=>(f.pr||[]).some(q=>q.k==="wt"))) return fr;
   const A=fr[0].A||[120,140],high=/pulldown|pushdown|overhead|high|face|crunch|kneeling/i.test(e.en),anc=[A[0]+(high?40:70),high?6:196];
   return fr.map(f=>Object.assign({},f,{pr:(f.pr||[]).map(q=>q.k==="wt"&&(!q.at||q.at==="W")?{k:"band",from:anc,to:"W"}:q)}));}
-function zframes(e){const k=zpat(e);if(!k||!ZP[k]) return null;try{const fr=cableize(ZP[k](e),e);return fr&&fr.length?zL(fr):null;}catch(err){return null;}}
+// the equipment named in the title, where the shared pose leaves it out: drop what is not there (a dumbbell on a
+// machine, a band standing in for straps or a rope) and add the real thing as 3D props placed from the body (x3d)
+const zdrop=(fr,t)=>fr.map(f=>f.kind==="raw"?X(f,{flat:f.flat?X(f.flat,{pr:(f.flat.pr||[]).filter(q=>!t(q))}):f.flat}):X(f,{pr:(f.pr||[]).filter(q=>!t(q))}));
+const zK=f=>f.kind==="raw"?f.K:zkeys(f);
+function zrot(f,ang,piv,dy){// a raw pose turned in the side plane about a point and lifted
+  const c=Math.cos(ang),s=Math.sin(ang),K={};for(const n in f.K){const p=f.K[n];if(!Array.isArray(p)||p.length!==3){K[n]=p;continue;}
+    const x=p[0]-piv[0],y=p[1]-piv[1];K[n]=[piv[0]+x*c-y*s,piv[1]+x*s+y*c+dy,p[2]];}return X(f,{K});}
+function equipFix(fr,e){
+  if(!fr||!fr.length) return fr;const n=e.en||"",eq=e.eq,x=[],is=re=>re.test(n),FL=-(GY+3.5);
+  const bandFrom=()=>{for(const f of fr) for(const q of (f.pr||(f.flat&&f.flat.pr)||[])) if(q.k==="band"&&Array.isArray(q.from)) return [q.from[0],-q.from[1],0];return null;};
+  if(/^(mc|bd|sl|tx)$/.test(eq)&&!/smith|dumbbell|kettlebell|plate/i.test(n)) fr=zdrop(fr,q=>q.k==="wt");
+  if(eq==="bd") fr=fr.map(f=>f.kind==="raw"&&f.props3d?X(f,{props3d:f.props3d.map(q=>q.cable&&!q.cable.band?{cable:X(q.cable,{band:true})}:q)}):f);
+  // bands
+  if(is(/band pull-apart|band rear delt fly|band shoulder dislocate/i)) x.push({band:["wrL","wrR"]});
+  if(is(/^band lateral raise/i)) x.push({band:["ftL","wrL"]},{band:["ftR","wrR"]});
+  if(is(/band seated hip abduction|mini-band squat/i)) x.push({kband:true});
+  if(is(/band ankle mobili/i)) x.push({band:[{k:"ftF",d:[-55,4,0]},"ftF"],post:true});
+  if(is(/band foot (eversion|inversion)/i)) x.push({band:[{k:"ftL",d:[4,2,/eversion/i.test(n)?-40:40]},"ftL"],post:true});
+  if(is(/^band leg curl/i)) x.push({band:[{k:"ftM",along:["knM","ftM",42]},"ftM"],post:true});
+  if(is(/band tibialis/i)) x.push({band:[{k:"ftM",d:[48,2,0]},"ftM"],post:true});
+  if(is(/seated band knee extension/i)) x.push({band:[{k:"ftMov",d:[-34,0,0]},"ftMov"],post:true});
+  if(is(/finger extension band/i)){fr=zdrop(fr,q=>q.k==="wt");x.push({ring:"wrR"});}
+  // bosu
+  if(is(/bosu burpee/i)){let fi=0,lo=1e9;fr.forEach((f,i)=>{const k=zK(f),y=k.wrL[1];if(y<lo){lo=y;fi=i;}});x.push({bosu:{k:"wrM",f:fi},flip:true});}
+  if(is(/bosu lateral hop/i)) x.push({bosu:{k:"ftM",d:[0,0,-50]}});
+  // weights the pose does not hold
+  if(is(/bench dip weighted|wall sit with dumbbell/i)) x.push({kit:"db",at:"lap"});
+  if(is(/deficit push-up/i)) for(const s of ["L","R"]) x.push({kit:"db",at:{k:"wr"+s,live:true,d:[0,-5,0]},ry:Math.PI/2});
+  if(is(/medicine ball push-up/i)) for(const s of ["L","R"]) x.push({kit:"mb",at:{k:"wr"+s,live:true,d:[0,-14,0]}});
+  if(is(/kettlebell push-up/i)) for(const s of ["L","R"]) x.push({kit:"kb",at:{k:"wr"+s,live:true,d:[0,-3,0]}});
+  if(is(/dumbbell back extension/i)) x.push({kit:"db",at:"wrM"});
+  if(is(/dumbbell leg curl/i)) x.push({kit:"db",at:"ftM",rx:Math.PI/2});
+  if(is(/dumbbell side-lying hip abduction/i)) x.push({kit:"db",at:"knUp",off:[0,8,0]});
+  if(is(/plate crunch reach/i)) x.push({kit:"plate",at:"chest",off:[0,14,0]});
+  if(is(/^weighted crunch/i)) x.push({kit:"plate",at:"chest",off:[0,11,0]});
+  if(is(/kettlebell hip thrust/i)) x.push({kit:"kb",at:{k:"hpM",live:true,d:[0,26,0]}});
+  // benches and bars
+  if(is(/decline sit-up/i)){const k0=fr[0].K,piv=k0.pelv,a=0.24,dy=34;fr=fr.map(f=>zrot(f,a,piv,dy));
+    const K=fr[0].K,dir=[Math.cos(a),Math.sin(a)],lo=[K.head[0]-dir[0]*14,K.head[1]-dir[1]*14-12],hi=[K.pelv[0]+dir[0]*22,K.pelv[1]+dir[1]*22-11],
+      ft=[(K.ftL[0]+K.ftR[0])/2,(K.ftL[1]+K.ftR[1])/2];
+    fr=fr.map(f=>X(f,{props3d:[...(f.props3d||[]),{slab:[lo,hi,34,6]},{post:[[lo[0]+16,FL],[lo[0]+16,lo[1]+3*dir[1]]]},{post:[[hi[0]-14,FL],[hi[0]-14,hi[1]-3]]},{post:[[hi[0]-2,hi[1]],[ft[0]-2,ft[1]+4]]}]}));
+    x.push({box:[ft[0]-2,ft[1]+9,0],size:[9,9,40]},{box:[ft[0]-12,ft[1]-6,0],size:[9,9,40]});}
+  if(is(/bodyweight triceps extension/i)){fr=zdrop(fr,q=>q.k==="box");x.push({rack:{k:"wrM",d:[0,-3,0]}});}
+  if(is(/^(tuck )?l-sit$/i)){fr=zdrop(fr,q=>q.k==="box");x.push({pbar:true});}
+  // sleds, ropes, straps
+  if(is(/sled drag forward/i)){x.push({sled:{k:"pelv",d:[-120,0,0],floor:true}},{band:["pelv",{k:"pelv",d:[-100,0,0],floor:22}],strap:true,r:1.3});}
+  if(is(/sled rope pull/i)){fr=zdrop(fr,q=>q.k==="band");x.push({sled:{k:"ftM",d:[78,0,0],floor:true}},{band:["wrM",{k:"ftM",d:[56,0,0],floor:12}],rope:true});}
+  if(eq==="tx"&&!fr.some(f=>(f.pr||[]).some(q=>q.k==="ring"))){const A=bandFrom();
+    if(A){fr=zdrop(fr,q=>q.k==="band");x.push({trx:A,ends:/hamstring|leg curl|pike|knee tuck|mountain|plank|crunch/i.test(n)?["ftL","ftR"]:["wrL","wrR"]});}}
+  // machines
+  if(is(/glute kickback machine/i)) x.push({lever:[{k:"hpMov",out:26},"ftMov"]},{col:{k:"hpMov",out:26,d:[0,0,0]},h:60});
+  if(is(/hip extension machine/i)) x.push({lever:[{k:"hpMov",out:24},"knMov"]});
+  if(is(/^machine calf raise/i)) x.push({pads:["shL","shR"],size:[14,6,13],off:[0,6,0]},{col:{k:"pelv",d:[-26,0,30]},h:190},{col:{k:"pelv",d:[-26,0,-30]},h:190},{box:{k:"ftM",floor:1.5},size:[44,3,60],steel:true});
+  if(is(/^seated calf raise/i)) x.push({pads:["knL","knR"],size:[16,6,14],off:[-4,9,0]});
+  if(is(/hack squat machine/i)) x.push({pads:["shL","shR"],size:[14,6,13],off:[0,6,0]});
+  if(is(/^belt squat/i)) x.push({band:["pelv",{k:"ftM",floor:4}],steel:true,r:0.9},{box:{k:"ftM",floor:1.5},size:[90,3,70],steel:true});
+  if(is(/chest-supported t-bar row/i)) x.push({hbar:["wrL","wrR"],to:[{k:"wrM",d:[70,0,0],floor:4}]},{kit:"plate",at:{k:"wrM",live:true,d:[14,4,0]},rz:Math.PI/2});
+  if(is(/machine fly/i)) x.push({grips:["wrL","wrR"],pivot:[{k:"shL",d:[-4,32,0]},{k:"shR",d:[-4,32,0]}]});
+  if(is(/machine lateral raise/i)) for(const s of ["L","R"]) x.push({lever:[{k:"sh"+s,d:[0,0,s==="L"?6:-6]},"el"+s],pl:10});
+  if(is(/preacher curl/i)&&eq==="mc"){x.push({hbar:["wrL","wrR"]});for(const s of ["L","R"]) x.push({lever:[{k:"el"+s,out:10},"wr"+s],pl:6,pr:2});}
+  if(eq==="mc"&&is(/assisted (pull-up|dip)/i)){fr=zdrop(fr,q=>q.k==="band").map(f=>f.v==="front"?X(f,{band:false}):f);x.push({plat:"ftM"});}
+  if(is(/captain's chair/i)) x.push({box:{k:"chest",d:[-15,-4,0]},size:[6,52,30]},{box:{k:"elL",d:[0,-4,0]},size:[30,5,9]},{box:{k:"elR",d:[0,-4,0]},size:[30,5,9]});
+  if(is(/wrist roller/i)) x.push({band:["wrM",{k:"wrM",live:true,d:[0,-64,0]}],rope:true,r:0.7},{kit:"plate",at:{k:"wrM",live:true,d:[0,-66,0]},s:0.7});
+  if(x.length) fr.x3d=x;
+  return fr;}
+function zframes(e){const k=zpat(e);if(!k||!ZP[k]) return null;try{const fr=equipFix(cableize(ZP[k](e),e),e);if(!fr||!fr.length) return null;const o=zL(fr);if(fr.x3d) o.x3d=fr.x3d;return o;}catch(err){return null;}}
 
 const pick=(ex,ringCat)=>Array.isArray(ex)?ex:((ringCat&&RING_SAME[ex])||ILL[ex]);
 // ---------- joint data for the 3D viewer ----------
@@ -2402,7 +2472,7 @@ const MUSCLE_MAP={"ארבע ראשי":["quads"],"ישבן":["glutes"],"ישבן 
   "רגליים":["quads","hamstrings","glutes","calves"],"רגליים (כוח מתפרץ)":["quads","hamstrings","glutes","calves"],
   "קרסול":["calves","shins"],"יציבות קרסול וברך":["calves","shins"],
   "סיבולת לב-ריאה":["quads","calves","glutes"],"גוף מלא":["quads","glutes","hamstrings","abs","delts_front","lats"],"שיווי משקל":["glutes","calves"],"יציבות":["abs","obliques"],
-  "גמישות":["hipflex"],"מתיחה":["hamstrings"],"טווחי תנועה כלליים":["hipflex","hamstrings","obliques"]};
+  "גמישות":["hipflex"],"סראטוס":["serratus"],"שוק קדמי":["shins"],"שרירי השוק החיצוניים":["shins"],"טרפז תחתון":["traps"],"מתיחה":["hamstrings"],"טווחי תנועה כלליים":["hipflex","hamstrings","obliques"]};
 function muscleAct(mus,groups){
   const a=new Float32Array(32),set=(names,v)=>(names||[]).forEach(nm=>(MUSCLE_MAP[nm]||[]).forEach(g=>{const i=groups.indexOf(g);if(i>0)a[i]=Math.max(a[i],v);}));
   if(mus){set(mus[1],0.4);set(mus[0],1);}
@@ -2923,7 +2993,7 @@ function build(host,frames,opt){opt=opt||{};
     plate(){const g=new T.Group(),m=new T.Mesh(G_(new T.CylinderGeometry(13,13,2.4,36)),mRub);g.add(m);const h=new T.Mesh(G_(new T.CylinderGeometry(2.6,2.6,2.6,16)),mSteel);g.add(h);return g;}};
   const kitOf=(eq,en)=>/ab wheel/i.test(en||"")?"wheel":/swiss ball dumbbell|svend/i.test(en||"")?(/svend/i.test(en||"")?"plate":"db"):/smith/i.test(en||"")?"bb":eq==="sw"?"swb":/plate/i.test(en||"")?"plate":({db:"db",bb:"bb",kb:"kb",mb:"mb",sd:"sd"})[eq]||"db";
   const KIND=kitOf(opt.eq,opt.en), PAIR=KIND==="db"||(KIND==="kb"&&!(/swing|goblet|sumo|deadlift|halo|around|figure/i.test(opt.en||"")&&!/single|one-arm/i.test(opt.en||"")));   // one in each hand, or one object held by both hands
-  const newKit=()=>{const a=KIT[KIND](),b=PAIR?KIT[KIND]():null;scene.add(a);if(b) scene.add(b);return {a,b};};
+  const newKit=()=>{const a=KIT[KIND](),b=PAIR?KIT[KIND]():null;a.userData.kit=KIND;if(b) b.userData.kit=KIND;scene.add(a);if(b) scene.add(b);return {a,b};};
   const Zax=new T.Vector3(0,0,1),Yax=new T.Vector3(0,1,0);
   const aim=(o,ax)=>{o.quaternion.setFromUnitVectors(Zax,ax.clone().normalize());};
   const bonePos=n=>{const w=new T.Vector3();Mo.bones[n].getWorldPosition(w);return w;};
@@ -3104,6 +3174,79 @@ function build(host,frames,opt){opt=opt||{};
       else if(q.k==="wt") once(["wt",i],()=>dyn.push({wt:i,kit:newKit()}));
     }));
   }
+  // ---- equipment named in the title that the shared pose leaves out (set per exercise by equipFix):
+  // bands, straps, a bosu, a kettlebell or plate, machine parts; placed from the body, moving with it where it holds them
+  if((opt.x3d||[]).length){
+    const mTrx=new T.MeshStandardMaterial({color:0x1d1d20,roughness:0.8}),mTrxH=new T.MeshStandardMaterial({color:0xf2c230,roughness:0.5}),mRope=new T.MeshStandardMaterial({color:0xcdb488,roughness:0.9});
+    if(opt.model) for(const m of [mTrx,mTrxH,mRope]) m.color.convertSRGBToLinear();
+    const BN={wr:"hand",ft:"foot",kn:"shin",hp:"thigh",el:"farm",sh:"uarm"},ONE={pelv:"root",neck:"neck",chest:"chest"};
+    const dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+    let mvL=0,mvR=0;for(const q of keys){mvL=Math.max(mvL,dd(q.ftL,keys[0].ftL));mvR=Math.max(mvR,dd(q.ftR,keys[0].ftR));}
+    const MOV=mvL>=mvR?"L":"R", FWD=(keys[0].ftL[0]>=keys[0].ftR[0])?"L":"R";
+    // a body point by name (wrL, ftM = between the feet, lap, chest, ftMov = the moving foot, ftF = the front foot)
+    const kp=(k,n,live)=>{
+      if(/^(wr|ft|kn|el|hp|sh)M$/.test(n)) return kp(k,n.slice(0,2)+"L",live).add(kp(k,n.slice(0,2)+"R",live)).multiplyScalar(0.5);
+      if(n==="lap") return kp(k,"hpM",live).lerp(kp(k,"knM",live),0.62).add(new T.Vector3(0,8,0));
+      if(n==="chest"&&!(live&&Mo&&Mo.side)) return V(k.neck).lerp(V(k.pelv),0.25);
+      if(/Mov$/.test(n)) n=n.slice(0,2)+MOV;
+      if(/F$/.test(n)&&n.length===3) n=n.slice(0,2)+FWD;
+      if(/Up$/.test(n)) n=n.slice(0,2)+(k.knL[1]>=k.knR[1]?"L":"R");
+      if(live&&Mo&&Mo.side){const b=n.length===3&&BN[n.slice(0,2)]?BN[n.slice(0,2)]+Mo.side[n[2]]:ONE[n];if(b&&Mo.bones[b]) return bonePos(b);}
+      return V(k[n]);};
+    // a spec: a body point that moves (a name), a fixed point ([x,y,z]) or a point fixed from a frame ({k,f,d,along:[from,to,len],floor})
+    const at=(s,k)=>{if(typeof s==="string") return kp(k,s,true);if(Array.isArray(s)) return V(s);
+      const kf=s.live?k:keys[Math.min(s.f||0,keys.length-1)],p=kp(kf,s.k,!!s.live);if(s.out) p.z+=(p.z>=0?1:-1)*s.out;
+      if(s.along){const a=kp(kf,s.along[0],false),b=kp(kf,s.along[1],false);p.addScaledVector(b.sub(a).normalize(),s.along[2]);}
+      if(s.d) p.add(V(s.d));if(s.floor) p.y=FY+(s.floor===true?0:s.floor);return p;};
+    const live=s=>typeof s==="string"||!!(s&&s.live);
+    const ups=[];const up=fn=>ups.push(fn);
+    const tube=(mat,r,tag)=>{const m=new T.Mesh(cyl,mat);if(tag) m.userData.kit=tag;scene.add(m);return (a,b)=>place(m,a,b,r);};
+    for(const q of opt.x3d){
+      if(q.band){// a band / rope / strap between two points; a post under a fixed anchor
+        const mat=q.rope?mRope:q.strap?mTrx:q.steel?mCableS:mBand,t=tube(mat,q.r||(q.rope?1.6:1.2),q.rope?"rope":q.strap?"strap":q.steel?"chain":null);
+        if(q.post&&!live(q.band[0])){const a=at(q.band[0],keys[0]);staticCyl([a.x,FY,a.z],[a.x,a.y+6,a.z],2.6,mDark);}
+        up(k=>t(at(q.band[0],k),at(q.band[1],k)));}
+      if(q.trx){// suspension trainer: one strap from a high anchor, a strap and a yellow handle to each hand / foot
+        const A=at(q.trx,keys[0]),Y=A.clone().add(new T.Vector3(0,-28,0));staticCyl([A.x,A.y,A.z],[A.x,A.y+60,A.z],1.4,mTrx);staticCyl([A.x,A.y,A.z],[Y.x,Y.y,Y.z],1.5,mTrx);
+        for(const e of q.ends){const t=tube(mTrx,1.1,"trx"),h=new T.Mesh(cyl,mTrxH);scene.add(h);
+          up(k=>{const p=at(e,k);t(Y,p);h.position.copy(p);h.scale.set(1.6,9,1.6);h.quaternion.setFromUnitVectors(Yax,Zax);});}}
+      if(q.kband) dyn.push({kband:true,feet:!!q.feet,m1:new T.Mesh(cyl,mBand),m2:new T.Mesh(cyl,mBand)});
+      if(q.ring){const m=new T.Mesh(tor,mBand);scene.add(m);up(k=>{m.position.copy(at(q.ring,k));m.scale.setScalar(0.62);});}
+      if(q.kit){const g=KIT[q.kit]();g.userData.kit=q.kit;scene.add(g);if(q.s) g.scale.setScalar(q.s);
+        if(q.rx) g.rotation.x=q.rx;if(q.ry) g.rotation.y=q.ry;if(q.rz) g.rotation.z=q.rz;
+        const put=k=>{g.position.copy(at(q.at,k));if(q.off) g.position.add(V(q.off));};if(live(q.at)) up(put); else put(keys[0]);}
+      if(q.bosu){const p=at(q.bosu,keys[0]),g=new T.Group(),d=new T.Mesh(new T.SphereGeometry(31,32,16,0,Math.PI*2,0,Math.PI/2),ballMat),b=new T.Mesh(new T.CylinderGeometry(31,31,3,32),mPad);
+        if(q.flip){b.position.y=10;d.scale.y=0.3;d.rotation.x=Math.PI;d.position.y=9;} else {d.scale.y=0.55;d.position.y=3;b.position.y=1.5;}
+        g.add(d,b);g.userData.kit="bosu";g.position.set(p.x,FY,p.z);scene.add(g);}
+      if(q.bench){const p=at(q.bench,keys[0]);padBench(p.x,p.y,q.w||60);}
+      if(q.box){const p=at(q.box,keys[0]),[w,h,d]=q.size;staticBox(p.x,p.y,p.z,w,h,d,q.wood?mWood:q.steel?mDark:mPad);}
+      if(q.col){const p=at(q.col,keys[0]);staticBox(p.x,FY+q.h/2,p.z,6,q.h,6,mDark);}
+      if(q.sled){const p=at(q.sled,keys[0]),cx=p.x,cz=p.z;staticBox(cx,FY+4,cz,46,8,44,mDark);for(const dz of [-16,16]) staticBox(cx+17,FY+40,cz+dz,4,72,4,mDark);staticBox(cx+17,FY+74,cz,4,4,36,mDark);
+        for(const dz of [-12,12]) staticCyl([cx-8,FY+8,cz+dz],[cx-8,FY+22,cz+dz],9,mRub);}
+      if(q.lever){// a machine arm from a fixed pivot to a pad on the body
+        const P=at(q.lever[0],keys[0]),t=tube(mDark,1.8,"machine"),pad=new T.Mesh(cyl,mPad);scene.add(pad);
+        const pv=new T.Mesh(cyl,mDark);pv.scale.set(3,10,3);pv.quaternion.setFromUnitVectors(Yax,Zax);pv.position.copy(P);scene.add(pv);
+        up(k=>{const E=at(q.lever[1],k);t(P,E);pad.position.copy(E);pad.scale.set(q.pr||4.5,q.pl||16,q.pr||4.5);pad.quaternion.setFromUnitVectors(Yax,Zax);});}
+      if(q.pads){// pads riding on body points (shoulder pads, a knee pad), offset from them
+        for(const n of q.pads){const m=new T.Mesh(new T.BoxGeometry(...(q.size||[12,6,12])),mPad);scene.add(m);up(k=>{m.position.copy(at(n,k));if(q.off) m.position.add(V(q.off));});}}
+      if(q.plat){// a platform under the feet that moves with them, on a guide column
+        const m=new T.Mesh(new T.BoxGeometry(44,5,46),mPad);scene.add(m);const p0=at(q.plat,keys[0]);staticBox(p0.x-30,FY+110,0,8,220,8,mDark);
+        const arm=tube(mDark,2.2);up(k=>{const p=at(q.plat,k);m.position.set(p.x,p.y-6,0);arm(new T.Vector3(p0.x-30,p.y-6,0),new T.Vector3(p.x,p.y-6,0));});}
+      if(q.hbar){// a short handle across the hands (T-bar, preacher handle)
+        const m=new T.Mesh(cyl,mSteel);scene.add(m);const rods=(q.to||[]).map(()=>tube(mDark,1.6));
+        up(k=>{const a=at(q.hbar[0],k),b=at(q.hbar[1],k),ax=b.clone().sub(a);if(ax.lengthSq()<1) ax.set(0,0,1);ax.normalize();
+          const a2=a.clone().addScaledVector(ax,-8),b2=b.clone().addScaledVector(ax,8);place(m,a2,b2,1.4);
+          (q.to||[]).forEach((s,i)=>rods[i](a.clone().add(b).multiplyScalar(0.5),at(s,k)));});}
+      if(q.grips){for(const n of q.grips){const m=new T.Mesh(cyl,mRub);scene.add(m);const t=q.pivot?tube(mDark,1.8):null;
+          up(k=>{const p=at(n,k);m.position.copy(p);m.scale.set(1.8,12,1.8);m.quaternion.set(0,0,0,1);if(t) t(p,at(n[2]==="L"?q.pivot[0]:q.pivot[1],keys[0]));});}}
+      if(q.rack){// a fixed bar across, on two uprights (bar for a bodyweight triceps extension)
+        const p=at(q.rack,keys[0]);staticCyl([p.x,p.y,p.z-48],[p.x,p.y,p.z+48],2.2,mSteel);for(const z of [-44,44]) staticBox(p.x,(p.y+FY)/2,p.z+z,5,p.y-FY,5,mDark);}
+      if(q.pbar){// parallettes under the hands
+        for(const n of ["wrL","wrR"]){const p=kp(keys[Math.min(q.f||0,keys.length-1)],n,false),y=p.y-(q.dy||3);staticCyl([p.x-20,y,p.z],[p.x+20,y,p.z],2.2,mSteel);
+          for(const dx of [-17,17]) staticCyl([p.x+dx,FY,p.z],[p.x+dx,y,p.z],1.8,mDark);}}
+    }
+    if(ups.length) dyn.push({upd:k=>ups.forEach(f=>f(k))});
+  }
   for(const d of dyn) for(const k of ["ring","strap","m","m1","m2","cuff"]) if(d[k]) scene.add(d[k]);
   function pose(k){
     if(Mo) poseModel(Mo,k,mCfg);
@@ -3111,6 +3254,7 @@ function build(host,frames,opt){opt=opt||{};
     for(const n in joints) joints[n].m.position.set(...k[n]);
     head.position.set(...k.head);
     for(const d of dyn){
+      if(d.upd){d.upd(k);continue;}
       if(d.footPlate){let a=V(k.ftL).add(V(k.ftR)).multiplyScalar(0.5),hp=V(k.hpL).add(V(k.hpR)).multiplyScalar(0.5);
         if(Mo&&Mo.side){const w=new T.Vector3();Mo.bones["foot"+Mo.side.L].getWorldPosition(w);const f2=new T.Vector3();Mo.bones["foot"+Mo.side.R].getWorldPosition(f2);a=w.add(f2).multiplyScalar(0.5);}
         if(d.flat){d.footPlate.position.set(a.x,Math.min(a.y,-(GY+3.5)+14)-3,0);d.footPlate.rotation.set(0,0,Math.PI/2-0.3);continue;}
@@ -3221,6 +3365,10 @@ function build(host,frames,opt){opt=opt||{};
   return {stop(){alive=false;cancelAnimationFrame(raf);ro.disconnect();if(Mo)Mo.dispose();renderer.dispose();cyl.dispose();sph.dispose();tor.dispose();eqGeo.forEach(g=>g.dispose());cv.remove();},
     // for tests: show one moment of the timeline from a chosen angle
     shot(sec,a,e){playing=false;cancelAnimationFrame(raf);if(a!=null){az=a;el=e;camUpdate();}pose(frameAt(sec));renderer.render(scene,cam);return cv.toDataURL("image/png");},
+    // for tests: what equipment is on the stage (visible), by material / carried weight kind
+    inv(){const M=new Map([[mBand,"band"],[mCableS,"cable"],[mPad,"pad"],[mDark,"frame"],[mWood,"box"],[ballMat,"ball"],[mEq,"eq"],[mWall,"wall"],[mBag,"bag"]]),out=new Set();
+      const vis=o=>{for(let q=o;q;q=q.parent) if(!q.visible) return false;return true;};
+      scene.traverse(o=>{if(!vis(o)) return;if(o.userData&&o.userData.kit) out.add("kit:"+o.userData.kit);if(o.isMesh&&M.has(o.material)) out.add(M.get(o.material));});return [...out];},
     total:TOTAL,peak:PEAK,az0:az};
 }
 function fallback(host,ex,ring,msg){
@@ -3234,7 +3382,7 @@ async function mount(host,fr,ring,info){
   let M=null;try{M=await loadModel();}catch(e){M=null;}
   if(!host.isConnected) return;
   const en=info.en||"";
-  try{cur=build(host,ILLV.frames3d(fr,ring),{model:M,act:M?muscleAct(info.mus,M.meta.groups):null,neg:/Negative/i.test(en),eq:info.eq,en});
+  try{cur=build(host,ILLV.frames3d(fr,ring),{model:M,act:M?muscleAct(info.mus,M.meta.groups):null,neg:/Negative/i.test(en),eq:info.eq,en,x3d:fr.x3d});
     host.querySelector(".tdmsg").innerHTML="";}
   catch(e){fallback(host,fr,ring,"התלת-ממד לא נתמך במכשיר הזה");}
 }
@@ -3250,7 +3398,7 @@ const MUS = {
   "shoulders.front":[["כתף קדמית"],["חזה עליון","סראטוס"]],
   "shoulders.press":[["כתף קדמית","כתף צידית"],["יד אחורית","טרפז עליון","ליבה"]], "shoulders.side":[["כתף צידית"],["טרפז עליון"]],
   "shoulders.rear":[["כתף אחורית"],["מעוינים","טרפז אמצעי"]], "shoulders.rot":[["שרוול מסובב"],["מייצבי שכמה"]],
-  "arms.bi":[["יד קדמית"],["ברכיאליס","אמות"]], "arms.tri":[["יד אחורית"],["חזה","כתף קדמית"]], "arms.fa":[["אמות","אחיזה"],[]],
+  "arms.bi":[["יד קדמית"],["ברכיאליס","אמות"]], "arms.tri":[["יד אחורית"],[]], "arms.fa":[["אמות","אחיזה"],[]],
   "core.abs":[["בטן ישרה"],["מכופפי ירך","אלכסונים"]], "core.obl":[["אלכסונים"],["בטן ישרה","ריבוע מותני"]], "core.anti":[["בטן רוחבית","בטן ישרה"],["ישבן","כתפיים"]],
   "full.oly":[["ישבן","ירך אחורית","ארבע ראשי"],["טרפזים","כתפיים","ליבה"]], "full.kb":[["ישבן","ירך אחורית"],["כתפיים","ליבה","אחיזה"]],
   "full.carry":[["ליבה","אחיזה","טרפזים"],["רגליים","כתפיים"]], "full.plyo":[["רגליים (כוח מתפרץ)"],["ישבן","ליבה","תאומים"]],
@@ -3259,6 +3407,9 @@ const MUS = {
 };
 const HALO=[["כתפיים (כל הראשים)","שרוול מסובב"],["גב עליון וטרפזים","יד אחורית","ליבה"]];
 const MUSX = {"supine-band-hip-flexion":[["מכופפי ירך"],["ליבה"]], "chin-tuck":[["כופפי צוואר עמוקים"],["מרימי השכמה"]], "pendulum-swing":[["שרוול מסובב"],["כתף אחורית"]], "decline-skull-crusher":[["יד אחורית"],["כתף קדמית"]], "incline-overhead-dumbbell-extension":[["יד אחורית"],["ליבה"]], "prone-incline-dumbbell-triceps-extension":[["יד אחורית"],["כתף אחורית"]], "bench-supported-triceps-kickback":[["יד אחורית"],["כתף אחורית"]], "triceps-kickback":[["יד אחורית"],["כתף אחורית"]], "incline-dumbbell-press":[["חזה עליון", "כתף קדמית"], ["יד אחורית"]], "incline-barbell-bench-press":[["חזה עליון", "כתף קדמית"], ["יד אחורית"]], "incline-cable-chest-press":[["חזה עליון", "כתף קדמית"], ["יד אחורית"]], "decline-bench-press":[["חזה תחתון", "יד אחורית"], ["כתף קדמית"]], "decline-dumbbell-press":[["חזה תחתון", "יד אחורית"], ["כתף קדמית"]], "decline-cable-chest-press":[["חזה תחתון", "יד אחורית"], ["כתף קדמית"]], "incline-dumbbell-fly":[["חזה עליון"], ["כתף קדמית"]], "low-to-high-cable-fly":[["חזה עליון"], ["כתף קדמית"]], "decline-dumbbell-fly":[["חזה תחתון"], ["כתף קדמית"]], "high-to-low-cable-fly":[["חזה תחתון"], ["כתף קדמית"]], "plate-halo":HALO,"dumbbell-halo":HALO,"kettlebell-halo":HALO,"cable-iron-cross":[["גב רחב","חזה תחתון"],["טרס מייג'ור","כתף אחורית","מייצבי שכמה","ליבה"]]};
+// per-exercise muscles where the category's default does not fit the movement
+const MUSX2={"hammer-curl": [["ברכיאליס", "אמות"], ["יד קדמית"]], "cable-rope-hammer-curl": [["ברכיאליס", "אמות"], ["יד קדמית"]], "cross-body-hammer-curl": [["ברכיאליס", "אמות"], ["יד קדמית"]], "reverse-grip-ez-bar-curl": [["ברכיאליס", "אמות"], ["יד קדמית"]], "reverse-curl": [["ברכיאליס", "אמות"], ["יד קדמית"]], "zottman-curl": [["יד קדמית", "ברכיאליס"], ["אמות"]], "chin-up-hold": [["יד קדמית", "גב רחב"], ["אחיזה", "ליבה"]], "towel-hang": [["אחיזה", "אמות"], ["גב רחב"]], "dead-hang-towel": [["אחיזה", "אמות"], ["גב רחב"]], "farmer-s-hold": [["אחיזה", "אמות"], ["טרפז עליון", "ליבה"]], "kettlebell-bottoms-up-hold": [["אחיזה", "אמות"], ["שרוול מסובב"]], "bench-dip": [["יד אחורית"], ["חזה", "כתף קדמית"]], "triceps-dip-machine": [["יד אחורית"], ["חזה", "כתף קדמית"]], "close-grip-bench-press": [["יד אחורית", "חזה"], ["כתף קדמית"]], "diamond-push-up": [["יד אחורית", "חזה"], ["כתף קדמית"]], "close-grip-push-up-triceps": [["יד אחורית", "חזה"], ["כתף קדמית"]], "jm-press": [["יד אחורית", "חזה"], ["כתף קדמית"]], "bodyweight-triceps-extension": [["יד אחורית"], ["ליבה"]], "trx-triceps-extension": [["יד אחורית"], ["ליבה"]], "ring-triceps-extension": [["יד אחורית"], ["ליבה"]], "tate-press": [["יד אחורית"], ["חזה"]], "dead-hang": [["אחיזה", "גב רחב"], ["אמות", "מייצבי שכמה"]], "active-hang": [["מייצבי שכמה", "גב רחב"], ["טרפז תחתון", "אחיזה"]], "scapular-pull-up": [["מייצבי שכמה", "גב רחב"], ["טרפז תחתון", "אחיזה"]], "straight-arm-pulldown": [["גב רחב"], ["טרס מייג'ור", "יד אחורית", "ליבה"]], "band-straight-arm-pulldown": [["גב רחב"], ["טרס מייג'ור", "יד אחורית", "ליבה"]], "rope-straight-arm-pulldown": [["גב רחב"], ["טרס מייג'ור", "יד אחורית", "ליבה"]], "single-arm-cable-straight-arm-pulldown": [["גב רחב"], ["טרס מייג'ור", "יד אחורית", "ליבה"]], "machine-pullover": [["גב רחב"], ["טרס מייג'ור", "יד אחורית", "ליבה"]], "dumbbell-pullover": [["גב רחב", "חזה"], ["טרס מייג'ור", "יד אחורית"]], "chin-up": [["גב רחב", "יד קדמית"], ["כתף אחורית", "מייצבי שכמה"]], "l-sit-pull-up": [["גב רחב", "בטן ישרה"], ["יד קדמית", "מכופפי ירך"]], "bird-dog": [["זוקפי גו", "בטן רוחבית"], ["ישבן", "כתפיים"]], "rack-pull": [["זוקפי גו", "ישבן", "טרפזים"], ["ירך אחורית", "אחיזה"]], "jefferson-curl": [["זוקפי גו", "ירך אחורית"], ["ישבן"]], "barbell-deadlift-deficit": [["ישבן", "ירך אחורית", "זוקפי גו"], ["ארבע ראשי", "טרפזים", "אחיזה"]], "kettlebell-suitcase-deadlift": [["ישבן", "ארבע ראשי"], ["ריבוע מותני", "אלכסונים", "אחיזה"]], "superman": [["זוקפי גו"], ["ישבן", "כתף אחורית"]], "prone-back-extension-floor": [["זוקפי גו"], ["ישבן", "כתף אחורית"]], "band-pull-apart": [["כתף אחורית", "אמצע גב (מעוינים, טרפז אמצעי)"], ["שרוול מסובב"]], "band-face-pull": [["כתף אחורית", "שרוול מסובב"], ["אמצע גב (מעוינים, טרפז אמצעי)", "טרפז עליון"]], "tuck-front-lever": [["גב רחב", "בטן ישרה"], ["מייצבי שכמה", "יד אחורית", "מכופפי ירך"]], "renegade-row": [["אמצע גב (מעוינים, טרפז אמצעי)", "גב רחב"], ["ליבה", "כתף אחורית", "יד קדמית"]], "inverted-row": [["אמצע גב (מעוינים, טרפז אמצעי)", "גב רחב"], ["יד קדמית", "כתף אחורית", "ליבה"]], "ring-row": [["אמצע גב (מעוינים, טרפז אמצעי)", "גב רחב"], ["יד קדמית", "כתף אחורית", "ליבה"]], "trx-row": [["אמצע גב (מעוינים, טרפז אמצעי)", "גב רחב"], ["יד קדמית", "כתף אחורית", "ליבה"]], "prone-y-raise": [["טרפז תחתון", "מייצבי שכמה"], ["כתף אחורית", "שרוול מסובב"]], "upright-row": [["כתף צידית", "טרפז עליון"], ["כתף קדמית", "יד קדמית"]], "cable-upright-row": [["כתף צידית", "טרפז עליון"], ["כתף קדמית", "יד קדמית"]], "dumbbell-upright-row": [["כתף צידית", "טרפז עליון"], ["כתף קדמית", "יד קדמית"]], "barbell-shrug": [["טרפז עליון"], ["מרימי השכמה", "אחיזה"]], "dumbbell-shrug": [["טרפז עליון"], ["מרימי השכמה", "אחיזה"]], "cable-shrug": [["טרפז עליון"], ["מרימי השכמה", "אחיזה"]], "smith-machine-shrug": [["טרפז עליון"], ["מרימי השכמה", "אחיזה"]], "trap-bar-shrug": [["טרפז עליון"], ["מרימי השכמה", "אחיזה"]], "kettlebell-shrug": [["טרפז עליון"], ["מרימי השכמה", "אחיזה"]], "ring-support-hold": [["יד אחורית", "מייצבי שכמה"], ["חזה", "ליבה"]], "korean-dip": [["כתף קדמית", "חזה"], ["יד אחורית"]], "bench-dip-weighted": [["יד אחורית"], ["חזה", "כתף קדמית"]], "straight-bar-dip": [["חזה תחתון", "יד אחורית"], ["כתף קדמית", "ליבה"]], "incline-cable-fly": [["חזה עליון"], ["כתף קדמית"]], "machine-fly-incline": [["חזה עליון"], ["כתף קדמית"]], "trx-chest-fly": [["חזה"], ["כתף קדמית", "ליבה"]], "ring-fly": [["חזה"], ["כתף קדמית", "ליבה"]], "incline-smith-machine-press": [["חזה עליון", "כתף קדמית"], ["יד אחורית"]], "incline-chest-press-machine": [["חזה עליון", "כתף קדמית"], ["יד אחורית"]], "incline-dumbbell-squeeze-press": [["חזה עליון", "כתף קדמית"], ["יד אחורית"]], "landmine-chest-press": [["חזה עליון", "כתף קדמית"], ["יד אחורית", "סראטוס"]], "decline-chest-press-machine": [["חזה תחתון", "יד אחורית"], ["כתף קדמית"]], "close-grip-dumbbell-press": [["חזה", "יד אחורית"], ["כתף קדמית"]], "svend-press": [["חזה"], ["כתף קדמית"]], "swiss-ball-dumbbell-press": [["חזה"], ["כתף קדמית", "יד אחורית", "ליבה"]], "incline-push-up": [["חזה תחתון", "יד אחורית"], ["כתף קדמית", "ליבה"]], "wall-push-up": [["חזה תחתון", "יד אחורית"], ["כתף קדמית", "ליבה"]], "decline-push-up": [["חזה עליון", "כתף קדמית"], ["יד אחורית", "ליבה"]], "feet-elevated-push-up": [["חזה עליון", "כתף קדמית"], ["יד אחורית", "ליבה"]], "close-grip-push-up": [["יד אחורית", "חזה"], ["כתף קדמית", "ליבה"]], "pseudo-planche-push-up": [["כתף קדמית", "חזה"], ["יד אחורית", "יד קדמית", "ליבה"]], "spiderman-push-up": [["חזה", "יד אחורית"], ["כתף קדמית", "אלכסונים", "מכופפי ירך"]], "archer-push-up": [["חזה", "יד אחורית"], ["כתף קדמית", "ליבה"]], "typewriter-push-up": [["חזה", "יד אחורית"], ["כתף קדמית", "ליבה"]], "dead-bug": [["בטן רוחבית", "בטן ישרה"], ["מכופפי ירך"]], "leg-raise": [["בטן ישרה", "מכופפי ירך"], ["אלכסונים"]], "lying-knee-raise": [["בטן ישרה", "מכופפי ירך"], ["אלכסונים"]], "lying-leg-raise-bench": [["בטן ישרה", "מכופפי ירך"], ["אלכסונים"]], "reverse-crunch": [["בטן ישרה", "מכופפי ירך"], ["אלכסונים"]], "v-up": [["בטן ישרה", "מכופפי ירך"], ["אלכסונים"]], "flutter-kicks": [["בטן ישרה", "מכופפי ירך"], ["ארבע ראשי"]], "hanging-knee-raise": [["בטן ישרה", "מכופפי ירך"], ["גב רחב", "אחיזה", "אלכסונים"]], "hanging-leg-raise": [["בטן ישרה", "מכופפי ירך"], ["גב רחב", "אחיזה", "אלכסונים"]], "toes-to-bar": [["בטן ישרה", "מכופפי ירך"], ["גב רחב", "אחיזה", "אלכסונים"]], "captain-s-chair-knee-raise": [["בטן ישרה", "מכופפי ירך"], ["אלכסונים"]], "hollow-body-hold": [["בטן ישרה", "בטן רוחבית"], ["מכופפי ירך"]], "hollow-rock": [["בטן ישרה", "בטן רוחבית"], ["מכופפי ירך"]], "swiss-ball-rollout": [["בטן ישרה", "בטן רוחבית"], ["גב רחב", "כתפיים", "מכופפי ירך"]], "ab-wheel-rollout": [["בטן ישרה", "בטן רוחבית"], ["גב רחב", "כתפיים", "מכופפי ירך"]], "slider-body-saw": [["בטן ישרה", "בטן רוחבית"], ["גב רחב", "כתפיים", "מכופפי ירך"]], "swiss-ball-knee-tuck": [["בטן ישרה", "מכופפי ירך"], ["כתפיים", "בטן רוחבית"]], "trx-knee-tuck": [["בטן ישרה", "מכופפי ירך"], ["כתפיים", "בטן רוחבית"]], "swiss-ball-pike": [["בטן ישרה", "מכופפי ירך"], ["כתפיים", "בטן רוחבית"]], "slider-pike": [["בטן ישרה", "מכופפי ירך"], ["כתפיים", "בטן רוחבית"]], "trx-pike": [["בטן ישרה", "מכופפי ירך"], ["כתפיים", "בטן רוחבית"]], "bench-knee-tuck": [["בטן ישרה", "מכופפי ירך"], ["כתפיים", "בטן רוחבית"]], "tuck-l-sit": [["בטן ישרה", "מכופפי ירך"], ["יד אחורית", "מייצבי שכמה", "ארבע ראשי"]], "l-sit": [["בטן ישרה", "מכופפי ירך"], ["יד אחורית", "מייצבי שכמה", "ארבע ראשי"]], "dragon-flag": [["בטן ישרה", "בטן רוחבית"], ["גב רחב", "מכופפי ירך"]], "heel-touches": [["אלכסונים"], ["בטן ישרה"]], "decline-sit-up": [["בטן ישרה", "מכופפי ירך"], ["אלכסונים"]], "sit-up": [["בטן ישרה", "מכופפי ירך"], ["אלכסונים"]], "mcgill-curl-up": [["בטן ישרה"], ["בטן רוחבית", "אלכסונים"]], "pallof-press": [["אלכסונים", "בטן רוחבית"], ["ישבן בינוני", "כתפיים"]], "band-pallof-press": [["אלכסונים", "בטן רוחבית"], ["ישבן בינוני", "כתפיים"]], "half-kneeling-pallof-press": [["אלכסונים", "בטן רוחבית"], ["ישבן בינוני", "כתפיים"]], "cable-pallof-hold": [["אלכסונים", "בטן רוחבית"], ["ישבן בינוני", "כתפיים"]], "copenhagen-side-plank-hold": [["מקרבים", "אלכסונים"], ["ריבוע מותני", "ישבן בינוני"]], "side-plank-star": [["אלכסונים", "ישבן בינוני"], ["ריבוע מותני", "כתפיים"]], "farmer-s-march": [["בטן רוחבית", "מכופפי ירך"], ["אחיזה", "ישבן בינוני", "טרפז עליון"]], "bird-dog-row": [["בטן רוחבית", "גב רחב"], ["זוקפי גו", "אמצע גב (מעוינים, טרפז אמצעי)"]], "plank-shoulder-tap": [["בטן רוחבית", "בטן ישרה"], ["אלכסונים", "כתפיים"]], "plank-with-arm-reach": [["בטן רוחבית", "בטן ישרה"], ["אלכסונים", "כתפיים"]], "stir-the-pot": [["בטן ישרה", "בטן רוחבית"], ["אלכסונים", "כתפיים"]], "plank-up-down": [["בטן רוחבית", "בטן ישרה"], ["יד אחורית", "כתפיים"]], "side-plank": [["אלכסונים", "ריבוע מותני"], ["ישבן בינוני", "כתפיים"]], "side-plank-hip-dip": [["אלכסונים", "ריבוע מותני"], ["ישבן בינוני", "כתפיים"]], "side-plank-reach-through": [["אלכסונים", "ריבוע מותני"], ["ישבן בינוני", "כתפיים"]], "dumbbell-side-bend": [["אלכסונים", "ריבוע מותני"], []], "cable-side-bend": [["אלכסונים", "ריבוע מותני"], []], "kettlebell-side-bend": [["אלכסונים", "ריבוע מותני"], []], "side-crunch": [["אלכסונים", "ריבוע מותני"], []], "kettlebell-windmill": [["אלכסונים", "ישבן"], ["כתפיים", "ירך אחורית", "ריבוע מותני"]], "hanging-oblique-knee-raise": [["אלכסונים", "בטן ישרה"], ["מכופפי ירך", "גב רחב", "אחיזה"]], "windshield-wipers": [["אלכסונים", "בטן ישרה"], ["מכופפי ירך", "גב רחב", "אחיזה"]], "lying-windshield-wipers": [["אלכסונים", "בטן ישרה"], ["מכופפי ירך"]], "landmine-rotation": [["אלכסונים"], ["כתפיים", "ישבן", "ליבה"]], "landmine-180": [["אלכסונים"], ["כתפיים", "ישבן", "ליבה"]], "bear-crawl-shoulder-tap": [["בטן רוחבית", "כתפיים"], ["אלכסונים", "ארבע ראשי"]], "single-leg-romanian-deadlift-reach": [["ירך אחורית", "ישבן"], ["יציבות קרסול וברך", "זוקפי גו"]], "agility-ladder-in-outs": [["ארבע ראשי", "תאומים"], ["ישבן בינוני", "מקרבים", "ליבה"]], "agility-ladder-lateral-shuffle": [["ארבע ראשי", "תאומים"], ["ישבן בינוני", "מקרבים", "ליבה"]], "t-drill": [["ארבע ראשי", "תאומים"], ["ישבן בינוני", "מקרבים", "ליבה"]], "lateral-shuffle": [["ארבע ראשי", "תאומים"], ["ישבן בינוני", "מקרבים", "ליבה"]], "cone-drill-5-10-5": [["ארבע ראשי", "תאומים"], ["ישבן בינוני", "מקרבים", "ליבה"]], "bosu-mountain-climber": [["בטן ישרה", "מכופפי ירך"], ["כתפיים", "יציבות קרסול וברך"]], "bosu-lateral-hop": [["תאומים", "ארבע ראשי"], ["ישבן בינוני", "יציבות קרסול וברך"]], "sled-rope-pull": [["גב רחב", "יד קדמית", "אחיזה"], ["ליבה", "רגליים", "כתף אחורית"]], "sled-drag-forward": [["ארבע ראשי", "ישבן", "תאומים"], ["ליבה", "ירך אחורית"]], "overhead-carry": [["כתפיים", "ליבה"], ["טרפז עליון", "יד אחורית"]], "waiter-s-carry": [["כתפיים", "ליבה"], ["שרוול מסובב"]], "suitcase-carry": [["אלכסונים", "ריבוע מותני", "אחיזה"], ["טרפזים"]], "zercher-carry": [["ליבה", "יד קדמית", "גב עליון"], ["רגליים"]], "bear-crawl": [["כתפיים", "ליבה"], ["ארבע ראשי", "מכופפי ירך"]], "crab-walk": [["יד אחורית", "ישבן"], ["כתפיים", "ליבה"]], "inchworm": [["ירך אחורית", "כתפיים", "ליבה"], ["חזה", "יד אחורית"]], "trx-squat-row": [["ארבע ראשי", "ישבן", "אמצע גב (מעוינים, טרפז אמצעי)", "גב רחב"], ["יד קדמית", "כתף אחורית"]], "lunge-with-twist": [["ארבע ראשי", "ישבן"], ["אלכסונים", "ליבה"]], "dumbbell-thruster": [["ארבע ראשי", "ישבן", "כתפיים"], ["יד אחורית", "ליבה"]], "squat-to-press": [["ארבע ראשי", "ישבן", "כתפיים"], ["יד אחורית", "ליבה"]], "thruster": [["ארבע ראשי", "ישבן", "כתפיים"], ["יד אחורית", "ליבה"]], "reverse-lunge-to-press": [["ארבע ראשי", "ישבן", "כתפיים"], ["יד אחורית", "ליבה"]], "landmine-thruster": [["ארבע ראשי", "ישבן", "כתפיים"], ["יד אחורית", "ליבה"]], "kettlebell-thruster": [["ארבע ראשי", "ישבן", "כתפיים"], ["יד אחורית", "ליבה"]], "sandbag-clean": [["ישבן", "ירך אחורית", "זוקפי גו"], ["טרפזים", "יד קדמית", "ארבע ראשי"]], "burpee-pull-up": [["גב רחב", "חזה", "ארבע ראשי"], ["יד קדמית", "יד אחורית", "ליבה"]], "kettlebell-around-the-world": [["ליבה", "אחיזה"], ["כתפיים", "אלכסונים"]], "kettlebell-figure-8": [["ליבה", "אחיזה"], ["כתפיים", "אלכסונים"]], "kettlebell-clean-and-press": [["ישבן", "ירך אחורית", "כתפיים"], ["יד אחורית", "ליבה"]], "kettlebell-high-pull": [["ישבן", "טרפזים", "כתף צידית"], ["ירך אחורית", "כתף אחורית"]], "half-turkish-get-up": [["כתפיים", "ליבה"], ["ישבן", "שרוול מסובב", "יד אחורית"]], "turkish-get-up": [["כתפיים", "ליבה"], ["ישבן", "שרוול מסובב", "יד אחורית"]], "kettlebell-swing-to-squat": [["ישבן", "ירך אחורית", "ארבע ראשי"], ["ליבה", "אחיזה"]], "american-kettlebell-swing": [["ישבן", "ירך אחורית"], ["כתפיים", "ליבה", "אחיזה"]], "mountain-climber": [["בטן ישרה", "מכופפי ירך"], ["כתפיים", "ארבע ראשי"]], "plank-jacks": [["בטן רוחבית", "ישבן בינוני"], ["כתפיים", "מקרבים"]], "battle-rope-waves": [["כתפיים", "ליבה"], ["אמות", "אחיזה"]], "battle-rope-slams": [["כתפיים", "ליבה"], ["אמות", "אחיזה"]], "rowing-machine": [["גב רחב", "ארבע ראשי", "ישבן"], ["יד קדמית", "ירך אחורית"]], "stair-climber": [["ארבע ראשי", "ישבן"], ["תאומים"]], "spin-bike": [["ארבע ראשי"], ["ישבן", "תאומים"]], "assault-bike": [["ארבע ראשי", "כתפיים"], ["ישבן", "תאומים"]], "air-bike": [["ארבע ראשי", "כתפיים"], ["ישבן", "תאומים"]], "skierg": [["גב רחב", "יד אחורית", "בטן ישרה"], ["כתפיים", "ישבן"]], "incline-walk": [["ישבן", "תאומים"], ["ירך אחורית", "ארבע ראשי"]], "treadmill-sprint": [["ארבע ראשי", "ירך אחורית", "ישבן"], ["תאומים", "מכופפי ירך"]], "sprint": [["ארבע ראשי", "ירך אחורית", "ישבן"], ["תאומים", "מכופפי ירך"]], "treadmill-run": [["ארבע ראשי", "ירך אחורית", "ישבן"], ["תאומים", "מכופפי ירך"]], "shuttle-run": [["ארבע ראשי", "ירך אחורית", "ישבן"], ["תאומים", "מכופפי ירך"]], "jump-rope": [["תאומים"], ["ארבע ראשי", "כתפיים"]], "double-unders": [["תאומים"], ["ארבע ראשי", "כתפיים"]], "high-knees": [["מכופפי ירך", "תאומים"], ["ארבע ראשי", "ליבה"]], "jumping-jack": [["תאומים", "מרחיקי ירך"], ["כתפיים", "מקרבים"]], "star-jumps": [["תאומים", "מרחיקי ירך"], ["כתפיים", "מקרבים"]], "skater-hops": [["ישבן", "ארבע ראשי"], ["מרחיקי ירך", "תאומים"]], "elliptical": [["ארבע ראשי", "ישבן"], ["ירך אחורית", "כתפיים"]], "burpee": [["ארבע ראשי", "חזה", "כתפיים"], ["ליבה", "יד אחורית"]], "half-burpee": [["ארבע ראשי", "חזה", "כתפיים"], ["ליבה", "יד אחורית"]], "squat-thrust": [["ארבע ראשי", "חזה", "כתפיים"], ["ליבה", "יד אחורית"]], "push-jerk": [["כתפיים", "ארבע ראשי", "יד אחורית"], ["ישבן", "ליבה"]], "medicine-ball-slam": [["גב רחב", "בטן ישרה"], ["כתפיים", "יד אחורית"]], "medicine-ball-chest-pass": [["חזה", "יד אחורית"], ["כתף קדמית", "ליבה"]], "medicine-ball-rotational-throw": [["אלכסונים", "ישבן"], ["כתפיים", "ליבה"]], "medicine-ball-side-throw": [["אלכסונים", "ישבן"], ["כתפיים", "ליבה"]], "medicine-ball-overhead-throw": [["כתפיים", "גב רחב", "בטן ישרה"], ["יד אחורית", "רגליים"]], "wall-ball": [["ארבע ראשי", "ישבן", "כתפיים"], ["יד אחורית", "ליבה"]], "pogo-jumps": [["תאומים", "סולאוס"], ["ארבע ראשי"]], "ankle-hops": [["תאומים", "סולאוס"], ["ארבע ראשי"]], "lateral-bound": [["ישבן", "ארבע ראשי"], ["מרחיקי ירך", "תאומים"]], "skater-jump": [["ישבן", "ארבע ראשי"], ["מרחיקי ירך", "תאומים"]], "mini-band-squat": [["ארבע ראשי", "מרחיקי ירך"], ["ישבן"]], "lateral-band-walk-squat": [["ארבע ראשי", "מרחיקי ירך"], ["ישבן"]], "cable-hip-abduction": [["מרחיקי ירך", "ישבן בינוני"], ["ליבה"]], "cable-hip-abduction-standing-crossbody": [["מרחיקי ירך", "ישבן בינוני"], ["ליבה"]], "abductor-machine": [["מרחיקי ירך", "ישבן בינוני"], []], "dumbbell-side-lying-hip-abduction": [["מרחיקי ירך", "ישבן בינוני"], []], "band-seated-hip-abduction": [["מרחיקי ירך", "ישבן בינוני"], []], "cable-hip-adduction": [["מקרבים"], ["ליבה"]], "band-hip-adduction": [["מקרבים"], ["ליבה"]], "adductor-machine": [["מקרבים"], []], "ball-squeeze": [["מקרבים"], []], "side-lying-adduction": [["מקרבים"], []], "copenhagen-plank": [["מקרבים", "אלכסונים"], ["ריבוע מותני", "ישבן בינוני"]], "short-lever-copenhagen-plank": [["מקרבים", "אלכסונים"], ["ריבוע מותני", "ישבן בינוני"]], "copenhagen-adduction-raise": [["מקרבים", "אלכסונים"], ["ריבוע מותני", "ישבן בינוני"]], "sumo-squat": [["ארבע ראשי", "מקרבים", "ישבן"], ["ירך אחורית", "ליבה"]], "dumbbell-sumo-squat": [["ארבע ראשי", "מקרבים", "ישבן"], ["ירך אחורית", "ליבה"]], "tibialis-raise": [["שוק קדמי"], ["קרסול"]], "band-tibialis-raise": [["שוק קדמי"], ["קרסול"]], "seated-calf-raise": [["סולאוס"], ["תאומים"]], "seated-calf-raise-dumbbell": [["סולאוס"], ["תאומים"]], "fire-hydrant": [["ישבן בינוני", "מרחיקי ירך"], ["ישבן"]], "banded-lateral-walk": [["ישבן בינוני", "מרחיקי ירך"], ["ישבן"]], "monster-walk": [["ישבן בינוני", "מרחיקי ירך"], ["ישבן"]], "clamshell": [["ישבן בינוני", "מרחיקי ירך"], ["ישבן"]], "side-lying-hip-abduction": [["ישבן בינוני", "מרחיקי ירך"], ["ישבן"]], "step-down": [["ארבע ראשי", "ישבן"], ["ישבן בינוני"]], "sumo-deadlift": [["ישבן", "מקרבים", "ירך אחורית"], ["ארבע ראשי", "זוקפי גו", "אחיזה"]], "trap-bar-deadlift": [["ישבן", "ארבע ראשי", "ירך אחורית"], ["זוקפי גו", "טרפזים", "אחיזה"]], "reverse-hyperextension": [["ישבן", "ירך אחורית"], ["זוקפי גו"]], "cable-kickback": [["ישבן"], ["ירך אחורית"]], "hip-extension-machine": [["ישבן"], ["ירך אחורית"]], "donkey-kick": [["ישבן"], ["ירך אחורית"]], "cable-glute-kickback": [["ישבן"], ["ירך אחורית"]], "glute-kickback-machine-kneeling": [["ישבן"], ["ירך אחורית"]], "lying-leg-curl": [["ירך אחורית"], ["תאומים"]], "seated-leg-curl": [["ירך אחורית"], ["תאומים"]], "band-leg-curl": [["ירך אחורית"], ["תאומים"]], "lying-single-leg-curl": [["ירך אחורית"], ["תאומים"]], "standing-leg-curl": [["ירך אחורית"], ["תאומים"]], "cable-leg-curl": [["ירך אחורית"], ["תאומים"]], "dumbbell-leg-curl": [["ירך אחורית"], ["תאומים"]], "nordic-curl": [["ירך אחורית"], ["תאומים"]], "glute-ham-raise": [["ירך אחורית"], ["תאומים"]], "swiss-ball-leg-curl": [["ירך אחורית"], ["ישבן", "ליבה"]], "slider-leg-curl": [["ירך אחורית"], ["ישבן", "ליבה"]], "trx-hamstring-curl": [["ירך אחורית"], ["ישבן", "ליבה"]], "heel-slides": [["ירך אחורית"], ["ארבע ראשי"]], "deadlift": [["ישבן", "ירך אחורית", "זוקפי גו"], ["ארבע ראשי", "טרפזים", "אחיזה"]], "kettlebell-deadlift": [["ישבן", "ירך אחורית", "זוקפי גו"], ["ארבע ראשי", "טרפזים", "אחיזה"]], "cable-pull-through": [["ישבן", "ירך אחורית"], ["זוקפי גו"]], "hamstring-walkout": [["ירך אחורית", "ישבן"], ["ליבה"]], "terminal-knee-extension": [["ארבע ראשי"], []], "quad-set": [["ארבע ראשי"], []], "short-arc-quad": [["ארבע ראשי"], []], "seated-band-knee-extension": [["ארבע ראשי"], []], "isometric-leg-extension-hold": [["ארבע ראשי"], []], "leg-extension": [["ארבע ראשי"], []], "single-leg-leg-extension": [["ארבע ראשי"], []], "sissy-squat": [["ארבע ראשי"], []], "reverse-nordic": [["ארבע ראשי"], []], "spanish-squat": [["ארבע ראשי"], []], "straight-leg-raise": [["ארבע ראשי", "מכופפי ירך"], ["ליבה"]], "wall-sit": [["ארבע ראשי"], ["ישבן"]], "shallow-wall-sit": [["ארבע ראשי"], ["ישבן"]], "wall-sit-with-dumbbell": [["ארבע ראשי"], ["ישבן"]], "swiss-ball-wall-squat": [["ארבע ראשי"], ["ישבן"]], "lateral-lunge": [["ארבע ראשי", "ישבן", "מקרבים"], ["ירך אחורית"]], "cossack-squat": [["ארבע ראשי", "ישבן", "מקרבים"], ["ירך אחורית"]], "curtsy-lunge": [["ישבן", "ישבן בינוני", "ארבע ראשי"], ["מקרבים"]], "lateral-step-up": [["ארבע ראשי", "ישבן"], ["ישבן בינוני"]], "sled-push": [["ארבע ראשי", "ישבן", "תאומים"], ["חזה", "יד אחורית", "ליבה"]], "sled-backward-drag": [["ארבע ראשי"], ["תאומים"]], "front-squat": [["ארבע ראשי", "ישבן"], ["גב עליון", "ליבה"]], "zercher-squat": [["ארבע ראשי", "ישבן"], ["יד קדמית", "גב עליון", "ליבה"]], "short-foot-exercise": [["שרירי כף הרגל"], ["קרסול"]], "towel-scrunch": [["שרירי כף הרגל"], ["קרסול"]], "band-foot-inversion": [["שוק קדמי"], ["קרסול"]], "band-foot-eversion": [["שרירי השוק החיצוניים"], ["קרסול"]], "heel-walks": [["שוק קדמי"], ["קרסול"]], "toe-walks": [["תאומים", "סולאוס"], ["שרירי כף הרגל"]], "band-hamstring-stretch": [["ירך אחורית"], ["תאומים"]], "seated-hamstring-stretch": [["ירך אחורית"], ["תאומים"]], "hip-flexor-stretch": [["מכופפי ירך"], ["ארבע ראשי"]], "hip-flexor-stretch-kneeling": [["מכופפי ירך"], ["ארבע ראשי"]], "couch-stretch": [["מכופפי ירך"], ["ארבע ראשי"]], "pigeon-stretch": [["ישבן"], ["מפרק הירך"]], "lying-figure-4-stretch": [["ישבן"], ["מפרק הירך"]], "frog-stretch": [["מקרבים"], ["מפרק הירך"]], "butterfly-stretch": [["מקרבים"], ["מפרק הירך"]], "adductor-rock-back": [["מקרבים"], ["מפרק הירך"]], "glute-bridge-hold-mobility": [["ישבן"], ["ירך אחורית", "מכופפי ירך"]], "arm-circles": [["כתפיים"], ["שרוול מסובב"]], "wrist-mobility": [["אמות"], []], "neck-stretch": [["טרפז עליון", "מרימי השכמה"], []], "quad-stretch": [["ארבע ראשי"], ["מכופפי ירך"]], "walking-quad-pull": [["ארבע ראשי"], ["מכופפי ירך"]], "cobra-stretch": [["בטן ישרה", "זוקפי גו"], []], "downward-dog": [["ירך אחורית", "תאומים"], ["כתפיים", "גב רחב"]], "spiderman-lunge": [["מכופפי ירך", "מקרבים"], ["ישבן"]], "hip-circles": [["מפרק הירך"], []], "torso-twists": [["אלכסונים"], ["זוקפי גו"]], "standing-side-stretch": [["אלכסונים", "גב רחב"], ["ריבוע מותני"]], "walking-knee-hugs": [["ישבן"], ["מכופפי ירך"]], "frankenstein-walk": [["ירך אחורית"], ["מכופפי ירך"]], "leg-swings": [["מפרק הירך"], ["ירך אחורית", "מכופפי ירך"]], "cat-cow": [["זוקפי גו", "גב עליון"], ["בטן ישרה"]], "band-shoulder-dislocate": [["כתפיים", "שרוול מסובב"], ["חזה"]], "shoulder-cars": [["כתפיים", "שרוול מסובב"], ["חזה"]], "doorway-chest-stretch": [["חזה"], ["כתף קדמית"]], "lat-stretch": [["גב רחב"], ["טרס מייג'ור"]], "child-s-pose": [["גב רחב", "זוקפי גו"], ["ישבן"]], "sleeper-stretch": [["שרוול מסובב"], ["כתף אחורית"]], "cross-body-shoulder-stretch": [["כתף אחורית"], ["מעוינים"]], "triceps-stretch": [["יד אחורית"], ["גב רחב"]], "wall-angels": [["מייצבי שכמה", "טרפזים"], ["שרוול מסובב"]], "dumbbell-y-raise": [["כתף קדמית", "טרפז תחתון"], ["כתף צידית", "מייצבי שכמה"]], "pike-push-up": [["כתף קדמית", "כתף צידית", "יד אחורית"], ["טרפז עליון", "חזה עליון", "ליבה"]], "elevated-pike-push-up": [["כתף קדמית", "כתף צידית", "יד אחורית"], ["טרפז עליון", "חזה עליון", "ליבה"]], "handstand-push-up": [["כתף קדמית", "כתף צידית", "יד אחורית"], ["טרפז עליון", "חזה עליון", "ליבה"]], "handstand-hold": [["כתפיים", "יד אחורית"], ["טרפז עליון", "ליבה"]], "wall-walk": [["כתפיים", "יד אחורית"], ["טרפז עליון", "ליבה"]], "landmine-press": [["כתף קדמית", "חזה עליון"], ["יד אחורית", "סראטוס"]], "half-kneeling-landmine-press": [["כתף קדמית", "חזה עליון"], ["יד אחורית", "סראטוס"]], "push-press": [["כתף קדמית", "כתף צידית", "יד אחורית"], ["רגליים", "ליבה"]], "cable-shoulder-extension": [["כתף אחורית", "גב רחב"], ["יד אחורית"]], "face-pull": [["כתף אחורית", "שרוול מסובב"], ["מעוינים", "טרפזים"]], "seated-face-pull": [["כתף אחורית", "שרוול מסובב"], ["מעוינים", "טרפזים"]], "ring-face-pull": [["כתף אחורית", "שרוול מסובב"], ["מעוינים", "טרפזים"]], "push-up-plus": [["סראטוס"], ["חזה", "מייצבי שכמה"]], "scapular-push-up": [["סראטוס"], ["חזה", "מייצבי שכמה"]], "scaption-raise": [["כתף קדמית", "כתף צידית"], ["שרוול מסובב", "סראטוס"]], "wall-slide": [["סראטוס", "טרפזים"], ["שרוול מסובב"]], "band-internal-rotation": [["שרוול מסובב"], ["חזה", "גב רחב"]], "cable-internal-rotation": [["שרוול מסובב"], ["חזה", "גב רחב"]], "cuban-press": [["שרוול מסובב", "כתף צידית"], ["טרפזים"]], "kettlebell-arm-bar": [["שרוול מסובב", "מייצבי שכמה"], ["אלכסונים"]], "band-y-t-w": [["כתף אחורית", "טרפז תחתון", "מייצבי שכמה"], ["שרוול מסובב"]]};
+for (const k in MUSX2) if (!MUSX[k]) MUSX[k] = MUSX2[k];
 const FAMT = {
  squat:{s:["עומדים ברוחב כתפיים, אצבעות מעט החוצה, נושמים ונועלים בטן","יורדים כאילו מתיישבים לאחור: ירכיים אחורה וברכיים קדימה בקו האצבעות","יורדים לעומק שבו הגב נשאר ניטרלי והעקבים על הרצפה","דוחפים את הרצפה ועולים, נושפים בסוף התנועה"],e:["ברכיים קורסות פנימה","עקבים מתרוממים מהרצפה","גב תחתון מתעגל בתחתית"]},
  lunge:{s:["עומדים זקוף, בטן נעולה","צעד יציב, ומורידים את האגן אנכית","ברך קדמית בקו האצבעות, ברך אחורית יורדת קרוב לרצפה","דוחפים דרך העקב הקדמי וחוזרים"],e:["צעד קצר מדי שמעמיס על הברך","גו נוטה קדימה מדי","ברך קורסת פנימה"]},
@@ -5389,7 +5540,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796488417";
+const APPV = "1796495478";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
