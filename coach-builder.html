@@ -720,16 +720,15 @@ body.npopen .panel{padding-bottom:340px}
 .bcards{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(100%,560px);margin:6px auto 20px}
 .bc{position:relative;display:block;aspect-ratio:84/94;padding:0;border-radius:22px;overflow:hidden;cursor:pointer;color:var(--ink);text-align:right;
   border:1px solid var(--glass-b);background:radial-gradient(90% 70% at 50% 35%,var(--surface),var(--bg));box-shadow:var(--shadow);transition:transform .15s,box-shadow .2s,border-color .2s;-webkit-tap-highlight-color:transparent}
-.bc img,.bc .bt{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .bc .id{display:none}
-.bc .bt{background:var(--k4);mix-blend-mode:hard-light;opacity:0;transition:opacity .2s;-webkit-mask-size:cover;mask-size:cover;-webkit-mask-position:center;mask-position:center}
-.bc.on .bt,.bc:active .bt{opacity:1}
-.bc.on{border-color:var(--k4);box-shadow:inset 0 0 0 1px var(--k4),0 16px 34px -18px var(--k4)}
-.bc:active{transform:scale(.97)}
+.bc .bh{opacity:0;transition:opacity .12s}
+.bc.press .bh{opacity:1}
+.bc.press{border-color:#FF8A1F;box-shadow:inset 0 0 0 1px #FF8A1F,0 16px 34px -18px #FF8A1F;transform:scale(.97)}
 .bc .bl{position:absolute;right:14px;bottom:12px;left:14px;line-height:1.1;text-shadow:0 1px 10px var(--bg)}
 .bc .bl b{display:block;font-size:1.05rem;font-weight:800}
 .bc .bl small{display:block;margin-top:3px;font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);text-align:right}
-.bc.on .bl b{color:var(--k4)}.bc.on .bl small{color:color-mix(in srgb,var(--k4) 75%,transparent)}
+.bc.press .bl b{color:#FF8A1F}.bc.press .bl small{color:rgba(255,138,31,.75)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .bc .il{display:none}:root:not([data-theme="light"]) .bc .id{display:block}}
 :root[data-theme="dark"] .bc .il{display:none}:root[data-theme="dark"] .bc .id{display:block}
 .grp.wb,.grp.wb[aria-pressed="true"]{position:absolute;width:23.5%;aspect-ratio:1;min-height:0;padding:4px;transform:translate(-50%,-50%);border-radius:50%;font-size:clamp(.82rem,3.6vw,1.05rem);font-weight:800;line-height:1.15;display:grid;place-items:center;text-align:center}
@@ -3984,41 +3983,17 @@ const VITRU = `<rect x="16" y="16" width="68" height="68" fill="none" style="str
 const WHEEL_OUT = ["full","mob","flex"];
 function wheelSVG(){ return wheelSVG0(GROUPS.filter(g => !WHEEL_OUT.includes(g.k))); }
 // home: the body areas as cards; each shows the body with its own area lit (pictures rendered from the 3D model,
-// a dark and a light set); the last chosen area is tinted in the skin's colour
+// a dark and a light set); while a card is pressed its area turns orange
 const BODY_CARDS = ["shoulders","chest","back","arms","core","legs"];
-let LASTG = null; try { LASTG = localStorage.getItem("cb-lastg"); } catch(e){}
 function bodyCards(){
   return `<div class="bcards" role="group" aria-label="בחרו אזור">${BODY_CARDS.map(k => { const g = GROUPS.find(x => x.k === k); if (!g) return "";
-    const src = s => `anatomy/parts/${k}-${s}.webp?r=2`;
-    return `<button type="button" class="bc${(LASTG || "chest") === k ? " on" : ""}" data-act="grp" data-g="${k}" aria-label="${g.he}">
-      <img class="il" src="${src("l")}" alt="" loading="lazy" decoding="async"><img class="id" src="${src("d")}" alt="" loading="lazy" decoding="async">
-      <i class="bt" aria-hidden="true" style="-webkit-mask-image:url(${src("m")});mask-image:url(${src("m")})"></i>
+    const im = (s, c) => `<img class="${c}" src="anatomy/parts/${k}-${s}.webp?r=3" alt="" loading="lazy" decoding="async">`;
+    return `<button type="button" class="bc" data-act="grp" data-g="${k}" aria-label="${g.he}">${im("l","il")}${im("d","id")}${im("lh","il bh")}${im("dh","id bh")}
       <span class="bl"><b>${g.he}</b><small dir="ltr">${GEN[k] || ""}</small></span></button>`; }).join("")}</div>`;
 }
-function wheelSVG0(GROUPS){
-  const N = GROUPS.length, C = 200, R = 178, r = 66, gap = 7, deg = Math.PI/180;
-  const pt = (rad, a) => [(C + rad*Math.cos(a)).toFixed(1), (C + rad*Math.sin(a)).toFixed(1)];
-  const seg = (i, R1, r1) => { const a0 = (-90 + i*360/N)*deg, a1 = (-90 + (i+1)*360/N)*deg, po = gap/2/R1, pi = gap/2/r1;
-    const [x1,y1] = pt(R1, a0+po), [x2,y2] = pt(R1, a1-po), [x3,y3] = pt(r1, a1-pi), [x4,y4] = pt(r1, a0+pi);
-    return `M${x1} ${y1}A${R1} ${R1} 0 0 1 ${x2} ${y2}L${x3} ${y3}A${r1} ${r1} 0 0 0 ${x4} ${y4}Z`; };
-  const mid = i => (-90 + (i+.5)*360/N)*deg;
-  return `<div class="wheel"><svg viewBox="0 0 400 400" role="group" aria-label="בחרו אזור">
-    <defs><linearGradient id="wgr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--k4)"/><stop offset=".25" style="stop-color:var(--kdeep)"/><stop offset=".5" style="stop-color:var(--k4)"/><stop offset=".75" style="stop-color:var(--kdeep)"/><stop offset="1" style="stop-color:var(--k4)"/></linearGradient>
-      <filter id="wglow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-      ${GROUPS.map((g,i) => `<clipPath id="wc${i}"><path d="${seg(i, R-5, r+5)}"/></clipPath>`).join("")}</defs>
-    <circle cx="${C}" cy="${C}" r="${R+8}" class="wrim" filter="url(#wglow)"/>
-    <circle cx="${C}" cy="${C}" r="${R+3}" class="wbase"/>
-    ${GROUPS.map((g,i) => { const [cx,cy] = pt((R+r)/2 + 8, mid(i)), [ix,iy] = pt((R+r)/2 + 4, mid(i));
-      return `<g class="wseg" data-act="grp" data-g="${g.k}" role="button" tabindex="0" aria-label="${g.he}">
-        <path d="${seg(i, R, r)}" class="wsf"/>
-        <image href="anatomy/wheel/${g.k}.webp?r=2" x="${(ix-62).toFixed(1)}" y="${(iy-62).toFixed(1)}" width="124" height="124" clip-path="url(#wc${i})" class="wimg2" preserveAspectRatio="xMidYMid slice"/>
-        <path d="${seg(i, R-5, r+5)}" class="wsl"/>
-</g>`; }).join("")}
-    <circle cx="${C}" cy="${C}" r="${r-4}" class="wbase"/><circle cx="${C}" cy="${C}" r="${r-8}" class="whub"/><circle cx="${C}" cy="${C}" r="${r-15}" class="whub2"/>
-    <svg x="${C-42}" y="${C-42}" width="84" height="84" viewBox="0 0 100 100" aria-hidden="true">${VITRU}</svg>
-  </svg>
-    ${GROUPS.map((g,i) => { const [cx,cy] = pt((R+r)/2 + 8, mid(i)); return `<span class="wtx" aria-hidden="true" style="left:${(cx/4).toFixed(2)}%;top:${(cy/4).toFixed(2)}%">${g.he}<small dir="ltr">${GEN[g.k]||""}</small></span>`; }).join("")}</div>`;
-}
+document.addEventListener("pointerdown", ev => { const c = ev.target.closest && ev.target.closest(".bc"); if (c) c.classList.add("press"); }, true);
+for (const e of ["pointerup","pointercancel","pointerleave"]) document.addEventListener(e, () => document.querySelectorAll(".bc.press").forEach(c => c.classList.remove("press")), true);
+document.addEventListener("scroll", () => document.querySelectorAll(".bc.press").forEach(c => c.classList.remove("press")), true);
 // muscles of the 3D atlas → the app's exercises that train them (by sub-group; re picks the most fitting ones)
 const MUSMAP = {
   pec_clav:{he:"חזה עליון",en:"Pectoralis Major – Clavicular Head",subs:["chest.press","chest.fly"],re:/incline|low-to-high|landmine|svend/i},
@@ -5567,8 +5542,7 @@ document.addEventListener("click", ev => {
       if (F.g && F.sub !== "all" && !F.q2.trim()){ F.sub = "all"; renderLibrary(); window.scrollTo(0, 0); break; }   // back from a sub-group to the area
       F.g = null; F.sub = "all"; F.q2 = ""; $("q2").value = ""; renderLibrary(); window.scrollTo(0, 0); break;
     case "sub": F.sub = b.dataset.s; renderLibrary(); window.scrollTo(0, 0); break;
-    case "grp": if (b.classList.contains("bc")){ LASTG = b.dataset.g; try { localStorage.setItem("cb-lastg", LASTG); } catch(e){} }
-      F.m = null; F.g = b.dataset.g; F.sub = "all"; F.q = ""; $("q").value = ""; F.q2 = ""; $("q2").value = ""; F.type.clear(); F.eq.clear(); renderLibrary(); window.scrollTo(0, 0); break;
+    case "grp": F.m = null; F.g = b.dataset.g; F.sub = "all"; F.q = ""; $("q").value = ""; F.q2 = ""; $("q2").value = ""; F.type.clear(); F.eq.clear(); renderLibrary(); window.scrollTo(0, 0); break;
     case "f": { const k = b.dataset.k, v = k==="lvl" ? +b.dataset.v : b.dataset.v; F[k].has(v) ? F[k].delete(v) : F[k].add(v); renderLibrary(); break; }
     case "ftog": { const open = $("fbody").hidden; $("fbody").hidden = !open; b.setAttribute("aria-expanded", open); break; }
     case "clearF": F.lvl.clear(); F.type.clear(); F.eq.clear(); renderLibrary(); break;
@@ -5729,7 +5703,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796575658";
+const APPV = "1796576064";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
