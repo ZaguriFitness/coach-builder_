@@ -566,7 +566,7 @@ body[data-v="tr"] #layout,body[data-v="tr"] #addbar,body[data-v="care"] #layout,
 
 .tcard{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 /* iPhone-style swipe to delete: drag a row left and a red "מחק" shows on its right */
-.sw{position:relative;touch-action:pan-y;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.sw{position:relative;touch-action:pan-y;transition:transform .25s cubic-bezier(.2,.8,.2,1),clip-path .25s cubic-bezier(.2,.8,.2,1)}
 .sw.drag{transition:none;-webkit-user-select:none;user-select:none}
 :has(> .sw){overflow-x:clip}
 li:has(> .ex.sw){overflow-x:clip}
@@ -4324,7 +4324,10 @@ function itemRow(it,i,list){
 { const W = 84; let S = null, open = null, swallowUntil = 0;
   const wOf = r => { const d = r.querySelector(":scope > .swdel"); return d ? d.offsetWidth + 6 : W; };
   const wL = r => { const d = r.querySelector(":scope > .swl"); return d ? d.offsetWidth + 6 : 0; };
-  const setX = (r, x) => { r.style.transform = x ? `translateX(${x}px)` : ""; };
+  // the row is seen only inside its own place: the buttons are uncovered bit by bit and never spill onto the card next to it
+  const setX = (r, x) => { r.style.transform = x ? `translateX(${x}px)` : ""; clearTimeout(r._ck);
+    if (x || r.style.clipPath) r.style.clipPath = `inset(-40px ${x - 4}px -40px ${-x - 4}px)`;
+    if (!x) r._ck = setTimeout(() => { r.style.clipPath = ""; }, 280); };
   const closeOpen = () => { if (open){ setX(open, 0); open.classList.remove("swo"); open = null; } };
   const hold = r => { r.classList.add("swo"); setTimeout(() => { if (r !== open) r.classList.remove("swo"); }, 260); };
   document.addEventListener("pointerdown", ev => {
@@ -5698,7 +5701,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796563286";
+const APPV = "1796563369";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
