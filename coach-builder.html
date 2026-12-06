@@ -51,7 +51,6 @@ h2{font-family:var(--display);font-weight:400;font-size:1.3rem;margin:0;text-wra
 .tr.new{border-style:dashed;color:var(--accent);background:transparent}
 
 .layout{display:grid;gap:20px;align-items:start}
-@media (min-width:980px){.layout{grid-template-columns:minmax(0,1fr) 410px}.layout.solo{grid-template-columns:minmax(0,1fr)}}
 /* wide screens: the trainee's program sits beside the exercises only after a trainee was opened; the "תרגילים" tab shows the exercises alone */
 @media (min-width:980px){#panel:not(.open){display:none}.layout:has(> #panel:not(.open)){grid-template-columns:minmax(0,1fr)}}
 
@@ -160,8 +159,8 @@ body.adding .searchbar{top:calc(env(safe-area-inset-top,0px) + 68px)}
 
 /* program panel */
 .panel{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;display:flex;flex-direction:column;min-width:0}
-@media (min-width:980px){.panel{position:sticky;top:max(12px,env(safe-area-inset-top,0px));max-height:calc(100vh - 24px)}.pclose{display:none}.bar{display:none!important}}
-@media (max-width:979px){
+/* the trainee's program always opens on its own full screen, also on a wide or turned screen */
+@media all{
   .panel{position:fixed;inset:0;z-index:40;border-radius:0;border:0;transform:translateY(102%);visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
   .panel.open{transform:none;visibility:visible}
   @media (prefers-reduced-motion:no-preference){.panel{transition:transform .22s ease,visibility .22s}}
@@ -543,7 +542,6 @@ body[data-v="tr"] #layout,body[data-v="tr"] #addbar,body[data-v="care"] #layout,
 .xbtn{flex:none;width:40px;height:40px;padding:0;border-radius:999px;border:1px solid var(--glass-b);background:var(--glass);color:var(--ink);display:grid;place-items:center;font-size:1.05rem;line-height:1;cursor:pointer;box-shadow:none}
 .xbtn:active{transform:scale(.94)}
 .ptop{align-items:center}
-@media (min-width:980px){.ptop .xbtn{display:none}}
 .ptop{justify-content:flex-start}.ptop .pback{order:-1}
 
 /* library home: big category tiles */
@@ -5712,7 +5710,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796596579";
+const APPV = "1796596710";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
