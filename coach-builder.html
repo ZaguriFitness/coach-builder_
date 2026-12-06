@@ -804,6 +804,15 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
 .skp b{font-weight:700}
 .skp .skok{position:absolute;top:8px;inset-inline-start:10px;width:24px;height:24px;border-radius:50%;background:var(--o1);color:#fff;display:none;place-items:center;font-size:.8rem}
 .skp[aria-pressed="true"] .skok{display:grid}
+/* framed boxes: keep the thin colored frame, no colored fill inside */
+.atlasbtn,.subtile{background:transparent}
+.ex.on{background:var(--card)}
+.plan.on{background:var(--glass)}
+.chip[aria-pressed="true"],.factive .fchip,.factive .fchip[aria-pressed="true"],.mus span.p{background:var(--glass)}
+.cue{background:transparent}
+.ghb{background:var(--card)}
+.td{background:var(--chalk)}
+.addbar{background:var(--bg)}
 </style>
 <script>try { var sk = localStorage.getItem("cb-skin"); if (sk) document.documentElement.dataset.skin = sk; } catch(e){}</script>
 </head>
@@ -5702,7 +5711,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796581365";
+const APPV = "1796595860";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
