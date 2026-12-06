@@ -716,6 +716,8 @@ body.npopen .panel{padding-bottom:340px}
 .wseg:hover .wimg2,.wseg:active .wimg2{opacity:.4}
 .whub{fill:var(--kdeep3);stroke:url(#wgr);stroke-width:4}
 .whub2{fill:#0d0d0d;stroke:var(--k4);stroke-width:1.5;stroke-opacity:.8}
+/* the orange skin: the wheel rim all orange, like the original app */
+:root:not([data-skin]) .wrim,:root[data-skin="ember"] .wrim,:root:not([data-skin]) .whub,:root[data-skin="ember"] .whub{stroke:var(--k4)}
 
 .grp.wb,.grp.wb[aria-pressed="true"]{position:absolute;width:23.5%;aspect-ratio:1;min-height:0;padding:4px;transform:translate(-50%,-50%);border-radius:50%;font-size:clamp(.82rem,3.6vw,1.05rem);font-weight:800;line-height:1.15;display:grid;place-items:center;text-align:center}
 .grp.wb:active{transform:translate(-50%,-50%) scale(.94)}
@@ -771,8 +773,8 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
 .vcare .cathead{display:flex;align-items:center;gap:10px;margin:8px 0 10px}.vcare .cathead h2{margin:0}
 
 /* skins: the accent colours of the whole app, chosen in the palette window (kept on this device) */
-:root, :root[data-skin="blue"], .skp[data-skin="blue"]{--k1:#1E3A8A;--k2:#1D4ED8;--k3:#1E40AF;--k4:#2563EB;--k5:#3B82F6;--ksoft:#DBEAFE;--ksoftd:#0F1E3D;--kdeep:#0b1733;--kdeep2:#10224a;--kdeep3:#0a1430;--o1:#2563EB;--kgrad:linear-gradient(120deg,#1E3A8A 0%,#1D4ED8 52%,#1E40AF 100%)}
-:root[data-skin="ember"], .skp[data-skin="ember"]{--k1:#FF7A1A;--k2:#FF8A1F;--k3:#E8730F;--k4:#F08A2A;--k5:#FF8A1F;--ksoft:#FFF1E3;--ksoftd:#2B1E12;--kdeep:#3a2412;--kdeep2:#2a1a0e;--kdeep3:#1a110a;--o1:#FF9F43;--kgrad:linear-gradient(120deg,#FF7A1A 0%,#FF9A33 45%,#FFB347 100%)}
+:root[data-skin="blue"], .skp[data-skin="blue"]{--k1:#1E3A8A;--k2:#1D4ED8;--k3:#1E40AF;--k4:#2563EB;--k5:#3B82F6;--ksoft:#DBEAFE;--ksoftd:#0F1E3D;--kdeep:#0b1733;--kdeep2:#10224a;--kdeep3:#0a1430;--o1:#2563EB;--kgrad:linear-gradient(120deg,#1E3A8A 0%,#1D4ED8 52%,#1E40AF 100%)}
+:root, :root[data-skin="ember"], .skp[data-skin="ember"]{--k1:#FF7A1A;--k2:#FF8A1F;--k3:#E8730F;--k4:#F08A2A;--k5:#FF8A1F;--ksoft:#FFF1E3;--ksoftd:#2B1E12;--kdeep:#3a2412;--kdeep2:#2a1a0e;--kdeep3:#1a110a;--o1:#FF9F43;--kgrad:linear-gradient(120deg,#FF7A1A 0%,#FF9A33 45%,#FFB347 100%)}
 :root[data-skin="emerald"], .skp[data-skin="emerald"]{--k1:#064E3B;--k2:#047857;--k3:#047857;--k4:#D4AF37;--k5:#34D399;--ksoft:#D1FAE5;--ksoftd:#06261E;--kdeep:#04261d;--kdeep2:#073428;--kdeep3:#031a14;--o1:#D4AF37;--kgrad:linear-gradient(120deg,#064E3B 0%,#047857 55%,#0F766E 100%)}
 :root[data-skin="wine"], .skp[data-skin="wine"]{--k1:#4C0519;--k2:#9F1239;--k3:#9F1239;--k4:#C2774A;--k5:#FB7185;--ksoft:#FFE4E6;--ksoftd:#2A0A12;--kdeep:#2a0710;--kdeep2:#3a0c18;--kdeep3:#1c040b;--o1:#C2774A;--kgrad:linear-gradient(120deg,#4C0519 0%,#9F1239 55%,#BE123C 100%)}
 :root[data-skin="gold"], .skp[data-skin="gold"]{--k1:#6b521c;--k2:#a8873a;--k3:#8a6d2b;--k4:#C9A54A;--k5:#E2C275;--ksoft:#F5EBD3;--ksoftd:#241e10;--kdeep:#14110b;--kdeep2:#211b0f;--kdeep3:#0d0b07;--o1:#C9A54A;--kgrad:linear-gradient(120deg,#7a5e22 0%,#B8954A 50%,#D9BD72 100%)}
@@ -5459,12 +5461,12 @@ function nbClick(ev){ const b = ev.target.closest("[data-nb]"); if (!b || b.disa
     const before = nbSnapS(); P[NB.pg].s = []; nbPush(before); nbSave(); }
   nbKeep(); nbBar(); nbDraw(); }
 const SKINS = [["blue","לילה כחול"],["ember","גחלים"],["emerald","אמרלד וזהב"],["wine","יין ונחושת"],["gold","שחור וזהב"],["aurora","זוהר צפוני"],["lime","גרפיט וליים"],["sunset","שקיעה"]];
-function skinNow(){ return document.documentElement.dataset.skin || "blue"; }
+function skinNow(){ return document.documentElement.dataset.skin || "ember"; }
 function openSkins(){ const cur = skinNow();
   openModal(`<div class="rshead"><h2>צבעים</h2><button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
     <div class="skgrid">${SKINS.map(([k,n]) => `<button type="button" class="skp" data-skin="${k}" data-act="skin" data-k="${k}" aria-pressed="${k===cur}"><span class="skok" aria-hidden="true">✓</span>
       <span class="skg"></span><span class="skr"><i style="background:var(--k1)"></i><i style="background:var(--k5)"></i><i style="background:var(--o1)"></i></span><b>${n}</b></button>`).join("")}</div>`); }
-function setSkin(k){ if (k === "blue") delete document.documentElement.dataset.skin; else document.documentElement.dataset.skin = k;
+function setSkin(k){ if (k === "ember") delete document.documentElement.dataset.skin; else document.documentElement.dataset.skin = k;
   try { localStorage.setItem("cb-skin", k); } catch(e){}
   document.querySelectorAll(".skp").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k)); }
 function rsCol(n){ return `<div class="rspad"></div>` + Array.from({length:n}, (_,k) => `<div>${k}</div>`).join("") + `<div class="rspad"></div>`; }
@@ -5701,7 +5703,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796563369";
+const APPV = "1796572930";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
