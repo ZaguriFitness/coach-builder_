@@ -699,7 +699,7 @@ body.npopen .panel{padding-bottom:340px}
 .rsbig[hidden],.rspick[hidden]{display:none}
 
 /* library home: the categories as slices of a wheel */
-.groups:has(.wheel){display:block}
+.groups:has(.wheel),.groups:has(.bcards){display:block}
 .wheel{width:min(100%,420px);margin:10px auto 24px}
 .wheel>svg{display:block;width:100%;height:auto;overflow:visible}
 .wrim{fill:none;stroke:var(--k4);stroke-width:9}
@@ -717,6 +717,21 @@ body.npopen .panel{padding-bottom:340px}
 .whub{fill:var(--kdeep3);stroke:var(--k4);stroke-width:4}
 .whub2{fill:#0d0d0d;stroke:var(--k4);stroke-width:1.5;stroke-opacity:.8}
 
+.bcards{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(100%,560px);margin:6px auto 20px}
+.bc{position:relative;display:block;aspect-ratio:84/94;padding:0;border-radius:22px;overflow:hidden;cursor:pointer;color:var(--ink);text-align:right;
+  border:1px solid var(--glass-b);background:radial-gradient(90% 70% at 50% 35%,var(--surface),var(--bg));box-shadow:var(--shadow);transition:transform .15s,box-shadow .2s,border-color .2s;-webkit-tap-highlight-color:transparent}
+.bc img,.bc .bt{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bc .id{display:none}
+.bc .bt{background:var(--k4);mix-blend-mode:hard-light;opacity:0;transition:opacity .2s;-webkit-mask-size:cover;mask-size:cover;-webkit-mask-position:center;mask-position:center}
+.bc.on .bt,.bc:active .bt{opacity:1}
+.bc.on{border-color:var(--k4);box-shadow:inset 0 0 0 1px var(--k4),0 16px 34px -18px var(--k4)}
+.bc:active{transform:scale(.97)}
+.bc .bl{position:absolute;right:14px;bottom:12px;left:14px;line-height:1.1;text-shadow:0 1px 10px var(--bg)}
+.bc .bl b{display:block;font-size:1.05rem;font-weight:800}
+.bc .bl small{display:block;margin-top:3px;font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);text-align:right}
+.bc.on .bl b{color:var(--k4)}.bc.on .bl small{color:color-mix(in srgb,var(--k4) 75%,transparent)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .bc .il{display:none}:root:not([data-theme="light"]) .bc .id{display:block}}
+:root[data-theme="dark"] .bc .il{display:none}:root[data-theme="dark"] .bc .id{display:block}
 .grp.wb,.grp.wb[aria-pressed="true"]{position:absolute;width:23.5%;aspect-ratio:1;min-height:0;padding:4px;transform:translate(-50%,-50%);border-radius:50%;font-size:clamp(.82rem,3.6vw,1.05rem);font-weight:800;line-height:1.15;display:grid;place-items:center;text-align:center}
 .grp.wb:active{transform:translate(-50%,-50%) scale(.94)}
 .grp.wb span{max-width:100%}
@@ -3834,7 +3849,7 @@ function renderGroups(){
   // the home screen: big category tiles only; inside a category (or while searching) they step aside
   $("groups").hidden = !!(F.g || F.q.trim() || F.m);
   // the categories are slices of a wheel (spokes between them, a glowing rim, the figure in the hub)
-  $("groups").innerHTML = wheelSVG() + `
+  $("groups").innerHTML = bodyCards() + `
     <a class="atlasbtn" href="anatomy/index.html"><span class="aic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.4" r="2.2"/><path d="M12 7.5v7M7 9.5l5 1.5 5-1.5M12 14.5l-3 6.5M12 14.5l3 6.5"/><path d="M3.5 12a8.5 3 0 0 0 17 0" opacity=".55"/></svg></span><span class="atx"><b>אטלס שרירים 3D</b><small>מודל אנטומי, שכבות ומעבדת אי-ספיקה</small></span><i aria-hidden="true">‹</i></a>`;
 }
 
@@ -3968,6 +3983,18 @@ const VITRU = `<rect x="16" y="16" width="68" height="68" fill="none" style="str
 // the wheel holds the muscle groups only (functional, mobility and flexibility are listed under them in the workout)
 const WHEEL_OUT = ["full","mob","flex"];
 function wheelSVG(){ return wheelSVG0(GROUPS.filter(g => !WHEEL_OUT.includes(g.k))); }
+// home: the body areas as cards; each shows the body with its own area lit (pictures rendered from the 3D model,
+// a dark and a light set); the last chosen area is tinted in the skin's colour
+const BODY_CARDS = ["shoulders","chest","back","arms","core","legs"];
+let LASTG = null; try { LASTG = localStorage.getItem("cb-lastg"); } catch(e){}
+function bodyCards(){
+  return `<div class="bcards" role="group" aria-label="בחרו אזור">${BODY_CARDS.map(k => { const g = GROUPS.find(x => x.k === k); if (!g) return "";
+    const src = s => `anatomy/parts/${k}-${s}.webp?r=2`;
+    return `<button type="button" class="bc${(LASTG || "chest") === k ? " on" : ""}" data-act="grp" data-g="${k}" aria-label="${g.he}">
+      <img class="il" src="${src("l")}" alt="" loading="lazy" decoding="async"><img class="id" src="${src("d")}" alt="" loading="lazy" decoding="async">
+      <i class="bt" aria-hidden="true" style="-webkit-mask-image:url(${src("m")});mask-image:url(${src("m")})"></i>
+      <span class="bl"><b>${g.he}</b><small dir="ltr">${GEN[k] || ""}</small></span></button>`; }).join("")}</div>`;
+}
 function wheelSVG0(GROUPS){
   const N = GROUPS.length, C = 200, R = 178, r = 66, gap = 7, deg = Math.PI/180;
   const pt = (rad, a) => [(C + rad*Math.cos(a)).toFixed(1), (C + rad*Math.sin(a)).toFixed(1)];
@@ -5540,7 +5567,8 @@ document.addEventListener("click", ev => {
       if (F.g && F.sub !== "all" && !F.q2.trim()){ F.sub = "all"; renderLibrary(); window.scrollTo(0, 0); break; }   // back from a sub-group to the area
       F.g = null; F.sub = "all"; F.q2 = ""; $("q2").value = ""; renderLibrary(); window.scrollTo(0, 0); break;
     case "sub": F.sub = b.dataset.s; renderLibrary(); window.scrollTo(0, 0); break;
-    case "grp": F.m = null; F.g = b.dataset.g; F.sub = "all"; F.q = ""; $("q").value = ""; F.q2 = ""; $("q2").value = ""; F.type.clear(); F.eq.clear(); renderLibrary(); window.scrollTo(0, 0); break;
+    case "grp": if (b.classList.contains("bc")){ LASTG = b.dataset.g; try { localStorage.setItem("cb-lastg", LASTG); } catch(e){} }
+      F.m = null; F.g = b.dataset.g; F.sub = "all"; F.q = ""; $("q").value = ""; F.q2 = ""; $("q2").value = ""; F.type.clear(); F.eq.clear(); renderLibrary(); window.scrollTo(0, 0); break;
     case "f": { const k = b.dataset.k, v = k==="lvl" ? +b.dataset.v : b.dataset.v; F[k].has(v) ? F[k].delete(v) : F[k].add(v); renderLibrary(); break; }
     case "ftog": { const open = $("fbody").hidden; $("fbody").hidden = !open; b.setAttribute("aria-expanded", open); break; }
     case "clearF": F.lvl.clear(); F.type.clear(); F.eq.clear(); renderLibrary(); break;
@@ -5701,7 +5729,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796572987";
+const APPV = "1796575658";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
