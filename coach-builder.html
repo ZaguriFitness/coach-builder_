@@ -188,7 +188,7 @@ html{scrollbar-width:none}
 html::-webkit-scrollbar{display:none;width:0}
 .items{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .it{border:1.5px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px;background:var(--chalk)}
-.ith{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:6px;align-items:start}
+.ith{cursor:pointer;display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:6px;align-items:start}
 /* the number is the handle for dragging an exercise up / down */
 .it .itn{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
 .it.lift{z-index:5;transition:none!important;box-shadow:0 14px 34px rgba(0,0,0,.28);scale:1.02}
@@ -624,6 +624,8 @@ body.npopen .panel{padding-bottom:340px}
 .srow input:focus{outline:none;border-color:var(--v2);box-shadow:0 0 0 3px color-mix(in srgb,var(--k2) 18%,transparent)}
 .it.fold .sets,.it.fold .fields,.it.fold .note{display:none}
 .it.fold{padding-bottom:10px}
+.it .ith{margin:-12px -12px 0;padding:12px 12px 0;border-radius:var(--r-md) var(--r-md) 0 0}
+.it.fold .ith{margin-bottom:-10px;padding-bottom:10px;border-radius:var(--r-md)}
 #tabTimer.on{color:var(--accent,var(--k2));font-variant-numeric:tabular-nums}
 .restbtn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:4px;border:1px solid var(--glass-b);background:var(--glass);color:var(--ink);border-radius:10px;padding:9px 8px;font:inherit;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}
 .rshead{display:flex;align-items:center;justify-content:space-between;gap:10px}.rshead h2{margin:0}
@@ -4299,7 +4301,7 @@ function itemRow(it,i,list){
   const n = list.length, r = rank(it);
   const e = BYID[it.x] || {he:it.he||"תרגיל שנמחק", en:"", lvl:1};
   return `<li class="it sw${it.done?" done":""}${OPENIT.has(it)?"":" fold"}" data-i="${i}"><button type="button" class="swdel" data-act="rm" data-i="${i}" aria-label="מחק את ${esc(e.he)}">מחק</button><div class="swl"><button type="button" class="swmv" data-act="itmove" data-i="${i}">העבר</button><button type="button" class="swcp" data-act="itcopy" data-i="${i}">העתק</button></div>
-    <div class="ith"><span class="itn" data-act="itfold" data-i="${i}" role="button" aria-expanded="${OPENIT.has(it)?"true":"false"}" aria-label="סטים וחזרות">${i+1}</span><span class="itt"><button type="button" class="itlink" data-act="info" data-id="${esc(it.x)}"><span class="fit1">${esc(e.he)}</span></button></span><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}">${it.plan?"✓ נעשה היום":"נעשה היום?"}</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}">${it.done?"✓ עשינו היום":"עשינו היום?"}</button></div>
+    <div class="ith" data-act="itfold" data-i="${i}" role="button" aria-expanded="${OPENIT.has(it)?"true":"false"}" aria-label="סטים, חזרות ומשקל"><span class="itn" data-act="info" data-id="${esc(it.x)}" role="button" aria-label="פתיחת התרגיל ${esc(e.he)}">${i+1}</span><span class="itt"><span class="itlink"><span class="fit1">${esc(e.he)}</span></span></span><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}">${it.plan?"✓ נעשה היום":"נעשה היום?"}</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}">${it.done?"✓ עשינו היום":"עשינו היום?"}</button></div>
     <div class="sets">
       <div class="shead"><span>סט</span><span>${isTL(it)?"זמן (דק')":"חזרות"}</span><span>${isTL(it)?"רמה":"משקל (ק\"ג)"}</span></div>
       ${setsArr(it).map((x,si) => `<div class="srow${it.sets.length>1?" sw":""}"><span class="snum">${si+1}</span>
@@ -5554,7 +5556,7 @@ document.addEventListener("click", ev => {
     case "rm": { const d = curDay(); d.items.splice(+b.dataset.i,1); save(activeId); renderTrainees(); renderLibrary(); renderPanel(); renderBar(); break; }
     case "up": case "down": { const d = curDay(), i = +b.dataset.i, j = a==="up"?i-1:i+1; [d.items[i], d.items[j]] = [d.items[j], d.items[i]]; save(activeId); renderPanel(); break; }
     case "itfold": { const it = curDay().items[+b.dataset.i]; if (!it) break; if (OPENIT.has(it)) OPENIT.delete(it); else OPENIT.add(it);
-      const li = b.closest(".it"); li.classList.toggle("fold", !OPENIT.has(it)); li.querySelector(".itn").setAttribute("aria-expanded", OPENIT.has(it)); break; }
+      const li = b.closest(".it"); li.classList.toggle("fold", !OPENIT.has(it)); li.querySelector(".ith").setAttribute("aria-expanded", OPENIT.has(it)); break; }
     case "tmpick": case "tmgo": case "tmreset": case "tmback": tmAct(a); break;
     case "sadd": { const it = curDay().items[+b.dataset.i]; if (!it) break; const S = setsArr(it), last = S[S.length-1] || {r:"", w:""};
       if (S.length < 20) S.push({r:last.r, w:last.w}); syncSets(it); save(activeId); renderPanel(); break; }
@@ -5696,7 +5698,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796510170";
+const APPV = "1796563286";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
