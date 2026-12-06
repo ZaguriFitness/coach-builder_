@@ -3983,7 +3983,8 @@ const VITRU = `<rect x="16" y="16" width="68" height="68" fill="none" style="str
 const WHEEL_OUT = ["full","mob","flex"];
 function wheelSVG(){ return wheelSVG0(GROUPS.filter(g => !WHEEL_OUT.includes(g.k))); }
 // home: the body areas as cards; each shows the body with its own area lit (pictures rendered from the 3D model,
-// a dark and a light set); while a card is pressed its area turns orange
+// a dark and a light set); a tapped card flashes its area orange, then opens the area. Nothing changes on touch-down:
+// iPhone Safari drops a short tap when something appears under the finger at that moment
 const BODY_CARDS = ["shoulders","chest","back","arms","core","legs"];
 function bodyCards(){
   return `<div class="bcards" role="group" aria-label="בחרו אזור">${BODY_CARDS.map(k => { const g = GROUPS.find(x => x.k === k); if (!g) return "";
@@ -3991,9 +3992,6 @@ function bodyCards(){
     return `<button type="button" class="bc" data-act="grp" data-g="${k}" aria-label="${g.he}">${im("l","il")}${im("d","id")}${im("lh","il bh")}${im("dh","id bh")}
       <span class="bl"><b>${g.he}</b><small dir="ltr">${GEN[k] || ""}</small></span></button>`; }).join("")}</div>`;
 }
-document.addEventListener("pointerdown", ev => { const c = ev.target.closest && ev.target.closest(".bc"); if (c) c.classList.add("press"); }, true);
-for (const e of ["pointerup","pointercancel","pointerleave"]) document.addEventListener(e, () => document.querySelectorAll(".bc.press").forEach(c => c.classList.remove("press")), true);
-document.addEventListener("scroll", () => document.querySelectorAll(".bc.press").forEach(c => c.classList.remove("press")), true);
 // muscles of the 3D atlas → the app's exercises that train them (by sub-group; re picks the most fitting ones)
 const MUSMAP = {
   pec_clav:{he:"חזה עליון",en:"Pectoralis Major – Clavicular Head",subs:["chest.press","chest.fly"],re:/incline|low-to-high|landmine|svend/i},
@@ -5542,7 +5540,8 @@ document.addEventListener("click", ev => {
       if (F.g && F.sub !== "all" && !F.q2.trim()){ F.sub = "all"; renderLibrary(); window.scrollTo(0, 0); break; }   // back from a sub-group to the area
       F.g = null; F.sub = "all"; F.q2 = ""; $("q2").value = ""; renderLibrary(); window.scrollTo(0, 0); break;
     case "sub": F.sub = b.dataset.s; renderLibrary(); window.scrollTo(0, 0); break;
-    case "grp": F.m = null; F.g = b.dataset.g; F.sub = "all"; F.q = ""; $("q").value = ""; F.q2 = ""; $("q2").value = ""; F.type.clear(); F.eq.clear(); renderLibrary(); window.scrollTo(0, 0); break;
+    case "grp": if (b.classList.contains("bc") && !b.dataset.go){ b.dataset.go = "1"; b.classList.add("press"); setTimeout(() => { b.dataset.go = "2"; b.click(); }, 160); break; }
+      F.m = null; F.g = b.dataset.g; F.sub = "all"; F.q = ""; $("q").value = ""; F.q2 = ""; $("q2").value = ""; F.type.clear(); F.eq.clear(); renderLibrary(); window.scrollTo(0, 0); break;
     case "f": { const k = b.dataset.k, v = k==="lvl" ? +b.dataset.v : b.dataset.v; F[k].has(v) ? F[k].delete(v) : F[k].add(v); renderLibrary(); break; }
     case "ftog": { const open = $("fbody").hidden; $("fbody").hidden = !open; b.setAttribute("aria-expanded", open); break; }
     case "clearF": F.lvl.clear(); F.type.clear(); F.eq.clear(); renderLibrary(); break;
@@ -5703,7 +5702,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796576413";
+const APPV = "1796576864";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
