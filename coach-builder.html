@@ -887,6 +887,14 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
 .primary,.bar button{box-shadow:0 12px 26px -12px color-mix(in srgb,var(--k3) 80%,transparent),inset 0 -2px 0 color-mix(in srgb,var(--o1) 80%,transparent)}
 .apphead{border-bottom:1px solid color-mix(in srgb,var(--o1) 30%,transparent)}
 input.npon{outline-color:var(--o1)}
+
+/* tappable frames feel slightly raised: a soft top light, a soft bottom shade, a small lift */
+:root{--raise:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -9px 14px -12px rgba(0,0,0,.16),0 6px 14px -8px rgba(0,0,0,.20)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--raise:inset 0 1px 0 rgba(255,255,255,.11),inset 0 16px 20px -18px rgba(255,255,255,.10),inset 0 -10px 16px -12px rgba(0,0,0,.6),0 8px 16px -8px rgba(0,0,0,.75)}}
+:root[data-theme="dark"]{--raise:inset 0 1px 0 rgba(255,255,255,.11),inset 0 16px 20px -18px rgba(255,255,255,.10),inset 0 -10px 16px -12px rgba(0,0,0,.6),0 8px 16px -8px rgba(0,0,0,.75)}
+.bc,.atlasbtn,.subtile,.ex,.tcard,.it,.tr,.grp,.plan,.ghb,.ghost,.chip,.fchip,.ftog,.day,.prog,.xbtn{box-shadow:var(--raise)}
+.primary,.bar button{box-shadow:0 12px 26px -12px color-mix(in srgb,var(--k3) 80%,transparent),inset 0 -2px 0 color-mix(in srgb,var(--o1) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.28)}
+
 </style>
 <script>
 const ILLV = (()=>{
@@ -5709,7 +5717,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796597158";
+const APPV = "1796597274";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
