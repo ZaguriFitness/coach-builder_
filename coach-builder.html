@@ -3864,7 +3864,7 @@ function renderGroups(){
   $("groups").hidden = !!(F.g || F.q.trim() || F.m);
   // the categories are slices of a wheel (spokes between them, a glowing rim, the figure in the hub)
   $("groups").innerHTML = bodyCards() + `
-    <a class="atlasbtn" href="anatomy/index.html"><span class="aic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.4" r="2.2"/><path d="M12 7.5v7M7 9.5l5 1.5 5-1.5M12 14.5l-3 6.5M12 14.5l3 6.5"/><path d="M3.5 12a8.5 3 0 0 0 17 0" opacity=".55"/></svg></span><span class="atx"><b>אטלס שרירים 3D</b><small>מודל אנטומי, שכבות ומעבדת אי-ספיקה</small></span><i aria-hidden="true">‹</i></a>`;
+    <a class="atlasbtn" href="anatomy/index.html"><span class="aic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.4" r="2.2"/><path d="M12 7.5v7M7 9.5l5 1.5 5-1.5M12 14.5l-3 6.5M12 14.5l3 6.5"/><path d="M3.5 12a8.5 3 0 0 0 17 0" opacity=".55"/></svg></span><span class="atx"><b>מודל אנטומי של גוף האדם</b></span><i aria-hidden="true">‹</i></a>`;
 }
 
 function renderFilters(){
@@ -5717,7 +5717,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796597387";
+const APPV = "1796597418";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
