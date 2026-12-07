@@ -1946,7 +1946,7 @@ ZP.legraise=e=>{const n=e.en;
 ZP.rollout=e=>{const n=e.en;
   // bench knee tuck: sitting on the bench end, leaning back on the hands; long legs fold in to the chest
   if(/bench knee tuck/i.test(n)){const B=[box(10,170.5,64)],b={H:[70,166],t:-128,A:[48,168],eb:[0,1],g:0,pr:B,az:0.75,el:0.15};
-    return [X(b,{L:[142,160],kb:[1,-0.1]}),X(b,{t:-112,L:[104,132],kb:[1,-1],label:"ברכיים לחזה"})];}
+    return [X(b,{L:[142,160],kb:[1,-0.1]}),X(b,{t:-110,L:[108,156],kb:[0.2,-1],label:"ברכיים לחזה"})];}
   if(/tuck|pike/i.test(n)){const base=/pike/i.test(n)?ILL["Ring Pike"]:ILL["Ring Knee Tuck"];
     const pr=/swiss/i.test(n)?[ZW("F",4,5)]:/slider/i.test(n)?[box(0,196.5,40,4)]:null;
     return pr?base.map(f=>X(f,{pr})):base;}
@@ -5745,7 +5745,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796678806";
+const APPV = "1796683318";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
