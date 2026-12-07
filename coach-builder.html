@@ -4929,8 +4929,6 @@ async function buildProgramCanvas(t, doneOn){
     y += 0;
     y += 36;
   }
-  ctx.font = "400 18px " + FB; ctx.fillStyle = DOC.muted; ctx.textAlign = "right";
-  ctx.fillText(new Date().toLocaleDateString("he-IL"), W - pad, H - 44);
   return cv;
 }
 function jpegToPdf(jpegBytes, imgW, imgH){
@@ -5739,7 +5737,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796665913";
+const APPV = "1796667872";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
