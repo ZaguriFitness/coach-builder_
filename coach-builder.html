@@ -4005,7 +4005,7 @@ function wheelSVG(){ return wheelSVG0(GROUPS.filter(g => !WHEEL_OUT.includes(g.k
 const BODY_CARDS = ["shoulders","chest","back","arms","core","legs"];
 function bodyCards(){
   return `<div class="bcards" role="group" aria-label="בחרו אזור">${BODY_CARDS.map(k => { const g = GROUPS.find(x => x.k === k); if (!g) return "";
-    const im = (s, c) => `<img class="${c}" src="anatomy/parts/${k}-${s}.webp?r=13" alt="" loading="lazy" decoding="async">`;
+    const im = (s, c) => `<img class="${c}" src="anatomy/parts/${k}-${s}.webp?r=14" alt="" loading="lazy" decoding="async">`;
     return `<button type="button" class="bc" data-act="grp" data-g="${k}" aria-label="${g.he}">${im("l","il")}${im("d","id")}${im("lh","il bh")}${im("dh","id bh")}
       <span class="bl"><b>${g.he}</b><small dir="ltr">${GEN[k] || ""}</small></span></button>`; }).join("")}</div>`;
 }
@@ -5740,7 +5740,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796676375";
+const APPV = "1796678750";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
