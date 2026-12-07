@@ -189,6 +189,7 @@ html::-webkit-scrollbar{display:none;width:0}
 .it{border:1.5px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px;background:var(--chalk)}
 .ith{cursor:pointer;display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:6px;align-items:start}
 /* the number is the handle for dragging an exercise up / down */
+.exn,.itt{touch-action:manipulation}
 .it .itn{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
 .it.lift{z-index:5;transition:none!important;box-shadow:0 14px 34px rgba(0,0,0,.28);scale:1.02}
 .it.shift{transition:transform .22s cubic-bezier(.2,.8,.2,1)}
@@ -4676,17 +4677,17 @@ function openInfo(id){
       const x = EX.find(x => x.id === c.id); if (x) x[ta.dataset.own] = ta.value;
       clearTimeout(tmo); tmo = setTimeout(saveCustom, 500); })); }
 }
-function openRename(id){
+function openRename(id, quick){
   const e = BYID[id]; if (!e) return;
   const orig = e.own ? "" : e.he0, changed = !e.own && NAMES[id];
   openModal(`<h2>שינוי שם התרגיל</h2>
     <form id="rnform" class="mbox" style="padding:0;border:0;max-height:none;overflow:visible">
       <label>שם התרגיל<input id="rn-name" required maxlength="120" value="${esc(e.he)}"></label>
       ${orig ? `<p class="hint">השם המקורי: ${esc(orig)}</p>` : ""}
-      <div class="macts"><button class="primary" type="submit">שמור</button>${changed?`<button class="ghost" type="button" data-act="renreset" data-id="${esc(id)}">חזרה לשם המקורי</button>`:""}<button class="ghost" type="button" data-act="open" data-id="${esc(id)}">ביטול</button></div>
+      <div class="macts"><button class="primary" type="submit">שמור</button>${changed?`<button class="ghost" type="button" data-act="renreset" data-id="${esc(id)}"${quick?' data-q="1"':""}>חזרה לשם המקורי</button>`:""}<button class="ghost" type="button" data-act="${quick?"cancel":"open"}" data-id="${esc(id)}">ביטול</button></div>
     </form>`);
   const inp = $("rn-name"); try { inp.select(); } catch(err){}
-  $("rnform").addEventListener("submit", ev => { ev.preventDefault(); renameEx(id, inp.value); });
+  $("rnform").addEventListener("submit", ev => { ev.preventDefault(); renameEx(id, inp.value, quick); });
 }
 function openRecat(id){
   const e = BYID[id]; if (!e) return;
@@ -4712,7 +4713,7 @@ function recatEx(id, g, sub){
   const n = BYID[id], G = n && GROUPS.find(x => x.k === n.g);
   toast(G ? `הועבר ל${G.he} · ${G.subs[n.sub]}` : "עודכן");
 }
-function renameEx(id, name){
+function renameEx(id, name, quick){
   const e = BYID[id]; if (!e) return;
   name = String(name || "").replace(/\s+/g, " ").trim();
   if (e.own){
@@ -4720,7 +4721,7 @@ function renameEx(id, name){
     const c = CUSTOM.find(c => c.id === id); if (c) c.he = name;
   } else if (!name || name === e.he0) delete NAMES[id];
   else NAMES[id] = name;
-  rebuild(); saveCustom(); renderAll(); openInfo(id);
+  rebuild(); saveCustom(); renderAll(); if (quick) closeModal(); else openInfo(id);
   toast(name && name !== e.he0 ? "השם עודכן" : "חזר השם המקורי");
 }
 function openTrainee(edit){
@@ -5488,6 +5489,19 @@ function rsRead(){ const H = 44, m = $("rsm") ? Math.round($("rsm").scrollTop / 
 
 let downOnOverlay = false;
 document.addEventListener("pointerdown", ev => { downOnOverlay = ev.target === $("modal"); }, true);
+// double-tap an exercise name (exercise list or a trainee's program) = rename it. A single tap keeps its usual action, a moment later
+let nameTap = null, nameTapPass = false;
+document.addEventListener("click", ev => {
+  if (nameTapPass) return;
+  const nm = ev.target.closest && ev.target.closest(".exn, .itt"); if (!nm) return;
+  const row = nm.closest(".exb, .ith"), act = nm.closest("[data-act]");
+  const id = row && (row.classList.contains("exb") ? row.dataset.id : (row.querySelector(".itn") || {}).dataset?.id);
+  if (!id || !act) return;
+  ev.stopPropagation(); ev.preventDefault();
+  if (nameTap && nameTap.nm === nm){ clearTimeout(nameTap.tm); nameTap = null; openRename(id, true); return; }
+  if (nameTap) clearTimeout(nameTap.tm);
+  nameTap = {nm, tm:setTimeout(() => { nameTap = null; nameTapPass = true; try { act.click(); } finally { nameTapPass = false; } }, 260)};
+}, true);
 document.addEventListener("click", ev => {
   const b = ev.target.closest("[data-act]");
   if (ev.target === $("modal")) { if (downOnOverlay) closeModal(); downOnOverlay = false; return; }
@@ -5528,7 +5542,7 @@ document.addEventListener("click", ev => {
     case "rename": openRename(b.dataset.id); break;
     case "recat": openRecat(b.dataset.id); break;
     case "recatreset": recatEx(b.dataset.id, ""); break;
-    case "renreset": renameEx(b.dataset.id, ""); break;
+    case "renreset": renameEx(b.dataset.id, "", !!b.dataset.q); break;
     case "askdelT": askDelT(b.dataset.id); break;
     case "askdelown": { const e = BYID[b.dataset.id]; openModal(`<h2>למחוק את ${esc(e ? e.he : "התרגיל")}?</h2>
       <div class="macts"><button type="button" class="danger arm" data-act="delown" data-id="${esc(b.dataset.id)}">מחק</button><button type="button" class="ghost" data-act="cancel">ביטול</button></div>`); break; }
@@ -5717,7 +5731,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796641048";
+const APPV = "1796665812";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
