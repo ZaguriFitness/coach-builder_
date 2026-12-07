@@ -718,6 +718,8 @@ body.npopen .panel{padding-bottom:340px}
 .whub2{fill:#0d0d0d;stroke:var(--k4);stroke-width:1.5;stroke-opacity:.8}
 
 .bcards{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(100%,560px);margin:6px auto 20px}
+@media (prefers-reduced-motion:no-preference){.navf{animation:navf .32s cubic-bezier(.2,.8,.2,1)}.navb{animation:navb .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes navf{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}@keyframes navb{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}}
 .bc{position:relative;display:block;aspect-ratio:84/94;padding:0;border-radius:22px;overflow:hidden;cursor:pointer;color:var(--ink);text-align:right;
   border:1px solid var(--glass-b);background:radial-gradient(90% 70% at 50% 35%,var(--surface),var(--bg));box-shadow:var(--shadow);transition:transform .15s,box-shadow .2s,border-color .2s;-webkit-tap-highlight-color:transparent}
 .bc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -4117,7 +4119,7 @@ const PK = {g:"legs", sub:"all", q:""};
 function openPicker(g){
   PK.g = g; PK.sub = "all"; PK.q = ""; $("pkq").value = "";
   const G = GROUPS.find(x => x.k === g); $("pkq").placeholder = G ? `חיפוש ב${G.he}` : "חיפוש תרגיל";
-  $("panel").classList.remove("open"); $("picker").hidden = false; renderPicker(); $("pklist").scrollTop = 0;
+  $("panel").classList.remove("open"); $("picker").hidden = false; renderPicker(); navAnim($("picker")); $("pklist").scrollTop = 0;
   if (!G) setTimeout(() => { const q = $("pkq"); q.readOnly = false; q.focus(); }, 60);
 }
 // from the picker: an exercise already in the program opens its row in the program (sets, reps, weight)
@@ -5499,6 +5501,9 @@ function rsRead(){ const H = 44, m = $("rsm") ? Math.round($("rsm").scrollTop / 
 let downOnOverlay = false;
 document.addEventListener("pointerdown", ev => { downOnOverlay = ev.target === $("modal"); }, true);
 // double-tap an exercise name (exercise list or a trainee's program) = rename it. A single tap keeps its usual action, a moment later
+function navAnim(el, back){ if (!el) return; el.classList.remove("navf", "navb"); void el.offsetWidth; el.classList.add(back ? "navb" : "navf");
+  el.addEventListener("animationend", () => el.classList.remove("navf", "navb"), {once:true}); }
+const mainEl = () => document.querySelector("#layout > main"), pbodyEl = () => document.querySelector("#panel .pbody");
 let nameTap = null, nameTapPass = false;
 document.addEventListener("click", ev => {
   if (nameTapPass) return;
@@ -5521,8 +5526,8 @@ document.addEventListener("click", ev => {
     case "pick": { setAdding(false); setView("lib"); PCAT = null; const id = b.dataset.id; if (id !== activeId){ activeId = id; activeDay = 0; } renderAll(); $("panel").classList.add("open"); break; }
     case "newT": pendingAdd = null; openTrainee(false); break;
     case "logsave": saveWorkout(); break;
-    case "care": CARE.k = b.dataset.k; renderCare(); window.scrollTo(0, 0); break;
-    case "careback": CARE.k = null; renderCare(); window.scrollTo(0, 0); break;
+    case "care": CARE.k = b.dataset.k; renderCare(); navAnim($("vcare")); window.scrollTo(0, 0); break;
+    case "careback": CARE.k = null; renderCare(); navAnim($("vcare"), true); window.scrollTo(0, 0); break;
     case "prog": { const tt = cur(); if (!tt) break; if (b.dataset.id === tt.cur){ openProg(); break; } switchProg(tt, b.dataset.id); save(activeId); renderAll(); $("panel").classList.add("open"); break; }
     case "progadd": openModal(`<div class="rshead"><h2>תוכנית חדשה</h2><button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
       <div class="macts"><button type="button" class="primary" data-act="progempty">תוכנית ריקה</button><button type="button" class="ghost" data-act="progcopy">העתק את התוכנית הנוכחית</button></div>`); break;
@@ -5575,11 +5580,11 @@ document.addEventListener("click", ev => {
         PCAT = e ? e.g : null; renderPanel(); $("panel").classList.add("open"); break; }
       toggle(id); const s2 = infoBtn(id); const db2 = $("dbtn"); if (db2){ db2.textContent = s2.txt; db2.classList.toggle("on", s2.on); } $("dtgt") && ($("dtgt").textContent = s2.tgt); break; }
     case "home": if (F.m){ const k = F.m; F.m = null; if (F.fromAtlas){ location.href = "anatomy/index.html#sel=" + k; break; } }
-      if (F.g && F.sub !== "all" && !F.q2.trim()){ F.sub = "all"; renderLibrary(); window.scrollTo(0, 0); break; }   // back from a sub-group to the area
-      F.g = null; F.sub = "all"; F.q2 = ""; $("q2").value = ""; renderLibrary(); window.scrollTo(0, 0); break;
-    case "sub": F.sub = b.dataset.s; renderLibrary(); window.scrollTo(0, 0); break;
+      if (F.g && F.sub !== "all" && !F.q2.trim()){ F.sub = "all"; renderLibrary(); navAnim(mainEl(), true); window.scrollTo(0, 0); break; }   // back from a sub-group to the area
+      F.g = null; F.sub = "all"; F.q2 = ""; $("q2").value = ""; renderLibrary(); navAnim(mainEl(), true); window.scrollTo(0, 0); break;
+    case "sub": F.sub = b.dataset.s; renderLibrary(); navAnim(mainEl()); window.scrollTo(0, 0); break;
     case "grp": if (b.classList.contains("bc") && !b.dataset.go){ b.dataset.go = "1"; b.classList.add("press"); setTimeout(() => { b.dataset.go = "2"; b.click(); }, 160); break; }
-      F.m = null; F.g = b.dataset.g; F.sub = "all"; F.q = ""; $("q").value = ""; F.q2 = ""; $("q2").value = ""; F.type.clear(); F.eq.clear(); renderLibrary(); window.scrollTo(0, 0); break;
+      F.m = null; F.g = b.dataset.g; F.sub = "all"; F.q = ""; $("q").value = ""; F.q2 = ""; $("q2").value = ""; F.type.clear(); F.eq.clear(); renderLibrary(); navAnim(mainEl()); window.scrollTo(0, 0); break;
     case "f": { const k = b.dataset.k, v = k==="lvl" ? +b.dataset.v : b.dataset.v; F[k].has(v) ? F[k].delete(v) : F[k].add(v); renderLibrary(); break; }
     case "ftog": { const open = $("fbody").hidden; $("fbody").hidden = !open; b.setAttribute("aria-expanded", open); break; }
     case "clearF": F.lvl.clear(); F.type.clear(); F.eq.clear(); renderLibrary(); break;
@@ -5623,16 +5628,16 @@ document.addEventListener("click", ev => {
     case "delT": { if (armed !== "t"){ armed = "t"; renderPanel(); return; } const name = t.name; delete T[activeId]; save(activeId); activeId = null; armed = null; pickActive(); renderAll(); toast(`${name} נמחק`); break; }
     case "backtr": $("panel").classList.remove("open"); setAdding(false); PCAT = null; setView("tr"); renderAll(); window.scrollTo(0, 0); break;
     case "close": $("panel").classList.remove("open"); activeId = null; activeDay = 0; setAdding(false); renderAll(); break;
-    case "gopen": PCAT = b.dataset.g; renderPanel(); break;
-    case "gback": PCAT = null; renderPanel(); break;
+    case "gopen": PCAT = b.dataset.g; renderPanel(); navAnim(pbodyEl()); break;
+    case "gback": PCAT = null; renderPanel(); navAnim(pbodyEl(), true); break;
     case "gtoggle": { const g = b.dataset.g; OPEN.has(g) ? OPEN.delete(g) : OPEN.add(g); saveOpen(); renderPanel(); break; }
     case "gall": { const d = curDay(), gs = GROUPS.map(G => G.k); if (d && d.items.some(it => { const g = areaOf(it); return !g || !gs.includes(g); })) gs.push("?"); const all = gs.every(g => OPEN.has(g));
       gs.forEach(g => all ? OPEN.delete(g) : OPEN.add(g)); saveOpen(); renderPanel(); break; }
     case "addgrp": openPicker(b.dataset.g); break;
     case "addany": openPicker(null); break;
     case "pkclose": closePicker(); break;
-    case "pksub": PK.sub = b.dataset.s; renderPicker(); $("pklist").scrollTop = 0; break;
-    case "pksubback": PK.sub = "all"; renderPicker(); $("pklist").scrollTop = 0; break;
+    case "pksub": PK.sub = b.dataset.s; renderPicker(); navAnim($("pklist")); $("pklist").scrollTop = 0; break;
+    case "pksubback": PK.sub = "all"; renderPicker(); navAnim($("pklist"), true); $("pklist").scrollTop = 0; break;
     case "addgrp_old": { F.g = b.dataset.g; F.sub = "all"; F.q = ""; $("q").value = ""; F.q2 = ""; $("q2").value = ""; F.type.clear(); F.eq.clear();
       $("panel").classList.remove("open"); renderLibrary(); const el = $("groups"); window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 80));
       const G = GROUPS.find(x=>x.k===F.g); toast(`מציג תרגילי ${G?G.he:""}. אפשר לחפש בתוך ${G?G.he:"הקטגוריה"} או ללחוץ +`); break; }
@@ -5740,7 +5745,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796678750";
+const APPV = "1796678806";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
