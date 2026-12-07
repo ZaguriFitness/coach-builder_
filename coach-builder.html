@@ -4819,6 +4819,9 @@ function docRows(t){
       const items = d.items.filter(it => areaOf(it) === G.k);
       if (items.length) secs.push({title:G.he, items});
     }
+    // exercises outside the body areas (shown as "אחר" in the program) go into the document too
+    const other = d.items.filter(it => !GROUPS.some(G => G.k === areaOf(it)));
+    if (other.length) secs.push({title:"אחר", items:other});
     return {name:d.name, secs};
   }).filter(d => d.secs.length);
   return days.length ? days : [{name:(t.days[0]||{}).name||"", secs:[]}];
@@ -5737,7 +5740,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796667872";
+const APPV = "1796671438";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
