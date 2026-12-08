@@ -4918,8 +4918,8 @@ async function buildProgramCanvas(t, doneOn){
     ctx.fillStyle = "#FFF9E0"; ctx.fillRect(pad, pad + 108, 34, 26); ctx.fillStyle = "#F7D35C"; ctx.fillRect(pad + 30, pad + 108, 4, 26);
     ctx.fillStyle = DOC.ink; ctx.textAlign = "left"; ctx.fillText(lt, pad + 44, pad + 110); ctx.textAlign = "right"; }
   else if (doneOn){   // the date the workout takes place, chosen when sending
-    const lt = "תאריך האימון: " + dayFromIso(doneOn).toLocaleDateString("he-IL"); ctx.font = "700 24px " + FB; ctx.fillStyle = DOC.ink;
-    ctx.textAlign = "left"; ctx.fillText(lt, pad, pad + 110); ctx.textAlign = "right"; }
+    const lt = "תאריך האימון: " + dayFromIso(doneOn).toLocaleDateString("he-IL"); ctx.font = "700 28px " + FB; ctx.fillStyle = DOC.ink;
+    ctx.textAlign = "left"; ctx.fillText(lt, pad, pad + 14); ctx.textAlign = "right"; }
   let y = pad + 150;
   const hline = (yy, col, wdt) => { ctx.strokeStyle = col || DOC.line; ctx.lineWidth = wdt || 1.5; ctx.beginPath(); ctx.moveTo(pad, yy); ctx.lineTo(W - pad, yy); ctx.stroke(); };
   for (const d of days){
@@ -5769,7 +5769,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796751091";
+const APPV = "1796751121";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
