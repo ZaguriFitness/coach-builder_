@@ -189,7 +189,7 @@ html::-webkit-scrollbar{display:none;width:0}
 .it{border:1.5px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px;background:var(--chalk)}
 .ith{cursor:pointer;display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:6px;align-items:start}
 /* the number is the handle for dragging an exercise up / down */
-.exn,.itt{touch-action:manipulation}
+.exn,.itt,.dhead h2{touch-action:manipulation}
 .it .itn{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
 .it.lift{position:relative;z-index:5;transition:scale .18s ease,box-shadow .18s ease!important;box-shadow:0 18px 40px rgba(0,0,0,.32);scale:1.03}
 .it.settle{position:relative;z-index:5;transition:transform .24s cubic-bezier(.2,.8,.2,1),scale .24s ease,box-shadow .24s ease!important}
@@ -4690,7 +4690,7 @@ function openInfo(id){
         ${harder.length?`<div class="altrow"><span class="ft">קשה יותר</span>${harder.map(chip).join("")}</div>`:""}
         ${alt.length?`<div class="altrow"><span class="ft">ציוד אחר</span>${alt.map(chip).join("")}</div>`:""}</div></div>`:""}
     </div>
-    <div class="dfoot"><span class="tgt" id="dtgt">${esc(b.tgt)}</span><button type="button" class="ghost" data-act="rename" data-id="${esc(id)}">✎ שינוי שם</button><button type="button" class="ghost" data-act="recat" data-id="${esc(id)}">⇄ קטגוריה</button>${e.own?`<button type="button" class="danger" data-act="delown" data-id="${esc(id)}">מחק תרגיל</button>`:""}<button type="button" class="primary${b.on?" on":""}" id="dbtn" data-act="dadd" data-id="${esc(id)}">${b.txt}</button></div>`, true);
+    <div class="dfoot"><span class="tgt" id="dtgt">${esc(b.tgt)}</span><button type="button" class="ghost" data-act="recat" data-id="${esc(id)}">⇄ קטגוריה</button>${e.own?`<button type="button" class="danger" data-act="delown" data-id="${esc(id)}">מחק תרגיל</button>`:""}<button type="button" class="primary${b.on?" on":""}" id="dbtn" data-act="dadd" data-id="${esc(id)}">${b.txt}</button></div>`, true);
   if (fr){ const host = $("tdhost"); if (host) TD.mount(host, fr, false, {mus, en:e.en, eq:e.eq}); }
   if (e.own){ const c = CUSTOM.find(c => c.id === id); if (c && c.nb) nbThumbs($("d-nbth"), c.nb);
     // the coach's own text, kept as it is typed
@@ -5527,12 +5527,12 @@ const mainEl = () => document.querySelector("#layout > main"), pbodyEl = () => d
 let nameTap = null, nameTapPass = false;
 document.addEventListener("click", ev => {
   if (nameTapPass) return;
-  const nm = ev.target.closest && ev.target.closest(".exn, .itt"); if (!nm) return;
-  const row = nm.closest(".exb, .ith"), act = nm.closest("[data-act]");
-  const id = row && (row.classList.contains("exb") ? row.dataset.id : (row.querySelector(".itn") || {}).dataset?.id);
+  const nm = ev.target.closest && ev.target.closest(".exn, .itt, #mbox .dhead h2"); if (!nm) return;
+  const row = nm.closest(".exb, .ith, .dhead"), act = nm.closest("[data-act]");
+  const id = row && (row.classList.contains("dhead") ? INFOID : row.classList.contains("exb") ? row.dataset.id : (row.querySelector(".itn") || {}).dataset?.id);
   if (!id || !act) return;
   ev.stopPropagation(); ev.preventDefault();
-  if (nameTap && nameTap.nm === nm){ clearTimeout(nameTap.tm); nameTap = null; openRename(id, true); return; }
+  if (nameTap && nameTap.nm === nm){ clearTimeout(nameTap.tm); nameTap = null; openRename(id, !row.classList.contains("dhead")); return; }
   if (nameTap) clearTimeout(nameTap.tm);
   nameTap = {nm, tm:setTimeout(() => { nameTap = null; nameTapPass = true; try { act.click(); } finally { nameTapPass = false; } }, 260)};
 }, true);
@@ -5766,7 +5766,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796739477";
+const APPV = "1796739778";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
