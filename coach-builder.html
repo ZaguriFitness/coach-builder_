@@ -5088,13 +5088,13 @@ function tmTick(){ cancelAnimationFrame(TM.raf); if (TM.st !== "run") return;
   if (left <= 0){ tmStop("done", 0); ringRest(); return; }
   tmPaint(); TM.raf = requestAnimationFrame(tmTick); }
 function tmAct(a){
-  // "בחר": the chosen time waits on the second screen; it starts only with "התחל"
-  if (a === "tmpick"){ tmKeep(); if (!rsRead()){ toast("בחרו זמן"); return; } TM.view = "run"; tmRender(); tmStop("ready", TM.total); return; }
+  // "בחר": the countdown starts at once from the chosen time
+  if (a === "tmpick"){ tmKeep(); if (!rsRead()){ toast("בחרו זמן"); return; } TM.view = "run"; tmRender(); tmRun(TM.total); return; }
   if (a === "tmgo"){
     if (TM.st === "run"){ tmStop("pause", Math.max(0, (TM.end - Date.now())/1000)); return; }
     if (TM.st === "pause" && TM.left > 0){ tmRun(TM.left); return; }
     tmRun(TM.total); return; }                        // after איפוס or the end: again from the chosen time
-  if (a === "tmreset"){ tmStop("ready", TM.total); return; }  // stops and goes back to the chosen time
+  if (a === "tmreset"){ tmRun(TM.total); return; }  // back to the full chosen time and counting again
   if (a === "tmback"){ tmStop("idle", 0); TM.view = "pick"; tmRender(); return; }  // stops, back to the wheels
 }
 function ringRest(){
@@ -5766,7 +5766,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796740263";
+const APPV = "1796749098";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
