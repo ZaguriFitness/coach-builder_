@@ -4123,7 +4123,7 @@ function openPicker(g){
   if (!G) setTimeout(() => { const q = $("pkq"); q.readOnly = false; q.focus(); }, 60);
 }
 // from the picker: an exercise already in the program opens its row in the program (sets, reps, weight)
-function goToItem(id){ const d = curDay(), it = d && d.items.find(x => x.x === id); if (!it) return;
+function goToItem(id){ const d = curDay(), it = d && d.items.find(x => x.x === id); if (!it) return; OPENIT.add(it);
   $("picker").hidden = true; PCAT = areaOf(it) || null; setView("lib"); $("panel").classList.add("open"); renderPanel();
   requestAnimationFrame(() => { const i = curDay().items.indexOf(it), row = document.querySelector(`#panel li.it[data-i="${i}"]`); if (!row) return;
     row.scrollIntoView({block:"start"}); row.classList.add("flash"); setTimeout(() => row.classList.remove("flash"), 1600);
@@ -4629,8 +4629,9 @@ function infoBtn(id){
   if (!t) return {txt:"+ הכנס לתוכנית", tgt:"עוד אין מתאמן נבחר", on:false};
   return {txt: on ? "הסר מהתוכנית" : "+ הכנס לתוכנית", tgt:`${t.name} · ${d.name}`, on};
 }
+let INFOID = null;   // the exercise whose explanation is open
 function openInfo(id){
-  const e = BYID[id]; if (!e) return;
+  const e = BYID[id]; if (!e) return; INFOID = id;
   // an own exercise shows only what the coach wrote: no animation, muscles or text are made up for it
   let fr = null; if (!e.own) try { fr = ILLV.zframes(e); } catch(err){ fr = null; }
   const mus = e.own ? [[],[]] : MUSX[e.id] || MUS[(e.g0||e.g)+"."+(e.sub0||e.sub)] || [[],[]];
@@ -5518,7 +5519,7 @@ document.addEventListener("click", ev => {
 }, true);
 document.addEventListener("click", ev => {
   const b = ev.target.closest("[data-act]");
-  if (ev.target === $("modal")) { if (downOnOverlay) closeModal(); downOnOverlay = false; return; }
+  if (ev.target === $("modal")) { if (downOnOverlay){ const back = $("mbox").querySelector(".dhead") && INFOID; closeModal(); if (back && !$("picker").hidden && inDay(back)) goToItem(back); } downOnOverlay = false; return; }
   if (!b) { if (armed && !ev.target.closest(".danger")) { armed = null; renderPanel(); } return; }
   const a = b.dataset.act, t = cur();
   if (a !== "delT" && a !== "delDay" && armed){ armed = null; }
@@ -5551,7 +5552,9 @@ document.addEventListener("click", ev => {
       openNotes({obj:c, title:c.he, save:() => saveCustom(), done:() => { if (c.nb && !nbHas(c.nb)) delete c.nb; saveCustom(); rebuild(); nbThumbs($("d-nbth"), c.nb || []); }}); break; }
     case "skins": openSkins(); break;
     case "skin": setSkin(b.dataset.k); break;
-    case "cancel": pendingAdd = null; closeModal(); break;
+    case "cancel": { pendingAdd = null; const back = $("mbox").querySelector(".dhead") && INFOID; closeModal();
+      // closing an exercise explanation from the picker: straight back to that exercise's sets in the program
+      if (back && !$("picker").hidden && inDay(back)) goToItem(back); break; }
     case "info": case "open": if (a === "info" && !$("picker").hidden && inDay(b.dataset.id)){ goToItem(b.dataset.id); break; } openInfo(b.dataset.id); break;
     case "rename": openRename(b.dataset.id); break;
     case "recat": openRecat(b.dataset.id); break;
@@ -5576,8 +5579,7 @@ document.addEventListener("click", ev => {
       renderChooser(); break; }
     case "dadd": { const id = b.dataset.id; if (!cur()){ toggle(id); break; }
       // adding from the exercise window: put it in and go straight to the program, inside that body area
-      if (!inDay(id)){ toggle(id); const e = BYID[id]; closeModal(); $("picker").hidden = true; setAdding(false); setView("lib");
-        PCAT = e ? e.g : null; renderPanel(); $("panel").classList.add("open"); break; }
+      if (!inDay(id)){ toggle(id); closeModal(); setAdding(false); goToItem(id); break; }
       toggle(id); const s2 = infoBtn(id); const db2 = $("dbtn"); if (db2){ db2.textContent = s2.txt; db2.classList.toggle("on", s2.on); } $("dtgt") && ($("dtgt").textContent = s2.tgt); break; }
     case "home": if (F.m){ const k = F.m; F.m = null; if (F.fromAtlas){ location.href = "anatomy/index.html#sel=" + k; break; } }
       if (F.g && F.sub !== "all" && !F.q2.trim()){ F.sub = "all"; renderLibrary(); navAnim(mainEl(), true); window.scrollTo(0, 0); break; }   // back from a sub-group to the area
@@ -5745,7 +5747,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796683318";
+const APPV = "1796739372";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
