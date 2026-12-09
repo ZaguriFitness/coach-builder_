@@ -881,7 +881,7 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
   <header class="apphead homeonly">
     <a class="homelink" href="#" data-act="gohome" aria-label="CoachBuilder, למסך הראשי"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#141414"/><rect x=".75" y=".75" width="46.5" height="46.5" rx="11.25" fill="none" style="stroke:var(--k4)" stroke-opacity=".55" stroke-width="1.5"/>
       <svg x="5" y="5" width="38" height="38" viewBox="0 0 100 100"><rect x="16" y="16" width="68" height="68" fill="none" style="stroke:var(--k4)" stroke-width="5"/><g stroke="#8d8378" stroke-width="4" stroke-linecap="round" opacity=".8"><path d="M50 40 22 25M50 40 78 25M50 60 31 82M50 60 69 82"/></g><g stroke="#F3E7D6" stroke-linecap="round"><path d="M21 41H79" stroke-width="5"/><path d="M50 33v27" stroke-width="9"/><path d="M50 58 45 84M50 58l5 26" stroke-width="6"/></g><circle cx="50" cy="25" r="7" fill="#F3E7D6"/></svg></svg>
-    <div class="htxt"><h1 dir="ltr">CoachBuilder</h1><p class="tagline">תוכניות אימון למאמנים</p></div></a>
+    <div class="htxt"><h1 dir="ltr">CoachBuilder</h1></div></a>
     <button type="button" class="skinbtn" data-act="skins" aria-label="צבעים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.9.7-1.5 1.6-1.5H16a5 5 0 0 0 5-5c0-4.3-4-7.8-9-7.8z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg></button>
     <div class="hcloud" id="cloud"></div>
   </header>
@@ -3152,7 +3152,9 @@ function poseModel(Mo,k,cfg){
     if(pen>0.2){d.y+=pen;B.root.position.y+=pen/MS;Mo.grp.updateMatrixWorld(true);solveLimbs();}}
   // fingers: closed around a bar / ring / pole, open on the floor, relaxed when free
   for(const s of ["L","R"]){const fb=B["fing"+s];if(!fb) continue;const t=tg["uarm"+s],grip=t.c&&(t.c.t==="bar"||t.c.t==="ring"||t.c.t==="pole");
-    const th=grip?0.3+1.45*t.w:(t.c&&(t.c.t==="flat"||t.c.t==="wall")?0.3*(1-t.w)+0.05*t.w:0.3);
+    // a barbell, dumbbell or kettlebell in the hands: the fingers wrap all the way round the handle
+    const held=cfg.grip&&!(t.c&&(t.c.t==="flat"||t.c.t==="wall"));
+    const th=held?2.05:grip?0.3+1.45*t.w:(t.c&&(t.c.t==="flat"||t.c.t==="wall")?0.3*(1-t.w)+0.05*t.w:0.3);
     fb.quaternion.setFromAxisAngle(new T.Vector3().crossVectors(v(HAND_F[s]),v(HAND_N[s])).normalize(),th);}
   Mo.grp.updateMatrixWorld(true);
   Mo.tg=tg;Mo.d=d;Mo.side={[KL]:"L",[KR]:"R"};
@@ -3296,7 +3298,7 @@ function build(host,frames,opt){opt=opt||{};
   // anatomy model in place of the mannequin when it has loaded
   let Mo=null;const f00=frames[0]||{};
   let mCfg=null;
-  if(opt.model){try{Mo=makeModel(opt.model,opt.act||new Float32Array(32),opt.drawn);scene.add(Mo.grp);mCfg=modelCfg(frames,keys,opt.model);
+  if(opt.model){try{Mo=makeModel(opt.model,opt.act||new Float32Array(32),opt.drawn);scene.add(Mo.grp);mCfg=modelCfg(frames,keys,opt.model);if(/^(bb|db|kb)$/.test(opt.eq||"")) mCfg.grip=true;
     for(const s of segs) s.m.visible=false;for(const n in joints) joints[n].m.visible=false;head.visible=false;}catch(e){Mo=null;}}
   // equipment
   const GY=ILLV.GY, dyn=[], seen=new Set();
@@ -5901,7 +5903,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796835539";
+const APPV = "1796835615";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
