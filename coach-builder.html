@@ -3280,7 +3280,7 @@ function build(host,frames,opt){opt=opt||{};
   renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.setSize(W(),HGT);
   if(opt.model){renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=opt.drawn?0.85:1.15;}
   const cv=renderer.domElement;cv.className="tdcv";host.prepend(cv);
-  const scene=new T.Scene(), cam=new T.PerspectiveCamera(opt.fov||35,W()/HGT,1,4000);
+  const scene=new T.Scene(), cam=new T.PerspectiveCamera(opt.fov||35,W()/HGT,1,4000);let shadowsOn=false;
   const hemi=new T.HemisphereLight(0xffffff,0x667070,0.95);scene.add(hemi);
   const dl=new T.DirectionalLight(0xffffff,0.75);dl.position.set(180,320,260);scene.add(dl);
   if(opt.drawn){   // a soft studio around the model for the polish, and cool rim lights that draw its outline
@@ -3543,7 +3543,15 @@ function build(host,frames,opt){opt=opt||{};
     x.globalCompositeOperation="destination-in";x.fillStyle=gr;x.fillRect(0,0,1024,1024);
     const tx=new T.CanvasTexture(c);tx.anisotropy=8;if(opt.model) tx.encoding=T.sRGBEncoding;eqTex.push(tx);const k0=keys[0],cx=k0&&k0.pelv?k0.pelv[0]:60;
     const fm=new T.MeshStandardMaterial({map:tx,transparent:true,roughness:0.85,metalness:0,depthWrite:false});if(opt.model) fm.color.convertSRGBToLinear();
-    const fl=new T.Mesh(new T.PlaneGeometry(420,420),fm);fl.rotation.x=-Math.PI/2;fl.position.set(cx-20,FY-0.2,0);fl.renderOrder=-1;scene.add(fl);}
+    const fl=new T.Mesh(new T.PlaneGeometry(420,420),fm);fl.rotation.x=-Math.PI/2;fl.position.set(cx-20,FY-0.2,0);fl.renderOrder=-1;scene.add(fl);
+    // real cast shadows from the key light: the body, bar and bench throw them on the floor and on each other
+    renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+    const cy=k0&&k0.pelv?k0.pelv[1]:FY+60,dir=new T.Vector3(200,280,140).normalize();
+    dl.target.position.set(cx,cy,0);scene.add(dl.target);dl.position.copy(dl.target.position).addScaledVector(dir,420);
+    dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);dl.shadow.bias=-0.0006;dl.shadow.normalBias=0.6;dl.shadow.radius=5;
+    Object.assign(dl.shadow.camera,{left:-170,right:170,top:170,bottom:-170,near:150,far:750});dl.shadow.camera.updateProjectionMatrix();
+    const sf=new T.Mesh(new T.PlaneGeometry(420,420),new T.ShadowMaterial({opacity:0.55,depthWrite:false}));sf.rotation.x=-Math.PI/2;sf.position.set(cx-20,FY,0);sf.receiveShadow=true;sf.renderOrder=0;scene.add(sf);
+    shadowsOn=true;}
     for(const q of f0.props3d||[]) if(q.slab){const [a,c,wd,th]=q.slab,len=Math.hypot(c[0]-a[0],c[1]-a[1]),m=new T.Mesh(new T.BoxGeometry(len,th,wd),mEq);
       m.position.set((a[0]+c[0])/2,(a[1]+c[1])/2,0);m.rotation.z=Math.atan2(c[1]-a[1],c[0]-a[0]);scene.add(m);}
     for(const q of f0.props3d||[]) if(q.post) staticCyl([q.post[0][0],q.post[0][1],0],[q.post[1][0],q.post[1][1],0],2.2);
@@ -3792,7 +3800,8 @@ function build(host,frames,opt){opt=opt||{};
   function loop(){if(!alive) return;cancelAnimationFrame(raf);
     const sec=(performance.now()-t0)/1000;tPaused=sec*1000;if(Mo)Mo.uTime.value=sec;pose(frameAt(sec));renderer.render(scene,cam);
     if(playing) raf=requestAnimationFrame(loop);}
-  pose(keys[0]);renderer.render(scene,cam);if(playing) loop();
+  pose(keys[0]);if(shadowsOn) scene.traverse(o=>{if(o.isMesh&&!(o.material&&o.material.isShadowMaterial)&&!(o.material&&o.material.transparent)){o.castShadow=true;o.receiveShadow=!o.isSkinnedMesh;}});
+  renderer.render(scene,cam);if(playing) loop();
   const ro=new ResizeObserver(()=>{renderer.setSize(W(),HGT);cam.aspect=W()/HGT;cam.updateProjectionMatrix();renderer.render(scene,cam);});ro.observe(host);
   return {stop(){alive=false;cancelAnimationFrame(raf);ro.disconnect();if(Mo)Mo.dispose();renderer.dispose();cyl.dispose();sph.dispose();tor.dispose();eqGeo.forEach(g=>g.dispose());eqTex.forEach(x=>x.dispose());cv.remove();},
     // for tests: show one moment of the timeline from a chosen angle
@@ -6095,7 +6104,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796855722";
+const APPV = "1796856181";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
