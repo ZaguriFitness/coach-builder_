@@ -99,7 +99,7 @@ body.adding .searchbar{top:calc(env(safe-area-inset-top,0px) + 68px)}
 .picker{position:fixed;inset:0;z-index:45;background:var(--bg);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 .pkwrap{height:100%;display:flex;flex-direction:column;max-width:1000px;margin:0 auto}
 .pkhead{padding:14px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:grid;gap:10px;border-bottom:1.5px solid var(--line);position:relative}
-.pktop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.pktop{display:flex;justify-content:flex-start;align-items:flex-start;gap:10px}
 .pkfoot{padding:10px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));border-top:1.5px solid var(--line);display:flex}
 .pkclose{font-weight:700}
 .pksearch{margin:0}.pksearch input{border-color:var(--accent)}
@@ -930,7 +930,7 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
 <div class="picker" id="picker" hidden dir="rtl" role="dialog" aria-modal="true" aria-labelledby="pktitle">
   <div class="pkwrap">
     <div class="pkhead">
-      <div class="pktop"><div><h2 id="pktitle"></h2><div class="pmeta" id="pkfor"></div></div><button type="button" class="xbtn" data-act="pkclose" aria-label="חזרה"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+      <div class="pktop"><button type="button" class="xbtn" data-act="pkclose" aria-label="חזרה"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><div><h2 id="pktitle"></h2><div class="pmeta" id="pkfor"></div></div></div>
       <div class="pksrow"><div class="catsearch pksearch"><input id="pkq" type="search" autocomplete="off" enterkeyhint="search" placeholder="חיפוש"></div><button type="button" class="ghost accent pkown" data-act="pkown">+ תרגיל משלי</button></div>
     </div>
     <div class="pkbody" id="pklist"></div>
@@ -6064,7 +6064,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796849732";
+const APPV = "1796849755";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
