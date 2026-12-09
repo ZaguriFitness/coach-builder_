@@ -4552,7 +4552,7 @@ function renderPicker(){
   if (!list.length){ $("pklist").innerHTML = `<div class="empty">לא נמצאו תרגילים</div>`; return; }
   // same as the library: sub-group buttons first, then the exercises of the chosen one
   if (PK.sub && PK.sub !== "all" && G.subs[PK.sub]){ const xs = list.filter(e => e.sub === PK.sub);
-    $("pklist").innerHTML = `<div class="subhead"><button type="button" class="xbtn pkback" data-act="pksubback" aria-label="חזרה לקבוצות"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><h3>${esc(G.subs[PK.sub])} <small class="en" dir="ltr">${SUBEN[G.k+"."+PK.sub]||""}</small></h3><span>${xs.length} תרגילים</span></div><ul class="list">${xs.map(card).join("")}</ul>`; return; }
+    $("pklist").innerHTML = `<div class="subhead"><h3>${esc(G.subs[PK.sub])} <small class="en" dir="ltr">${SUBEN[G.k+"."+PK.sub]||""}</small></h3><span>${xs.length} תרגילים</span></div><ul class="list">${xs.map(card).join("")}</ul>`; return; }
   $("pklist").innerHTML = `<div class="subtiles">${Object.entries(G.subs).map(([k,v]) => { const n = list.filter(e => e.sub === k).length; if (!n) return "";
     return `<button type="button" class="subtile" data-act="pksub" data-s="${k}"><span class="stx"><b>${esc(v)}</b><small dir="ltr">${SUBEN[G.k+"."+k]||""}</small></span><span class="stn">${n} תרגילים</span><i aria-hidden="true">‹</i></button>`; }).join("")}</div>`
     + (list.some(e => !G.subs[e.sub]) ? `<ul class="list">${list.filter(e => !G.subs[e.sub]).map(card).join("")}</ul>` : "");
@@ -6106,7 +6106,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796858649";
+const APPV = "1796858740";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
