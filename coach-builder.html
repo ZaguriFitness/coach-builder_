@@ -2713,7 +2713,7 @@ function addCurl(sh,cu){if(!cu) return;Object.assign(sh.uniforms,{uCurl:cu.uCurl
     acc=c=>`{float iu=float(abs(skinIndex.${c}-${UL})<0.5||abs(skinIndex.${c}-${UR})<0.5),io=float(${is(c,cu.ti)});sL+=float(abs(skinIndex.${c}-${UL})<0.5)*skinWeight.${c};
  vec4 q=boneMat${c.toUpperCase()}*skinVertex*skinWeight.${c};pu+=q*iu;po+=q*io;wu+=skinWeight.${c}*iu;wo+=skinWeight.${c}*io;}`;
   sh.vertexShader=sh.vertexShader.replace("#include <skinning_vertex>",`#include <skinning_vertex>
- #define JEXP 3.0
+ #define JEXP 12.0
  {vec4 pu=vec4(0.0),po=vec4(0.0);float wu=0.0,wo=0.0,sL=0.0;${["x","y","z","w"].map(acc).join("")}
   if(wu>0.02&&wo>0.02&&wu+wo>0.97){vec3 J=sL>0.0?uJL:uJR;vec3 a=po.xyz/wo-J,b=pu.xyz/wu-J;float t=pow(wu/(wu+wo),JEXP);vec3 m=mix(a,b,t);
    if(length(m)>1e-3) transformed=(bindMatrixInverse*vec4(J+normalize(m)*mix(length(a),length(b),t),1.0)).xyz;}}`);
@@ -2733,7 +2733,17 @@ void curlBend(vec3 p,vec3 n,out vec3 po,out vec3 no){po=p;no=n;
  po=mix(p,b,w); no=normalize(mix(n,n2,w));}
 `+sh.vertexShader.replace("#include <beginnormal_vertex>","#include <beginnormal_vertex>\n vec3 cbPos; curlBend(position,objectNormal,cbPos,objectNormal);")
     .replace("#include <begin_vertex>","#include <begin_vertex>\n transformed=cbPos;");}
-function makeModel(M,act,drawn){
+// armpit skin that carries a little forearm weight is dragged out into a fin when the arm is raised: skin above the
+// middle of the upper arm does not follow the forearm (its share goes to the upper arm)
+function fixArmWeights(M){if(M.geo._armfix) return;M.geo._armfix=1;const B=n=>M.meta.bones.find(b=>b.name===n),I=n=>M.meta.bones.findIndex(b=>b.name===n);
+  const P=M.geo.attributes.position,SI=M.geo.attributes.skinIndex.array,SW=M.geo.attributes.skinWeight.array;
+  for(const s of ["L","R"]){const u=I("uarm"+s),f=I("farm"+s),h=I("hand"+s),a=B("uarm"+s).head,e=B("farm"+s).head;if(u<0||f<0) continue;
+    const d=[e[0]-a[0],e[1]-a[1],e[2]-a[2]],L2=d[0]*d[0]+d[1]*d[1]+d[2]*d[2];
+    for(let i=0;i<P.count;i++){let ju=-1,mv=0;for(let j=0;j<4;j++){if(SI[i*4+j]===u) ju=j;}if(ju<0) continue;
+      const tt=((P.getX(i)-a[0])*d[0]+(P.getY(i)-a[1])*d[1]+(P.getZ(i)-a[2])*d[2])/L2;if(tt>0.6) continue;
+      for(let j=0;j<4;j++) if(SI[i*4+j]===f||SI[i*4+j]===h){mv+=SW[i*4+j];SW[i*4+j]=0;}SW[i*4+ju]+=mv;}}
+  M.geo.attributes.skinWeight.needsUpdate=true;}
+function makeModel(M,act,drawn){fixArmWeights(M);
   const T=window.THREE, bones={}, list=[];
   for(const bd of M.meta.bones){const bn=new T.Bone();bn.name=bd.name;bones[bd.name]=bn;list.push(bn);
     const p=bd.parent?M.meta.bones.find(x=>x.name===bd.parent).head:[0,0,0];
@@ -6005,7 +6015,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796842093";
+const APPV = "1796844256";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
