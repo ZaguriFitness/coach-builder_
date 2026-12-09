@@ -720,6 +720,30 @@ body.npopen .panel{padding-bottom:340px}
 .whub2{fill:#0d0d0d;stroke:var(--k4);stroke-width:1.5;stroke-opacity:.8}
 
 .bcards{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(100%,560px);margin:6px auto 20px}
+/* app-wide screen transitions (View Transitions): forward slides in from the left (RTL), back from the right,
+   windows pop in, tabs crossfade; the bottom bar stays put */
+#tabs{view-transition-name:tabbar}
+.modal{view-transition-name:mback}.mbox{view-transition-name:mbox}
+@media (prefers-reduced-motion:no-preference){
+::view-transition-group(*){animation-duration:.34s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+html[data-nav="f"]::view-transition-old(root){animation:vtOutF .34s cubic-bezier(.2,.8,.2,1) both}
+html[data-nav="f"]::view-transition-new(root){animation:vtInF .34s cubic-bezier(.2,.8,.2,1) both}
+html[data-nav="b"]::view-transition-old(root){animation:vtOutB .34s cubic-bezier(.2,.8,.2,1) both}
+html[data-nav="b"]::view-transition-new(root){animation:vtInB .34s cubic-bezier(.2,.8,.2,1) both}
+html[data-nav="t"]::view-transition-old(root){animation:vtFadeOut .2s ease both}
+html[data-nav="t"]::view-transition-new(root){animation:vtUp .3s cubic-bezier(.2,.8,.2,1) both}
+html[data-nav="m"]::view-transition-old(root),html[data-nav="m"]::view-transition-new(root){animation:none}
+::view-transition-new(mbox):only-child{animation:vtPop .3s cubic-bezier(.2,.9,.25,1.05) both}
+::view-transition-old(mbox):only-child{animation:vtDrop .2s ease both}
+::view-transition-new(mback):only-child{animation:vtFadeIn .25s ease both}
+::view-transition-old(mback):only-child{animation:vtFadeOut .2s ease both}
+@keyframes vtInF{from{opacity:0;transform:translateX(-22%)}}@keyframes vtOutF{to{opacity:0;transform:translateX(10%)}}
+@keyframes vtInB{from{opacity:0;transform:translateX(22%)}}@keyframes vtOutB{to{opacity:0;transform:translateX(-10%)}}
+@keyframes vtUp{from{opacity:0;transform:translateY(14px)}}@keyframes vtFadeIn{from{opacity:0}}@keyframes vtFadeOut{to{opacity:0}}
+@keyframes vtPop{from{opacity:0;transform:scale(.9) translateY(18px)}}@keyframes vtDrop{to{opacity:0;transform:scale(.95) translateY(10px)}}
+/* browsers without View Transitions: windows still pop in */
+html.novt .modal:not([hidden]){animation:vtFadeIn .22s ease}html.novt .modal:not([hidden]) .mbox{animation:vtPop .3s cubic-bezier(.2,.9,.25,1.05)}
+}
 @media (prefers-reduced-motion:no-preference){.navf{animation:navf .32s cubic-bezier(.2,.8,.2,1)}.navb{animation:navb .32s cubic-bezier(.2,.8,.2,1)}
 @keyframes navf{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}@keyframes navb{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}}
 .bc{position:relative;display:block;aspect-ratio:84/94;padding:0;border-radius:22px;overflow:hidden;cursor:pointer;color:var(--ink);text-align:right;
@@ -4479,6 +4503,7 @@ function renderTabs(){
 new MutationObserver(() => renderTabs()).observe($("panel"), {attributes:true, attributeFilter:["class"]});
 $("tabs").addEventListener("click", ev => {
   const b = ev.target.closest(".tab"); if (!b) return;
+  if (VTOK && !vtPass){ vtRun(b.id === "tabTimer" ? "m" : "t", () => b.click()); return; }
   if (b.id === "tabTimer"){ openRestSet(); return; }
   const v = b.dataset.v;
   if (!$("picker").hidden) $("picker").hidden = true;
@@ -5524,7 +5549,17 @@ function rsRead(){ const H = 44, m = $("rsm") ? Math.round($("rsm").scrollTop / 
 let downOnOverlay = false;
 document.addEventListener("pointerdown", ev => { downOnOverlay = ev.target === $("modal"); }, true);
 // double-tap an exercise name (exercise list or a trainee's program) = rename it. A single tap keeps its usual action, a moment later
-function navAnim(el, back){ if (!el) return; el.classList.remove("navf", "navb"); void el.offsetWidth; el.classList.add(back ? "navb" : "navf");
+// screen transitions: the change is drawn inside a View Transition (when the browser has it)
+const VTOK = !!document.startViewTransition && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+if (!VTOK) document.documentElement.classList.add("novt");
+let vtPass = false;
+function vtRun(nav, fn){ document.documentElement.dataset.nav = nav;
+  try { document.startViewTransition(() => { vtPass = true; try { fn(); } finally { vtPass = false; } }); } catch(e){ vtPass = true; try { fn(); } finally { vtPass = false; } } }
+// which taps move to another screen (f = deeper, b = back, m = a window opens / closes)
+const NAVA = {grp:"f", sub:"f", gopen:"f", pick:"f", care:"f", pksub:"f", addgrp:"f", ownnb:"f", notes:"f",
+  home:"b", gback:"b", backtr:"b", careback:"b", pksubback:"b", pkclose:"b", gohome:"b",
+  info:"m", open:"m", cancel:"m", send:"m", hist:"m", ttype:"m", itmenu:"m", skins:"m", acct:"m", progadd:"m"};
+function navAnim(el, back){ if (!el || VTOK) return; el.classList.remove("navf", "navb"); void el.offsetWidth; el.classList.add(back ? "navb" : "navf");
   el.addEventListener("animationend", () => el.classList.remove("navf", "navb"), {once:true}); }
 const mainEl = () => document.querySelector("#layout > main"), pbodyEl = () => document.querySelector("#panel .pbody");
 let nameTap = null, nameTapPass = false;
@@ -5541,9 +5576,10 @@ document.addEventListener("click", ev => {
 }, true);
 document.addEventListener("click", ev => {
   const b = ev.target.closest("[data-act]");
-  if (ev.target === $("modal")) { if (downOnOverlay){ const back = $("mbox").querySelector(".dhead") && INFOID; closeModal(); if (back && !$("picker").hidden && inDay(back)) goToItem(back); } downOnOverlay = false; return; }
+  if (ev.target === $("modal")) { if (downOnOverlay && VTOK && !vtPass){ downOnOverlay = false; vtRun("m", () => { downOnOverlay = true; $("modal").click(); }); return; } if (downOnOverlay){ const back = $("mbox").querySelector(".dhead") && INFOID; closeModal(); if (back && !$("picker").hidden && inDay(back)) goToItem(back); } downOnOverlay = false; return; }
   if (!b) { if (armed && !ev.target.closest(".danger")) { armed = null; renderPanel(); } return; }
   const a = b.dataset.act, t = cur();
+  if (VTOK && !vtPass && NAVA[a] && !(a === "grp" && b.classList.contains("bc") && b.dataset.go !== "2")){ ev.preventDefault(); vtRun(NAVA[a], () => b.click()); return; }
   if (a !== "delT" && a !== "delDay" && armed){ armed = null; }
   switch(a){
     case "pick": { setAdding(false); setView("lib"); PCAT = null; const id = b.dataset.id; if (id !== activeId){ activeId = id; activeDay = 0; } renderAll(); $("panel").classList.add("open"); break; }
@@ -5769,7 +5805,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796823244";
+const APPV = "1796824172";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
