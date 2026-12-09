@@ -4245,6 +4245,11 @@ function qscore(e, toks){
   if (asked.length && MV.some(w => !asked.includes(w) && nm.includes(norm(w)))) sc -= 4;
   return sc;
 }
+const POPN = "Barbell Bench Press;Back Squat;Deadlift;Pull-Up;Push-Up;Lat Pulldown;Leg Press;Dumbbell Bench Press;Romanian Deadlift;Seated Cable Row;Incline Dumbbell Press;Overhead Press;Seated Dumbbell Shoulder Press;Lateral Raise;Dumbbell Curl;Barbell Curl;Triceps Pushdown;Rope Pushdown;Hip Thrust;Leg Extension;Lying Leg Curl;Seated Leg Curl;Plank;Crunch;Bent-Over Barbell Row;One-Arm Dumbbell Row;Goblet Squat;Walking Lunge;Bulgarian Split Squat;Hammer Curl;Standing Calf Raise;Chin-Up;Parallel Bar Dip;Face Pull;Cable Crossover;Dumbbell Fly;Pec Deck;Incline Barbell Bench Press;Front Squat;Hanging Leg Raise;Skull Crusher;Overhead Dumbbell Extension;Rear Delt Fly;Reverse Pec Deck;Dumbbell Shrug;Barbell Shrug;Glute Bridge;Kettlebell Swing;Chest Press Machine;Shoulder Press Machine;Machine Row;T-Bar Row;Hack Squat Machine;Smith Machine Squat;Seated Calf Raise;Bodyweight Squat;Forward Lunge;Reverse Lunge;Step Up;Sumo Deadlift;Trap Bar Deadlift;Dumbbell Romanian Deadlift;Back Extension;Russian Twist;Bicycle Crunch;Side Plank;Mountain Climber;Burpee;Jumping Jack;Preacher Curl;EZ-Bar Curl;Cable Curl;Concentration Curl;Incline Dumbbell Curl;Close-Grip Bench Press;Diamond Push-Up;Bench Dip;Triceps Kickback;Overhead Cable Extension;Arnold Press;Front Raise;Cable Lateral Raise;Upright Row;Decline Bench Press;Incline Push-Up;Knee Push-Up;Dumbbell Squat;Dumbbell Step Up;Dumbbell Reverse Lunge;Lateral Lunge;Box Squat;Wall Sit;Good Morning;Stiff-Leg Deadlift;Single-Leg Romanian Deadlift;Nordic Curl;Cable Pull-Through;Adductor Machine;Abductor Machine;Sumo Squat;Cable Glute Kickback;Banded Lateral Walk;Clamshell;Donkey Kick;Fire Hydrant;Single-Leg Glute Bridge;Kettlebell Goblet Squat;Close-Grip Pulldown;Wide-Grip Lat Pulldown;Assisted Pull-Up Machine;Band-Assisted Pull-Up;Negative Pull-Up;Inverted Row;TRX Row;Dumbbell Bent-Over Row;Chest-Supported Dumbbell Row;Pendlay Row;Rope Straight-Arm Pulldown;Dumbbell Pullover;Superman;Bird Dog;Dead Bug;Reverse Crunch;Leg Raise;Sit-Up;Hanging Knee Raise;Captain's Chair Knee Raise;Cable Crunch;Ab Wheel Rollout;V-Up;Flutter Kicks;Heel Touches;Hollow Body Hold;Plank Shoulder Tap;Pallof Press;Cable Wood Chopper (High to Low);Dumbbell Side Bend;Farmer's Carry;Dumbbell Farmer's Walk;Box Jump;Squat Jump;Medicine Ball Slam;Wall Ball;Jump Rope;High Knees;Rowing Machine;Treadmill Run;Assault Bike;Spin Bike;Elliptical;Incline Walk;Stair Climber;Battle Rope Waves;Thruster;Dumbbell Thruster;Power Clean;Hang Clean;Clean and Jerk;Push Press;Kettlebell Deadlift;Kettlebell Goblet Clean;Turkish Get-Up;Band Pull-Apart;Band External Rotation;Wall Slide;Wrist Curl;Reverse Curl;Reverse Wrist Curl;Dead Hang;Weighted Pull-Up;Weighted Dip;Leg Press Calf Raise;Machine Calf Raise;Smith Machine Bench Press;Incline Smith Machine Press;Decline Dumbbell Press;Incline Cable Fly;Low-to-High Cable Fly;High-to-Low Cable Fly;Incline Dumbbell Fly;Seated Lateral Raise;Cable Rear Delt Fly;Seated Face Pull;Cable Shrug;Cat-Cow;Child's Pose;World's Greatest Stretch;Downward Dog;Hip Flexor Stretch;Pigeon Stretch;Quad Stretch;Seated Hamstring Stretch;Doorway Chest Stretch;Cross-Body Shoulder Stretch;Triceps Stretch;Butterfly Stretch;Calf Stretch;Cobra Stretch;Arm Circles;Leg Swings;Thoracic Rotation".split(";"), POPI = Object.fromEntries(POPN.map((n,i) => [n, i]));
+// how common an exercise is (lower = more common): the well-known gym staples first, then plain versions before niche gear and drills
+const RARE = /bosu|trx|ring |swiss ball|slider|sandbag|landmine|band |banded|kettlebell|single-arm|single-leg|seal|kroc|yates|meadows|jm press|tate|z press|zercher|commando|typewriter|archer|korean|svend|spanish|petersen|short-arc|quad set|heel slides|isometric|ball squeeze|hold|stretch|cars|walk|deficit|pause|tempo/i;
+function popOf(e){ if (e._pop === undefined) e._pop = e.en in POPI ? POPI[e.en] : 1000 + (RARE.test(e.en) ? 200 : 0) + e.lvl * 50; return e._pop; }
+const byPop = (a,b) => popOf(a) - popOf(b) || a.lvl - b.lvl || a.he.localeCompare(b.he, "he");
 function filtered(){
   const gq = qtoks(F.q), cq = qtoks(F.q2);
   const toks = gq.length ? gq : cq, q = toks.length > 0;
@@ -4257,7 +4262,7 @@ function filtered(){
     return true;
   }).sort((a,b) => {
     if (q){ const sa = qscore(a, toks), sb = qscore(b, toks); if (sa !== sb) return sb - sa; }
-    return a.lvl - b.lvl || a.he.localeCompare(b.he, "he"); });
+    return byPop(a, b); });
 }
 
 function inDay(id){ const d = curDay(); return d ? d.items.some(it => it.x === id) : false; }
@@ -4492,11 +4497,11 @@ function renderPicker(){
   // any exercise: search everything; each one goes into its own body area in the program by itself
   if (!G){ const toks = qtoks(PK.q);
     if (!toks.length){ $("pklist").innerHTML = ""; return; }
-    const list = EX.filter(e => matchQ(e, toks)).sort((a,b) => qscore(b, toks) - qscore(a, toks) || a.lvl - b.lvl || a.he.localeCompare(b.he, "he"));
+    const list = EX.filter(e => matchQ(e, toks)).sort((a,b) => qscore(b, toks) - qscore(a, toks) || byPop(a, b));
     $("pklist").innerHTML = list.length ? `<ul class="list">${list.slice(0, 60).map(card).join("")}</ul>` : `<div class="empty">לא נמצאו תרגילים</div>`; return; }
   const base = EX.filter(e => e.g === PK.g), toks = qtoks(PK.q);
-  const byScore = (a,b) => qscore(b, toks) - qscore(a, toks) || a.lvl - b.lvl || a.he.localeCompare(b.he, "he");
-  const list = base.filter(e => toks.length ? matchQ(e, toks) : true).sort(toks.length ? byScore : (a,b) => a.lvl - b.lvl || a.he.localeCompare(b.he, "he"));
+  const byScore = (a,b) => qscore(b, toks) - qscore(a, toks) || byPop(a, b);
+  const list = base.filter(e => toks.length ? matchQ(e, toks) : true).sort(toks.length ? byScore : byPop);
   if (toks.length){ // matches from the other areas are shown too, under their own heading, so a search never comes up empty
     const more = EX.filter(e => e.g !== PK.g && matchQ(e, toks)).sort(byScore).slice(0, 30);
     $("pklist").innerHTML = (list.length ? `<ul class="list">${list.map(card).join("")}</ul>` : "")
@@ -6059,7 +6064,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796849152";
+const APPV = "1796849423";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
