@@ -3427,9 +3427,30 @@ function build(host,frames,opt){opt=opt||{};
     if((gap||14)>16) staticBox_((px+back)/2,py+5,0,Math.abs(back-px)+4,5,6,mDark);   // arm from the column out to the pulley
     const pu=new T.Mesh(tor,mSteel);pu.position.set(px,py,pz);pu.rotation.y=Math.PI/2;pu.scale.setScalar(0.7);scene.add(pu);};
   // padded bench: pad on a steel frame (two legs and a floor rail)
-  const padBench=(cx,topY,w)=>{staticBox(cx,topY-3,0,w+4,6,28,mPad);
-    for(const dx of [-1,1]){staticBox(cx+dx*(w/2-6),(topY-6+FY)/2,0,4,topY-6-FY,4,mDark);staticBox(cx+dx*(w/2-6),FY+1.5,0,6,3,30,mDark);}
-    staticBox(cx,FY+6,0,w-12,3,4,mDark);};
+  // upholstered pad with rounded edges and a stitched seam, on a board; a steel frame with a stand at each end
+  // (post, floor foot with rubber caps) joined by a spine under the pad
+  let BT=null;const benchMats=()=>{if(BT) return BT;const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d"),d=x.createImageData(256,256);
+      for(let i=0;i<256*256;i++){const v=120+Math.random()*40;d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=v;d.data[i*4+3]=255;}x.putImageData(d,0,0);
+      const tx=new T.CanvasTexture(c);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(0.25,0.25);eqTex.push(tx);
+      const S=m=>{if(opt.model) m.color.convertSRGBToLinear();return m;};
+      BT={pad:S(new T.MeshStandardMaterial({color:0x1d1e22,roughness:0.62,metalness:0,bumpMap:tx,bumpScale:0.06})),
+        seam:S(new T.MeshStandardMaterial({color:0x5a5c63,roughness:0.8})),
+        frame:S(new T.MeshStandardMaterial({color:0x2c2f36,roughness:0.38,metalness:0.7})),
+        cap:S(new T.MeshStandardMaterial({color:0x0e0e10,roughness:0.9})),
+        board:S(new T.MeshStandardMaterial({color:0x101113,roughness:0.7}))};return BT;};
+  const rbox=(L,W,H,r,mat)=>{const s=new T.Shape(),a=L/2-r,b=W/2-r;s.moveTo(-a,-W/2);s.lineTo(a,-W/2);s.quadraticCurveTo(L/2,-W/2,L/2,-b);s.lineTo(L/2,b);s.quadraticCurveTo(L/2,W/2,a,W/2);
+      s.lineTo(-a,W/2);s.quadraticCurveTo(-L/2,W/2,-L/2,b);s.lineTo(-L/2,-b);s.quadraticCurveTo(-L/2,-W/2,-a,-W/2);
+      const bv=Math.min(1.6,H/3),g=new T.ExtrudeGeometry(s,{depth:H-2*bv,bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelSegments:4,curveSegments:8});g.rotateX(-Math.PI/2);g.translate(0,bv,0);return new T.Mesh(g,mat);};
+  const padBench=(cx,topY,w)=>{const M=benchMats(),L=w+4,g=new T.Group();
+    const pad=rbox(L,28,6,4,M.pad);pad.position.y=topY-6;g.add(pad);
+    const seam=rbox(L-1.2,26.8,0.5,3.6,M.seam);seam.position.y=topY-2.6;g.add(seam);
+    const brd=new T.Mesh(new T.BoxGeometry(L-6,1.4,24),M.board);brd.position.y=topY-6.6;g.add(brd);
+    const box=(x,y,z,a,b,c,m)=>{const q=new T.Mesh(new T.BoxGeometry(a,b,c),m||M.frame);q.position.set(x,y,z);g.add(q);};
+    const sp=topY-9.5;box(0,sp,0,L-14,4,5);
+    for(const dx of [-1,1]){const px=dx*(L/2-9),ph=sp-FY;box(px,FY+ph/2,0,5,ph,5);
+      box(px,FY+2,0,6,4,38);for(const z of [-19,19]) box(px,FY+2,z+(z>0?1.2:-1.2),6.6,4.6,2.4,M.cap);
+      box(px-dx*2.5,sp-5,0,1.5,8,5);}
+    g.position.x=cx;scene.add(g);};
   // a drawn box becomes the real thing: plyo box, machine pad, machine seat or padded bench
   const ballMat=new T.MeshStandardMaterial({color:0x5b8fb9,roughness:0.55});if(opt.model) ballMat.color.convertSRGBToLinear();
   const boxProp=q=>{const h=q.h!=null?q.h:GY+3.5-q.y,cx=q.x+q.w/2;
@@ -3472,6 +3493,24 @@ function build(host,frames,opt){opt=opt||{};
   if(f0.kind==="raw"){
     for(const q of f0.props3d||[]) if(q.pole) staticCyl([q.pole[0],q.pole[1],0],[q.pole[0],q.pole[2],0],3);
     for(const q of f0.props3d||[]) if(q.bench){const [cx,fy,w,ty]=q.bench;if(ty-fy>14) padBench(cx,ty,w); else staticBox(cx,fy+(ty-fy)/2,0,w,ty-fy,40,mPad);}
+    // barbell bench press station: two uprights behind the head with J-hooks where the bar is taken and put back
+    if(EQ_==="bb"&&/bench press/i.test(EN_)&&!/incline|decline|floor|swiss/i.test(EN_)) once(["rack"],()=>{const M=benchMats(),k0=keys[0];if(!k0||!k0.shL) return;
+      let wy=-1e9;for(const k of keys) wy=Math.max(wy,k.wrL[1]);const hy=wy+4,rx=Math.min(k0.shL[0],k0.shR[0])-16,g=new T.Group();
+      const box=(x,y,z,a,b,c,m)=>{const q=new T.Mesh(new T.BoxGeometry(a,b,c),m||M.frame);q.position.set(x,y,z);g.add(q);};
+      for(const z of [-46,46]){const h=hy+14-FY;box(rx,FY+h/2,z,5,h,5);box(rx,FY+2,z,34,4,7);for(const x of [-16,16]) box(rx+x,FY+2,z,2.4,4.6,7.6,M.cap);
+        box(rx+4.5,hy-2,z,5,2.4,5.6,mSteel);box(rx+7,hy+0.6,z,1.6,4,5.6,mSteel);   // J-hook: shelf and lip
+}
+      box(rx,FY+4.5,0,4,4,92);scene.add(g);});
+    // the opening screen stands on a gym floor: rubber tiles fading into the dark, a soft shadow under the bench
+  if(opt.drawn){const c=document.createElement("canvas");c.width=c.height=1024;const x=c.getContext("2d"),gr=x.createRadialGradient(512,512,60,512,512,512);
+    gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(0.35,"rgba(255,255,255,0.75)");gr.addColorStop(0.75,"rgba(255,255,255,0.2)");gr.addColorStop(1,"rgba(255,255,255,0)");
+    x.fillStyle="#1a1c21";x.fillRect(0,0,1024,1024);for(let i=0;i<14000;i++){x.fillStyle=`rgba(${Math.random()<0.5?0:255},${Math.random()<0.5?0:255},255,0.05)`;x.fillRect(Math.random()*1024,Math.random()*1024,2,2);}
+    x.strokeStyle="rgba(0,0,0,0.6)";x.lineWidth=3;for(let p=0;p<=1024;p+=128){x.beginPath();x.moveTo(p,0);x.lineTo(p,1024);x.stroke();x.beginPath();x.moveTo(0,p);x.lineTo(1024,p);x.stroke();}
+    const sh=x.createRadialGradient(512,512,10,512,512,190);sh.addColorStop(0,"rgba(0,0,0,0.75)");sh.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=sh;x.save();x.translate(512,512);x.scale(1.25,0.75);x.translate(-512,-512);x.fillRect(0,0,1024,1024);x.restore();
+    x.globalCompositeOperation="destination-in";x.fillStyle=gr;x.fillRect(0,0,1024,1024);
+    const tx=new T.CanvasTexture(c);tx.anisotropy=8;if(opt.model) tx.encoding=T.sRGBEncoding;eqTex.push(tx);const k0=keys[0],cx=k0&&k0.pelv?k0.pelv[0]:60;
+    const fm=new T.MeshStandardMaterial({map:tx,transparent:true,roughness:0.85,metalness:0,depthWrite:false});if(opt.model) fm.color.convertSRGBToLinear();
+    const fl=new T.Mesh(new T.PlaneGeometry(420,420),fm);fl.rotation.x=-Math.PI/2;fl.position.set(cx-20,FY-0.2,0);fl.renderOrder=-1;scene.add(fl);}
     for(const q of f0.props3d||[]) if(q.slab){const [a,c,wd,th]=q.slab,len=Math.hypot(c[0]-a[0],c[1]-a[1]),m=new T.Mesh(new T.BoxGeometry(len,th,wd),mEq);
       m.position.set((a[0]+c[0])/2,(a[1]+c[1])/2,0);m.rotation.z=Math.atan2(c[1]-a[1],c[0]-a[0]);scene.add(m);}
     for(const q of f0.props3d||[]) if(q.post) staticCyl([q.post[0][0],q.post[0][1],0],[q.post[1][0],q.post[1][1],0],2.2);
@@ -6015,7 +6054,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796845216";
+const APPV = "1796845419";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
