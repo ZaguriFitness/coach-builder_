@@ -849,10 +849,27 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
 .ghb{background:var(--card)}
 .td{background:var(--chalk)}
 .addbar{background:var(--bg)}
+/* opening screen: press the bar to enter */
+#splash{position:fixed;inset:0;z-index:10000;touch-action:none;overflow:hidden;cursor:grab;-webkit-user-select:none;user-select:none;
+  background:radial-gradient(120% 70% at 50% 42%,#0f2346 0%,#07101f 45%,#020409 100%);transition:opacity .45s ease,transform .45s cubic-bezier(.2,.8,.2,1)}
+#splash.out{opacity:0;transform:scale(1.06);pointer-events:none}
+#splash::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 47px,rgba(120,170,255,.05) 47px 48px),repeating-linear-gradient(90deg,transparent 0 47px,rgba(120,170,255,.05) 47px 48px);
+  -webkit-mask:radial-gradient(80% 60% at 50% 45%,#000,transparent);mask:radial-gradient(80% 60% at 50% 45%,#000,transparent)}
+#sphost{position:absolute;inset:0;opacity:0;transition:opacity .6s ease}
+#sphost.on{opacity:1}
+#sphost canvas{display:block;pointer-events:none}
+.spchev{position:absolute;left:50%;top:46%;width:64px;height:120px;margin-left:-32px;pointer-events:none;transition:opacity .2s}
+.spchev i{position:absolute;left:12px;width:40px;height:40px;border-top:6px solid #6fb4ff;border-left:6px solid #6fb4ff;border-radius:4px;transform:rotate(45deg);
+  filter:drop-shadow(0 0 8px rgba(80,160,255,.9));opacity:0;animation:spv 1.5s ease-in-out infinite}
+.spchev i:nth-child(1){top:68px}.spchev i:nth-child(2){top:40px;animation-delay:.18s}.spchev i:nth-child(3){top:12px;animation-delay:.36s}
+@keyframes spv{0%{opacity:0;translate:0 12px}35%{opacity:1}70%{opacity:.15;translate:0 -6px}100%{opacity:0;translate:0 -6px}}
+#splash.drag .spchev{opacity:0}
+@media (prefers-reduced-motion: reduce){.spchev i{animation:none;opacity:.9}}
 </style>
 <script>try { var sk = localStorage.getItem("cb-skin"); if (sk) document.documentElement.dataset.skin = sk; } catch(e){}</script>
 </head>
 <body>
+<div id="splash" role="button" tabindex="0" aria-label="כניסה לאפליקציה: גררו את המוט למעלה"><div id="sphost"></div><div class="spchev" aria-hidden="true"><i></i><i></i><i></i></div></div>
 
 <div class="app" dir="rtl">
   <header class="apphead homeonly">
@@ -3147,7 +3164,7 @@ function build(host,frames,opt){opt=opt||{};
   renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.setSize(W(),HGT);
   if(opt.model){renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;}
   const cv=renderer.domElement;cv.className="tdcv";host.prepend(cv);
-  const scene=new T.Scene(), cam=new T.PerspectiveCamera(35,W()/HGT,1,4000);
+  const scene=new T.Scene(), cam=new T.PerspectiveCamera(opt.fov||35,W()/HGT,1,4000);
   scene.add(new T.HemisphereLight(0xffffff,0x667070,0.95));
   const dl=new T.DirectionalLight(0xffffff,0.75);dl.position.set(180,320,260);scene.add(dl);
   if(opt.model){const fill=new T.DirectionalLight(0xdfe6ff,0.35);fill.position.set(-260,120,-120);scene.add(fill);
@@ -3576,6 +3593,12 @@ function build(host,frames,opt){opt=opt||{};
     inv(){const M=new Map([[mBand,"band"],[mCableS,"cable"],[mPad,"pad"],[mDark,"frame"],[mWood,"box"],[ballMat,"ball"],[mEq,"eq"],[mWall,"wall"],[mBag,"bag"]]),out=new Set();
       const vis=o=>{for(let q=o;q;q=q.parent) if(!q.visible) return false;return true;};
       scene.traverse(o=>{if(!vis(o)) return;if(o.userData&&o.userData.kit) out.add("kit:"+o.userData.kit);if(o.isMesh&&M.has(o.material)) out.add(M.get(o.material));});return [...out];},
+    // splash: the pose between the first and the second key (u 0..1), from a chosen camera; returns the hands' point on screen
+    mix(u,a,e,dm){playing=false;cancelAnimationFrame(raf);if(a!=null){az=a;el=e;if(dm) dist=size*2.25*dm;camUpdate();}
+      const k=keys.length>1?lerpK(keys[0],keys[1],u):keys[0];pose(k);renderer.render(scene,cam);
+      if(!k.wrL||!k.wrR) return null;const w=V(k.wrL).add(V(k.wrR)).multiplyScalar(0.5).project(cam);
+      return {x:(w.x+1)/2*W(),y:(1-w.y)/2*HGT};},
+    size(w,h){renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();},
     total:TOTAL,peak:PEAK,az0:az};
 }
 function fallback(host,ex,ring,msg){
@@ -3593,7 +3616,14 @@ async function mount(host,fr,ring,info){
     host.querySelector(".tdmsg").innerHTML="";}
   catch(e){fallback(host,fr,ring,"התלת-ממד לא נתמך במכשיר הזה");}
 }
-return {mount, stop, dbg:{load,loadModel,makeModel,poseModel,to3d,modelCfg,lerpKeys,build,muscleAct,get cur(){return cur;}}};
+// the opening screen: the bench press seen from the feet; returns the controller (or null when 3D is not available)
+async function hero(host,h){
+  await load();const M=await loadModel().catch(()=>null);if(!host.isConnected) return null;
+  const e=BYID["barbell-bench-press"];const fr=ILLV.zframes(e);
+  const mus=MUSX[e.id]||MUS[(e.g0||e.g)+"."+(e.sub0||e.sub)]||[[],[]];
+  return build(host,ILLV.frames3d(fr,false),{model:M,act:M?muscleAct(mus,M.meta.groups):null,eq:e.eq,en:e.en,x3d:fr.x3d,h,fov:46});
+}
+return {mount, stop, hero, dbg:{load,loadModel,makeModel,poseModel,to3d,modelCfg,lerpKeys,build,muscleAct,get cur(){return cur;}}};
 })();
 // ===================== exercise details: muscles, steps, mistakes =====================
 const MUS = {
@@ -5842,7 +5872,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796829405";
+const APPV = "1796834434";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
@@ -5850,6 +5880,32 @@ async function checkUpdate(){ try { const r = await fetch(location.pathname + "?
   if (tried === m[1]) return; try { sessionStorage.setItem("cb-upd", m[1]); } catch(e){}
   location.replace(location.pathname + "?v=" + m[1] + location.hash); } catch(e){} }
 checkUpdate(); document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
+// the opening screen: a bench press seen from the feet. Pushing the bar up (a swipe up from the bar) opens the app.
+(() => {
+  const sp = $("splash"); if (!sp) return;
+  let seen = false; try { seen = sessionStorage.getItem("cb-splash") === "1"; sessionStorage.setItem("cb-splash","1"); } catch(e){}
+  if (seen){ sp.remove(); return; }
+  const host = $("sphost"), chev = sp.querySelector(".spchev"), CAM = [1.57, 0.24, 1.3];
+  let ctl = null, u = 0, y0 = null, u0 = 0, range = 160, bot = null, done = false, raf = 0;
+  const place = () => { if (!ctl) return; const b = ctl.mix(0, ...CAM), top = ctl.mix(1, ...CAM); ctl.mix(u, ...CAM);
+    if (b){ bot = b; chev.style.left = b.x + "px"; chev.style.marginLeft = "-32px"; chev.style.top = (b.y - 150) + "px"; if (top) range = Math.max(150, b.y - top.y); } };
+  const show = v => { u = Math.max(0, Math.min(1, v)); if (ctl) ctl.mix(u, ...CAM); };
+  const tween = (to, ms, then) => { cancelAnimationFrame(raf); const from = u, t0 = performance.now();
+    const step = now => { const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3); show(from + (to - from) * e); if (k < 1) raf = requestAnimationFrame(step); else if (then) then(); };
+    raf = requestAnimationFrame(step); };
+  const finish = () => { if (done) return; done = true; sp.classList.add("drag");
+    tween(1, 260, () => { setTimeout(() => { sp.classList.add("out"); setTimeout(() => { if (ctl) ctl.stop(); sp.remove(); }, 480); }, 120); }); };
+  sp.addEventListener("pointerdown", ev => { if (done) return; y0 = ev.clientY; u0 = u; cancelAnimationFrame(raf); sp.classList.add("drag"); try { sp.setPointerCapture(ev.pointerId); } catch(e){} });
+  sp.addEventListener("pointermove", ev => { if (y0 == null || done) return; show(u0 + (y0 - ev.clientY) / range); });
+  const up = () => { if (y0 == null || done) return; y0 = null; if (u > 0.55) finish(); else { sp.classList.remove("drag"); tween(0, 300); } };
+  sp.addEventListener("pointerup", up); sp.addEventListener("pointercancel", up);
+  sp.addEventListener("keydown", ev => { if (["Enter"," ","ArrowUp"].includes(ev.key)){ ev.preventDefault(); finish(); } });
+  addEventListener("resize", () => { if (ctl && !done){ ctl.size(innerWidth, innerHeight); place(); } });
+  // without 3D (offline, an old device) the opening screen gets out of the way
+  const bail = setTimeout(() => { if (!ctl) finish(); }, 9000);
+  TD.hero(host, innerHeight).then(c => { if (!c){ finish(); return; } ctl = c; clearTimeout(bail); if (done){ c.stop(); return; } place(); host.classList.add("on"); })
+    .catch(() => finish());
+})();
 // opened from the 3D atlas: #mus=<muscle> shows the exercises for that muscle
 { const mh = (location.hash.match(/mus=([a-z_]+)/)||[])[1]; if (mh && MUSMAP[mh]){ history.replaceState(null, "", location.pathname + location.search); openMuscle(mh, true); } }
 </script>
