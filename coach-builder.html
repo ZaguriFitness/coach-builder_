@@ -930,7 +930,7 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
 <div class="picker" id="picker" hidden dir="rtl" role="dialog" aria-modal="true" aria-labelledby="pktitle">
   <div class="pkwrap">
     <div class="pkhead">
-      <div class="pktop"><div><h2 id="pktitle"></h2><div class="pmeta" id="pkfor"></div></div><button type="button" class="xbtn" data-act="pkclose" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
+      <div class="pktop"><div><h2 id="pktitle"></h2><div class="pmeta" id="pkfor"></div></div><button type="button" class="xbtn" data-act="pkclose" aria-label="חזרה"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
       <div class="pksrow"><div class="catsearch pksearch"><input id="pkq" type="search" autocomplete="off" enterkeyhint="search" placeholder="חיפוש"></div><button type="button" class="ghost accent pkown" data-act="pkown">+ תרגיל משלי</button></div>
     </div>
     <div class="pkbody" id="pklist"></div>
@@ -5954,7 +5954,7 @@ document.addEventListener("click", ev => {
       gs.forEach(g => all ? OPEN.delete(g) : OPEN.add(g)); saveOpen(); renderPanel(); break; }
     case "addgrp": openPicker(b.dataset.g); break;
     case "addany": openPicker(null); break;
-    case "pkclose": closePicker(); break;
+    case "pkclose": if (PK.sub && PK.sub !== "all" && !PK.q){ PK.sub = "all"; renderPicker(); navAnim($("pklist"), true); $("pklist").scrollTop = 0; } else closePicker(); break;
     case "pksub": PK.sub = b.dataset.s; renderPicker(); navAnim($("pklist")); $("pklist").scrollTop = 0; break;
     case "pksubback": PK.sub = "all"; renderPicker(); navAnim($("pklist"), true); $("pklist").scrollTop = 0; break;
     case "addgrp_old": { F.g = b.dataset.g; F.sub = "all"; F.q = ""; $("q").value = ""; F.q2 = ""; $("q2").value = ""; F.type.clear(); F.eq.clear();
@@ -6064,7 +6064,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796849423";
+const APPV = "1796849732";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
