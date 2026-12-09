@@ -1504,7 +1504,7 @@ ZP.stairs=e=>{const mc=/climber/i.test(e.en),S=[box(68,182.5,32,21),box(100,164.
   const rail=[],hA=mc?[128,112]:null;
   return [X({H:[92,112],t:-84,L:[116,164],kb:[1,-0.2],L2:[84,182],kb2:[1,-0.2],A:hA||[104,128],g:1,pr:[...S,...rail]},{}),
           X({H:[108,94],t:-84,L:[116,164],kb:[1,-0.2],L2:[148,146],kb2:[1,-0.3],A:hA||[122,104],g:1,pr:[...S,...rail],label:"צעד למדרגה הבאה"},{})];};
-ZP.stepdown=e=>{const B=box(70,153.5,50);return [{H:[90,80],t:-90,L:[92,150],A:[93,84],g:1,pr:[B]},{H:[80,114],t:-75,L:[90,150],kb:[1,-0.2],L2:[118,196],A:[120,110],g:1,pr:[B],label:"ירידה איטית"}];};
+ZP.stepdown=e=>{const B=box(48,153.5,58);return [{H:[90,80],t:-90,L:[92,150],A:[93,84],g:1,pr:[B]},{H:[80,114],t:-75,L:[90,150],kb:[1,-0.2],L2:[126,196],A:[120,110],g:1,pr:[B],label:"ירידה איטית"}];};
 ZP.legpress=e=>{const P=[];
   return [{H:[60,172],t:-125,L:[100,142],kb:[-0.3,-1],A:[60,182],g:1,az:-0.35,el:0.25,pr:[box(10,177.5,70),...P]},
           {H:[60,172],t:-125,L:[126,128],kb:[-0.3,-1],A:[60,182],g:1,az:-0.35,el:0.25,pr:[box(10,177.5,70),...P]}];};
@@ -5836,7 +5836,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796824483";
+const APPV = "1796824753";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
