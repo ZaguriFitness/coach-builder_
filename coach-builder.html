@@ -1716,7 +1716,14 @@ function ZPRESS_BOTTOM(fr,floor,close){const K=fr[0].K,P=K.pelv,N=K.neck,l=Math.
     // close grip: elbows tucked in by the ribs, the hands close together over the chest
     const h=[14,19,22][close],w=[23,19,15][close],el=[sh[0]-n[0]*dn-u[0]*h,sh[1]-n[1]*dn-u[1]*h,sh[2]+sg*w];
     K2["el"+s]=el;K2["wr"+s]=[el[0]+n[0]*(close?24:26),el[1]+n[1]*(close?24:26),close===2?sg*10:el[2]];}
-  return [X(fr[0],{K:K2}),fr[1]];}
+  // the hands stay at the same place on the bar all the way up: the top keeps the bottom's grip width (arm length kept)
+  const T=fr[1].K,T2={};for(const j in T) T2[j]=Array.isArray(T[j])?T[j].slice():T[j];
+  for(const s of ["L","R"]){const sh=T["sh"+s],w0=T["wr"+s],z=K2["wr"+s][2],L=Math.hypot(w0[0]-sh[0],w0[1]-sh[1],w0[2]-sh[2]);
+    const dz=z-sh[2],r=Math.hypot(w0[0]-sh[0],w0[1]-sh[1]),k=Math.sqrt(Math.max(1,L*L-dz*dz))/r;
+    T2["wr"+s]=[sh[0]+(w0[0]-sh[0])*k,sh[1]+(w0[1]-sh[1])*k,z];
+    const e0=T["el"+s],f=Math.hypot(e0[0]-sh[0],e0[1]-sh[1],e0[2]-sh[2])/L;
+    T2["el"+s]=[e0[0]+(T2["wr"+s][0]-w0[0])*f,e0[1]+(T2["wr"+s][1]-w0[1])*f,sh[2]+dz*f];}
+  return [X(fr[0],{K:K2}),X(fr[1],{K:T2})];}
 ZP.mpress=e=>{const s=ZSEAT({});return [ZSEAT({A:[76,118],eb:[0,1],label:"ידיות ליד החזה"}),ZSEAT({A:[112,112],label:"לחיצה קדימה"})];};
 ZP.cpress=e=>{const n=e.en,up=/incline/i.test(n),dn=/decline/i.test(n);
   // upper chest: low cables, the press goes forward and up; lower chest: high cables, forward and down
@@ -2676,7 +2683,7 @@ function muscleAct(mus,groups){
 // fingers that wrap a handle: the model has one rigid bone for the four fingers, so a held bar is wrapped in the
 // vertex shader instead: each finger bends along an arc round the grip point, from the knuckles to the tip
 const GRIP_R=2.5;   // handle radius + finger half-thickness (model cm)
-function curlRig(M){const T=window.THREE,B=n=>M.meta.bones.find(b=>b.name===n),V=a=>new T.Vector3(a[0],a[1],a[2]),u={uCurl:{value:new T.Vector2(0,0)}};
+function curlRig(M){let fAttr=M.geo.attributes.cbF?M.geo.attributes.cbF.array:null;const T=window.THREE,B=n=>M.meta.bones.find(b=>b.name===n),V=a=>new T.Vector3(a[0],a[1],a[2]),u={uCurl:{value:new T.Vector2(0,0)}};
   for(const s of ["L","R"]){const f=B("fing"+s),h=B("hand"+s);if(!f||!h) return null;
     // the handle lies across the palm just in front of the knuckles (palm side); the fingers curl round it
     const K=V(f.head),Pn=V(HAND_N[s]).normalize(),A=V(HAND_F[s]);A.addScaledVector(Pn,-A.dot(Pn)).normalize();
@@ -2686,19 +2693,32 @@ function curlRig(M){const T=window.THREE,B=n=>M.meta.bones.find(b=>b.name===n),V
       if(w>0.5) hs.push((P.getX(i)-K.x)*Pn.x+(P.getY(i)-K.y)*Pn.y+(P.getZ(i)-K.z)*Pn.z);}
     hs.sort((a,b)=>a-b);if(hs.length) K.addScaledVector(Pn,hs[hs.length>>1]);
     const C=K.clone().addScaledVector(Pn,GRIP_R);
+    // each finger on its own: its midline (h0) keeps its length and its inner (palm-side) skin (hTop) lies on the bar
+    if(!fAttr){fAttr=new Float32Array(P.count*2);M.geo.setAttribute("cbF",new T.BufferAttribute(fAttr,2));}
+    const Lx=new T.Vector3().crossVectors(A,Pn),pts=[];
+    for(let i=0;i<P.count;i++){let w=0;for(let j=0;j<4;j++) if(SI[i*4+j]===fx) w+=SW[i*4+j];if(w<0.02) continue;
+      const d=new T.Vector3(P.getX(i),P.getY(i),P.getZ(i)).sub(K);pts.push([i,d.dot(Lx),d.dot(Pn),d.dot(A),w]);}
+    const core=pts.filter(q=>q[4]>0.5&&q[3]>1.5).map(q=>q[1]).sort((a,b)=>a-b),gaps=[];
+    for(let i=1;i<core.length;i++) gaps.push([core[i]-core[i-1],(core[i]+core[i-1])/2]);
+    const cut=gaps.sort((a,b)=>b[0]-a[0]).slice(0,3).map(g=>g[1]).sort((a,b)=>a-b),bin=l=>cut.filter(c=>l>c).length,st=[[],[],[],[]];
+    for(const q of pts) if(q[4]>0.5&&q[3]>1.5) st[bin(q[1])].push(q[2]);
+    const pr=st.map(a=>{a.sort((x,y)=>x-y);return a.length?[a[a.length>>1],a[Math.floor(a.length*0.95)]]:[0,0];});
+    for(const q of pts){const f=pr[bin(q[1])];fAttr[q[0]*2]=f[0];fAttr[q[0]*2+1]=f[1];}
     u["uK"+s]={value:K};u["uC"+s]={value:C};u["uA"+s]={value:A};(u.gOff=u.gOff||{})[s]=C.clone().sub(V(h.head));}
   u.fi=[M.meta.bones.findIndex(b=>b.name==="fingL"),M.meta.bones.findIndex(b=>b.name==="fingR")];return u;}
 function addCurl(sh,cu){if(!cu) return;Object.assign(sh.uniforms,{uCurl:cu.uCurl,uKL:cu.uKL,uKR:cu.uKR,uCL:cu.uCL,uCR:cu.uCR,uAL:cu.uAL,uAR:cu.uAR});
   const f=i=>`float(abs(skinIndex.${i}-FI)<0.5)`;
   const wsum=FI=>["x","y","z","w"].map(i=>`skinWeight.${i}*${f(i).replace("FI",FI.toFixed(1))}`).join("+");
-  sh.vertexShader=`uniform vec2 uCurl;uniform vec3 uKL,uKR,uCL,uCR,uAL,uAR;
+  sh.vertexShader=`uniform vec2 uCurl;uniform vec3 uKL,uKR,uCL,uCR,uAL,uAR;attribute vec2 cbF;
 void curlBend(vec3 p,vec3 n,out vec3 po,out vec3 no){po=p;no=n;
  float wL=${wsum(cu.fi[0])}, wR=${wsum(cu.fi[1])};
  bool L=wL>=wR; float w=L?wL:wR; float cv=L?uCurl.x:uCurl.y; if(w<0.001||cv<0.001) return;
- vec3 K=L?uKL:uKR, C=L?uCL:uCR, A=L?uAL:uAR; vec3 Pn=normalize(C-K); float R=length(C-K)/cv;
+ vec3 K=L?uKL:uKR, C=L?uCL:uCR, A=L?uAL:uAR; vec3 Pn=normalize(C-K); float R0=length(C-K);
  vec3 d=p-K; float s=dot(d,A); if(s<=0.0) return; float h=dot(d,Pn); vec3 lat=d-A*s-Pn*h;
- float ph=s/R, c=cos(ph), sn=sin(ph);
- vec3 b=K+Pn*R-Pn*(R-h)*c+A*(R-h)*sn+lat;
+ float e=smoothstep(0.0,2.5,s), Rb=${(1.2/MS+0.08).toFixed(3)};
+ float r=mix(R0-h,Rb+cbF.y-h,e)/cv, rm=max(mix(R0-cbF.x,Rb+cbF.y-cbF.x,e)/cv,0.5);
+ float ph=s/rm, c=cos(ph), sn=sin(ph); float R=R0/cv;
+ vec3 b=K+Pn*R-Pn*r*c+A*r*sn+lat;
  vec3 A2=A*c+Pn*sn, P2=Pn*c-A*sn; float na=dot(n,A), nn=dot(n,Pn); vec3 n2=n-na*A-nn*Pn+na*A2+nn*P2;
  po=mix(p,b,w); no=normalize(mix(n,n2,w));}
 `+sh.vertexShader.replace("#include <beginnormal_vertex>","#include <beginnormal_vertex>\n vec3 cbPos; curlBend(position,objectNormal,cbPos,objectNormal);")
@@ -3067,6 +3087,14 @@ function poseModel(Mo,k,cfg){
             t.cT=p3.clone();const pl=v(c.p);t.cT.addScaledVector(n,pl.dot(n)-p3.dot(n)-lo);}
         }
       }
+      else if(!li&&cfg.bar){ // a barbell held in the air: the palm stays on the bar all the way (the hand does not turn
+        // with the forearm); over- or underhand as the hand first takes the bar
+        const ax=p3.clone().sub(v(k[L[5]+(K==="L"?"R":"L")]));
+        if(ax.lengthSq()>25){ax.normalize();const fa=A2.length()>0.45*rr.b?A2.clone().normalize():t.dir.clone();
+          const F=barFingers(fa,ax,fwd,new T.Vector3(0,1,0)),n1=new T.Vector3().crossVectors(F,ax).normalize();
+          const N0=v(HAND_N[s]).applyQuaternion(map(rr.r2,rr.hr,fa,H)),BS=Mo._bs||(Mo._bs={});
+          if(BS[s]==null) BS[s]=n1.dot(N0)>=0?1:-1;const N=n1.multiplyScalar(BS[s]);
+          t.Qc=map(v(HAND_F[s]),v(HAND_N[s]),F,N);t.F=F;t.N=N;t.wq=1;}}
       tg[L[0]+s]=t;});
   }
   // ---- whole-body placement: shift the root so every touching limb has the drawn direction and the drawn amount
@@ -3156,7 +3184,7 @@ function poseModel(Mo,k,cfg){
         const rq=Wl.clone().invert().multiply(t.Qc),RQ=Mo._rq||(Mo._rq={});
         if(RQ[s]?rq.dot(RQ[s])<0:rq.w<0) rq.set(-rq.x,-rq.y,-rq.z,-rq.w);RQ[s]=rq.clone();   // first frame: the short way
         const ang=2*Math.acos(Math.max(-1,Math.min(1,rq.w))),sn=Math.sqrt(Math.max(0,1-rq.w*rq.w));
-        const part=sn>1e-6?new T.Quaternion().setFromAxisAngle(new T.Vector3(rq.x/sn,rq.y/sn,rq.z/sn),ang*t.w):new T.Quaternion();
+        const part=sn>1e-6?new T.Quaternion().setFromAxisAngle(new T.Vector3(rq.x/sn,rq.y/sn,rq.z/sn),ang*(t.wq||t.w)):new T.Quaternion();
         Qh2=Wl.clone().multiply(part);
         // spread the wrist twist: the forearm takes half of it (pronation/supination), so the wrist does not wring
         const rel=Wl.clone().invert().multiply(Qh2),ax=rr.r2.clone().normalize(),dd=ax.x*rel.x+ax.y*rel.y+ax.z*rel.z;
@@ -3330,7 +3358,7 @@ function build(host,frames,opt){opt=opt||{};
   // anatomy model in place of the mannequin when it has loaded
   let Mo=null;const f00=frames[0]||{};
   let mCfg=null;
-  if(opt.model){try{Mo=makeModel(opt.model,opt.act||new Float32Array(32),opt.drawn);scene.add(Mo.grp);mCfg=modelCfg(frames,keys,opt.model);if(/^(bb|db|kb)$/.test(opt.eq||"")) mCfg.grip=true;
+  if(opt.model){try{Mo=makeModel(opt.model,opt.act||new Float32Array(32),opt.drawn);scene.add(Mo.grp);mCfg=modelCfg(frames,keys,opt.model);if(/^(bb|db|kb)$/.test(opt.eq||"")) mCfg.grip=true;if(opt.eq==="bb") mCfg.bar=true;
     for(const s of segs) s.m.visible=false;for(const n in joints) joints[n].m.visible=false;head.visible=false;}catch(e){Mo=null;}}
   // equipment
   const GY=ILLV.GY, dyn=[], seen=new Set();
@@ -5935,7 +5963,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796836090";
+const APPV = "1796836436";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
