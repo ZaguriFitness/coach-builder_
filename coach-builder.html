@@ -881,8 +881,10 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
 
 <div class="app" dir="rtl">
   <header class="apphead homeonly">
-    <a class="homelink" href="#" data-act="gohome" aria-label="CoachBuilder, למסך הראשי"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#141414"/><rect x=".75" y=".75" width="46.5" height="46.5" rx="11.25" fill="none" style="stroke:var(--k4)" stroke-opacity=".55" stroke-width="1.5"/>
-      <svg x="5" y="5" width="38" height="38" viewBox="0 0 100 100"><rect x="16" y="16" width="68" height="68" fill="none" style="stroke:var(--k4)" stroke-width="5"/><g stroke="#8d8378" stroke-width="4" stroke-linecap="round" opacity=".8"><path d="M50 40 22 25M50 40 78 25M50 60 31 82M50 60 69 82"/></g><g stroke="#F3E7D6" stroke-linecap="round"><path d="M21 41H79" stroke-width="5"/><path d="M50 33v27" stroke-width="9"/><path d="M50 58 45 84M50 58l5 26" stroke-width="6"/></g><circle cx="50" cy="25" r="7" fill="#F3E7D6"/></svg></svg>
+    <a class="homelink" href="#" data-act="gohome" aria-label="CoachBuilder, למסך הראשי"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><defs><radialGradient id="lgGlow" cx=".5" cy=".46" r=".55"><stop offset="0" style="stop-color:var(--k4)" stop-opacity=".38"/><stop offset="1" style="stop-color:var(--k4)" stop-opacity="0"/></radialGradient><linearGradient id="lgTile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22252c"/><stop offset="1" stop-color="#0c0d10"/></linearGradient></defs>
+      <rect width="48" height="48" rx="12" fill="url(#lgTile)"/><rect width="48" height="48" rx="12" fill="url(#lgGlow)"/><rect x=".75" y=".75" width="46.5" height="46.5" rx="11.25" fill="none" style="stroke:var(--k4)" stroke-opacity=".55" stroke-width="1.5"/>
+      <circle cx="24" cy="26" r="18.5" fill="none" style="stroke:var(--k4)" stroke-opacity=".7" stroke-width="1.1"/><rect x="8" y="8" width="32" height="32" fill="none" style="stroke:var(--k4)" stroke-width="1.4"/>
+      <image href="icons/logo-fig.webp" x="7" y="7" width="34" height="34"/></svg>
     <div class="htxt"><h1 dir="ltr">CoachBuilder</h1></div></a>
     <button type="button" class="skinbtn" data-act="skins" aria-label="צבעים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.9.7-1.5 1.6-1.5H16a5 5 0 0 0 5-5c0-4.3-4-7.8-9-7.8z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg></button>
     <div class="hcloud" id="cloud"></div>
@@ -3535,7 +3537,7 @@ function build(host,frames,opt){opt=opt||{};
         box(rx,FY+4.5,0,4,4,92);box((rx+xr)/2,FY+4.5,0,xr-rx,4,4);}
       scene.add(g);});
     // the opening screen stands on a gym floor: rubber tiles fading into the dark, a soft shadow under the bench
-  if(opt.drawn){const c=document.createElement("canvas");c.width=c.height=1024;const x=c.getContext("2d"),gr=x.createRadialGradient(512,512,60,512,512,512);
+  if(opt.drawn&&!opt.nofloor){const c=document.createElement("canvas");c.width=c.height=1024;const x=c.getContext("2d"),gr=x.createRadialGradient(512,512,60,512,512,512);
     gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(0.35,"rgba(255,255,255,0.75)");gr.addColorStop(0.75,"rgba(255,255,255,0.2)");gr.addColorStop(1,"rgba(255,255,255,0)");
     x.fillStyle="#1a1c21";x.fillRect(0,0,1024,1024);for(let i=0;i<14000;i++){x.fillStyle=`rgba(${Math.random()<0.5?0:255},${Math.random()<0.5?0:255},255,0.05)`;x.fillRect(Math.random()*1024,Math.random()*1024,2,2);}
     x.strokeStyle="rgba(0,0,0,0.6)";x.lineWidth=3;for(let p=0;p<=1024;p+=128){x.beginPath();x.moveTo(p,0);x.lineTo(p,1024);x.stroke();x.beginPath();x.moveTo(0,p);x.lineTo(1024,p);x.stroke();}
@@ -6104,7 +6106,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796856181";
+const APPV = "1796858649";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
