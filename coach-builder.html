@@ -2704,11 +2704,22 @@ function curlRig(M){let fAttr=M.geo.attributes.cbF?M.geo.attributes.cbF.array:nu
     for(const q of pts){const c=cells[cl(q)]||(cells[cl(q)]=[1e9,-1e9]);c[0]=Math.min(c[0],q[2]);c[1]=Math.max(c[1],q[2]);}
     for(const q of pts){const c=cells[cl(q)];fAttr[q[0]*2]=(c[0]+c[1])/2;fAttr[q[0]*2+1]=c[1];}
     u["uK"+s]={value:K};u["uC"+s]={value:C};u["uA"+s]={value:A};(u.gOff=u.gOff||{})[s]=C.clone().sub(V(h.head));}
-  u.fi=[M.meta.bones.findIndex(b=>b.name==="fingL"),M.meta.bones.findIndex(b=>b.name==="fingR")];return u;}
-function addCurl(sh,cu){if(!cu) return;Object.assign(sh.uniforms,{uCurl:cu.uCurl,uKL:cu.uKL,uKR:cu.uKR,uCL:cu.uCL,uCR:cu.uCR,uAL:cu.uAL,uAR:cu.uAR});
+  u.fi=[M.meta.bones.findIndex(b=>b.name==="fingL"),M.meta.bones.findIndex(b=>b.name==="fingR")];
+  u.ji=[M.meta.bones.findIndex(b=>b.name==="uarmL"),M.meta.bones.findIndex(b=>b.name==="uarmR")];u.ti=["chest","clavL","clavR","spine","neck"].map(n=>M.meta.bones.findIndex(b=>b.name===n)).filter(i=>i>=0);u.uJL={value:new T.Vector3()};u.uJR={value:new T.Vector3()};return u;}
+function addCurl(sh,cu){if(!cu) return;Object.assign(sh.uniforms,{uCurl:cu.uCurl,uKL:cu.uKL,uKR:cu.uKR,uCL:cu.uCL,uCR:cu.uCR,uAL:cu.uAL,uAR:cu.uAR,uJL:cu.uJL,uJR:cu.uJR});
+  // shoulder: skin shared by the trunk and the upper arm is blended round the shoulder joint (keeping its distance
+  // from it) instead of along a straight line, so a raised arm does not pull the side of the chest out into a sheet
+  const UL=cu.ji[0].toFixed(1),UR=cu.ji[1].toFixed(1),is=(c,L)=>L.map(i=>`abs(skinIndex.${c}-${i.toFixed(1)})<0.5`).join("||"),
+    acc=c=>`{float iu=float(abs(skinIndex.${c}-${UL})<0.5||abs(skinIndex.${c}-${UR})<0.5),io=float(${is(c,cu.ti)});sL+=float(abs(skinIndex.${c}-${UL})<0.5)*skinWeight.${c};
+ vec4 q=boneMat${c.toUpperCase()}*skinVertex*skinWeight.${c};pu+=q*iu;po+=q*io;wu+=skinWeight.${c}*iu;wo+=skinWeight.${c}*io;}`;
+  sh.vertexShader=sh.vertexShader.replace("#include <skinning_vertex>",`#include <skinning_vertex>
+ #define JEXP 3.0
+ {vec4 pu=vec4(0.0),po=vec4(0.0);float wu=0.0,wo=0.0,sL=0.0;${["x","y","z","w"].map(acc).join("")}
+  if(wu>0.02&&wo>0.02&&wu+wo>0.97){vec3 J=sL>0.0?uJL:uJR;vec3 a=po.xyz/wo-J,b=pu.xyz/wu-J;float t=pow(wu/(wu+wo),JEXP);vec3 m=mix(a,b,t);
+   if(length(m)>1e-3) transformed=(bindMatrixInverse*vec4(J+normalize(m)*mix(length(a),length(b),t),1.0)).xyz;}}`);
   const f=i=>`float(abs(skinIndex.${i}-FI)<0.5)`;
   const wsum=FI=>["x","y","z","w"].map(i=>`skinWeight.${i}*${f(i).replace("FI",FI.toFixed(1))}`).join("+");
-  sh.vertexShader=`uniform vec2 uCurl;uniform vec3 uKL,uKR,uCL,uCR,uAL,uAR;attribute vec2 cbF;
+  sh.vertexShader=`uniform vec2 uCurl;uniform vec3 uKL,uKR,uCL,uCR,uAL,uAR,uJL,uJR;attribute vec2 cbF;
 void curlBend(vec3 p,vec3 n,out vec3 po,out vec3 no){po=p;no=n;
  float wL=${wsum(cu.fi[0])}, wR=${wsum(cu.fi[1])};
  bool L=wL>=wR; float w=L?wL:wR; float cv=L?uCurl.x:uCurl.y; if(w<0.001||cv<0.001) return;
@@ -2765,6 +2776,7 @@ function makeModel(M,act,drawn){
 function finishModel(M,bones,list,mesh,mat,at,uTime,cu){const T=window.THREE;mesh.frustumCulled=false;
   const grp=new T.Group();grp.scale.setScalar(MS);grp.add(bones.root);grp.add(mesh);
   grp.updateMatrixWorld(true);mesh.bind(new T.Skeleton(list));
+  if(cu&&cu.uJL) mesh.onBeforeRender=()=>{bones.uarmL.getWorldPosition(cu.uJL.value);bones.uarmR.getWorldPosition(cu.uJR.value);};
   const rest=restOf(M).R;
   // vertices used to keep the body above the floor: everything except hands and feet
   const nb=M.meta.bones.map(b=>b.name),skip=new Set(["handL","handR","footL","footR","fingL","fingR"].map(n=>nb.indexOf(n)).filter(i=>i>=0));
@@ -5993,7 +6005,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796839317";
+const APPV = "1796840307";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
