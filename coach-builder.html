@@ -2698,12 +2698,11 @@ function curlRig(M){let fAttr=M.geo.attributes.cbF?M.geo.attributes.cbF.array:nu
     const Lx=new T.Vector3().crossVectors(A,Pn),pts=[];
     for(let i=0;i<P.count;i++){let w=0;for(let j=0;j<4;j++) if(SI[i*4+j]===fx) w+=SW[i*4+j];if(w<0.02) continue;
       const d=new T.Vector3(P.getX(i),P.getY(i),P.getZ(i)).sub(K);pts.push([i,d.dot(Lx),d.dot(Pn),d.dot(A),w]);}
-    const core=pts.filter(q=>q[4]>0.5&&q[3]>1.5).map(q=>q[1]).sort((a,b)=>a-b),gaps=[];
-    for(let i=1;i<core.length;i++) gaps.push([core[i]-core[i-1],(core[i]+core[i-1])/2]);
-    const cut=gaps.sort((a,b)=>b[0]-a[0]).slice(0,3).map(g=>g[1]).sort((a,b)=>a-b),bin=l=>cut.filter(c=>l>c).length,st=[[],[],[],[]];
-    for(const q of pts) if(q[4]>0.5&&q[3]>1.5) st[bin(q[1])].push(q[2]);
-    const pr=st.map(a=>{a.sort((x,y)=>x-y);return a.length?[a[a.length>>1],a[Math.floor(a.length*0.95)]]:[0,0];});
-    for(const q of pts){const f=pr[bin(q[1])];fAttr[q[0]*2]=f[0];fAttr[q[0]*2+1]=f[1];}
+    // the finger's cross-section where the vertex is (a small cell across the finger and along it): its middle and
+    // its palm-side skin; each finger (the fingers are not level with each other) gets its own
+    const cl=q=>Math.floor(q[1]/0.55)+","+Math.floor(q[3]/1.1),cells={};
+    for(const q of pts){const c=cells[cl(q)]||(cells[cl(q)]=[1e9,-1e9]);c[0]=Math.min(c[0],q[2]);c[1]=Math.max(c[1],q[2]);}
+    for(const q of pts){const c=cells[cl(q)];fAttr[q[0]*2]=(c[0]+c[1])/2;fAttr[q[0]*2+1]=c[1];}
     u["uK"+s]={value:K};u["uC"+s]={value:C};u["uA"+s]={value:A};(u.gOff=u.gOff||{})[s]=C.clone().sub(V(h.head));}
   u.fi=[M.meta.bones.findIndex(b=>b.name==="fingL"),M.meta.bones.findIndex(b=>b.name==="fingR")];return u;}
 function addCurl(sh,cu){if(!cu) return;Object.assign(sh.uniforms,{uCurl:cu.uCurl,uKL:cu.uKL,uKR:cu.uKR,uCL:cu.uCL,uCR:cu.uCR,uAL:cu.uAL,uAR:cu.uAR});
@@ -2742,8 +2741,6 @@ function makeModel(M,act,drawn){
  float g0=floor(texture2D(gMap,vUv).r*255.0+0.5); float dd=1.6/1024.0; float sd=0.0;
  sd+=step(0.5,abs(floor(texture2D(gMap,vUv+vec2(dd,0.0)).r*255.0+0.5)-g0)); sd+=step(0.5,abs(floor(texture2D(gMap,vUv-vec2(dd,0.0)).r*255.0+0.5)-g0));
  sd+=step(0.5,abs(floor(texture2D(gMap,vUv+vec2(0.0,dd)).r*255.0+0.5)-g0)); sd+=step(0.5,abs(floor(texture2D(gMap,vUv-vec2(0.0,dd)).r*255.0+0.5)-g0));
- float act=texture2D(aMap,vec2((g0+0.5)/32.0,0.5)).r;
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.72,0.72,0.75),step(0.5,act));
  diffuseColor.rgb*=1.0-0.55*min(sd,1.0);`);};
     const mesh=new T.SkinnedMesh(M.geo,mat);return finishModel(M,bones,list,mesh,mat,at,uTime,cu);}
   const mat=new T.MeshStandardMaterial({map:M.col,normalMap:M.nor,normalScale:new T.Vector2(1.25,1.25),roughness:0.48,metalness:0,skinning:true});
@@ -3276,13 +3273,41 @@ function build(host,frames,opt){opt=opt||{};
   const mRim=new T.MeshStandardMaterial({color:0xff8a1f,roughness:0.5});
   // with the anatomy model the output is sRGB, so these colours are given in sRGB and converted
   if(opt.model) for(const m of [mIron,mSteel,mRub,mBall,mBag,mRim,mDark,mPad,mWood,mCableS]) m.color.convertSRGBToLinear();
-  const eqGeo=[];const G_=g=>{eqGeo.push(g);return g;};
+  const eqGeo=[],eqTex=[];const G_=g=>{eqGeo.push(g);return g;};
   const cylZ=(r,len,mat,z,seg)=>{const m=new T.Mesh(G_(new T.CylinderGeometry(r,r,len,seg||24)),mat);m.rotation.x=Math.PI/2;m.position.z=z||0;return m;};
+  const latheZ=(pts,mat,z,seg)=>{const m=new T.Mesh(G_(new T.LatheGeometry(pts.map(q=>new T.Vector2(q[0],q[1])),seg||32)),mat);m.rotation.x=Math.PI/2;m.position.z=z||0;return m;};
+  // barbell surfaces: knurling (crosshatch), sleeve grooves, matte rubber, plate face with its weight
+  let BBT=null;const bbTex=()=>{if(BBT) return BBT;const cv=(w,h,f)=>{const c=document.createElement("canvas");c.width=w;c.height=h;f(c.getContext("2d"),w,h);const x=new T.CanvasTexture(c);x.wrapS=x.wrapT=T.RepeatWrapping;x.anisotropy=4;eqTex.push(x);return x;};
+    const kn=cv(64,64,(x,w,h)=>{x.fillStyle="#9a9ca3";x.fillRect(0,0,w,h);x.strokeStyle="#4a4c52";x.lineWidth=2.2;
+      for(let i=-w;i<2*w;i+=8){x.beginPath();x.moveTo(i,0);x.lineTo(i+h,h);x.stroke();x.beginPath();x.moveTo(i,h);x.lineTo(i+h,0);x.stroke();}});kn.repeat.set(10,28);
+    const sl=cv(4,64,(x,w,h)=>{x.fillStyle="#c9ccd3";x.fillRect(0,0,w,h);x.fillStyle="#6d7077";for(let y=0;y<h;y+=16) x.fillRect(0,y,w,2);});sl.repeat.set(1,9);
+    const ru=cv(128,128,(x,w,h)=>{const d=x.createImageData(w,h);for(let i=0;i<w*h;i++){const v=118+Math.random()*30;d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=v;d.data[i*4+3]=255;}x.putImageData(d,0,0);});ru.repeat.set(6,1);
+    const fc=cv(512,512,(x,w,h)=>{x.clearRect(0,0,w,h);const c=w/2;x.strokeStyle="rgba(255,138,31,0.95)";x.lineWidth=5;x.beginPath();x.arc(c,c,236,0,7);x.stroke();
+      x.strokeStyle="rgba(255,255,255,0.18)";x.lineWidth=2;x.beginPath();x.arc(c,c,200,0,7);x.stroke();x.beginPath();x.arc(c,c,96,0,7);x.stroke();
+      x.fillStyle="rgba(255,138,31,0.95)";x.font="bold 64px Arial";x.textAlign="center";x.textBaseline="middle";
+      for(const [a,s] of [[-Math.PI/2,"20"],[Math.PI/2,"KG"]]){x.save();x.translate(c+Math.cos(a)*150,c+Math.sin(a)*150);x.rotate(a+Math.PI/2+(s==="KG"?Math.PI:0));x.fillText(s,0,0);x.restore();}
+});
+    const S=m=>{if(opt.model) m.color.convertSRGBToLinear();return m;};
+    BBT={knurl:S(new T.MeshStandardMaterial({color:0xd4d6dc,map:kn,bumpMap:kn,bumpScale:0.35,roughness:0.45,metalness:0.85})),
+      sleeve:S(new T.MeshStandardMaterial({color:0xdfe2e8,map:sl,bumpMap:sl,bumpScale:0.2,roughness:0.2,metalness:0.95})),
+      rub:S(new T.MeshStandardMaterial({color:0x1c1d22,roughnessMap:ru,bumpMap:ru,bumpScale:0.08,roughness:0.9,metalness:0})),
+      face:new T.MeshStandardMaterial({map:fc,transparent:true,roughness:0.6,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,depthWrite:false})};
+    return BBT;};
   const KIT={
     db(){const g=new T.Group();g.add(cylZ(1.5,13,mSteel));for(const z of [-9.8,9.8]) g.add(cylZ(6.2,6.5,mIron,z,6));for(const z of [-6.3,6.3]) g.add(cylZ(2.6,0.8,mSteel,z));return g;},
-    bb(){const g=new T.Group();g.add(cylZ(1.2,176,mSteel));
-      for(const sd of [-1,1]){g.add(cylZ(2.3,36,mSteel,sd*70));g.add(cylZ(3.4,2.2,mSteel,sd*51.5));
-        g.add(cylZ(20,3.4,mRub,sd*55,40));g.add(cylZ(20,0.6,mRim,sd*56.9,40));g.add(cylZ(15.5,3,mRub,sd*58.6,36));g.add(cylZ(3.6,2.4,mRim,sd*61.6));}return g;},
+    bb(){const g=new T.Group(),K=bbTex();
+      // Olympic bar: smooth middle, knurled grip zones, inner collars, grooved sleeves with end caps
+      g.add(cylZ(1.25,103,mSteel));
+      for(const sd of [-1,1]){const kz=cylZ(1.27,40,K.knurl,sd*27);g.add(kz);
+        g.add(latheZ([[1.2,-1.6],[3.1,-1.6],[3.4,-1.2],[3.4,1.2],[3.1,1.6],[1.2,1.6]],mSteel,sd*51.5));
+        g.add(cylZ(2.45,37,K.sleeve,sd*71.3,32));g.add(latheZ([[0,-0.5],[2.3,-0.5],[2.6,-0.2],[2.6,0.2],[2.3,0.5],[0,0.5]],mIron,sd*90));
+        // a bumper plate (about 20 kg): raised outer rim, recessed face with its weight, steel hub
+        const pl=latheZ([[4.6,-2.3],[17.6,-2.3],[17.6,-2.3],[18.4,-2.6],[22.3,-2.6],[22.3,-2.6],[22.8,-2.1],[22.8,2.1],[22.3,2.6],[22.3,2.6],[18.4,2.6],[17.6,2.3],[17.6,2.3],[4.6,2.3]],K.rub,sd*55.6,64);g.add(pl);
+        g.add(latheZ([[2.5,-2.9],[4.8,-2.9],[4.8,-2.9],[5.2,-2.5],[5.2,2.5],[4.8,2.9],[4.8,2.9],[2.5,2.9]],mSteel,sd*55.6,40));
+        for(const f of [-1,1]){const r=new T.Mesh(G_(new T.RingGeometry(5.4,17.4,64)),K.face);r.position.z=sd*55.6+f*2.32;if(f<0) r.rotation.y=Math.PI;g.add(r);}
+        // spring collar
+        g.add(latheZ([[2.45,-1.4],[3.3,-1.4],[3.6,-1],[3.6,1],[3.3,1.4],[2.45,1.4]],mIron,sd*59.8,32));}
+      return g;},
     kb(){const g=new T.Group(),h=new T.Mesh(G_(new T.TorusGeometry(5.2,1.25,10,24,Math.PI)),mIron);h.position.y=-5.4;g.add(h);
       for(const x of [-5.2,5.2]){const l=new T.Mesh(G_(new T.CylinderGeometry(1.25,1.4,4,10)),mIron);l.position.set(x,-6.6,0);g.add(l);}
       const b=new T.Mesh(G_(new T.SphereGeometry(8.4,24,18)),mIron);b.position.y=-14.5;b.scale.y=0.94;g.add(b);return g;},
@@ -3675,7 +3700,7 @@ function build(host,frames,opt){opt=opt||{};
     if(playing) raf=requestAnimationFrame(loop);}
   pose(keys[0]);renderer.render(scene,cam);if(playing) loop();
   const ro=new ResizeObserver(()=>{renderer.setSize(W(),HGT);cam.aspect=W()/HGT;cam.updateProjectionMatrix();renderer.render(scene,cam);});ro.observe(host);
-  return {stop(){alive=false;cancelAnimationFrame(raf);ro.disconnect();if(Mo)Mo.dispose();renderer.dispose();cyl.dispose();sph.dispose();tor.dispose();eqGeo.forEach(g=>g.dispose());cv.remove();},
+  return {stop(){alive=false;cancelAnimationFrame(raf);ro.disconnect();if(Mo)Mo.dispose();renderer.dispose();cyl.dispose();sph.dispose();tor.dispose();eqGeo.forEach(g=>g.dispose());eqTex.forEach(x=>x.dispose());cv.remove();},
     // for tests: show one moment of the timeline from a chosen angle
     shot(sec,a,e){playing=false;cancelAnimationFrame(raf);if(a!=null){az=a;el=e;camUpdate();}pose(frameAt(sec));renderer.render(scene,cam);return cv.toDataURL("image/png");},
     // for tests: the model's elbow angles (degrees, 180 = straight) at one moment
@@ -5968,7 +5993,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796836721";
+const APPV = "1796839317";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
