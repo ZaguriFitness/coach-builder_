@@ -6015,7 +6015,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796844256";
+const APPV = "1796845216";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
@@ -6024,10 +6024,15 @@ async function checkUpdate(){ try { const r = await fetch(location.pathname + "?
   location.replace(location.pathname + "?v=" + m[1] + location.hash); } catch(e){} }
 checkUpdate(); document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
 // the opening screen: a bench press seen from the feet. Pushing the bar up (a swipe up from the bar) opens the app.
-(() => {
-  const sp = $("splash"); if (!sp) return;
-  let seen = false; try { seen = sessionStorage.getItem("cb-splash") === "1"; sessionStorage.setItem("cb-splash","1"); } catch(e){}
-  if (seen){ sp.remove(); return; }
+// It shows every time the app is opened, and again when the app comes back after being away a while.
+const SPLASH_HTML = ($("splash") || {}).outerHTML || "";
+let splashOn = false;
+function openSplash(){
+  let sp = $("splash");
+  if (!sp){ if (!SPLASH_HTML) return; document.body.insertAdjacentHTML("afterbegin", SPLASH_HTML); sp = $("splash"); }
+  let skip = false; try { skip = sessionStorage.getItem("cb-nosplash") === "1"; } catch(e){}
+  if (skip){ sp.remove(); return; }
+  splashOn = true;
   const host = $("sphost"), chev = sp.querySelector(".spchev"), CAM = [1.57, 0.4, 1.25];
   let ctl = null, u = 0, y0 = null, u0 = 0, range = 160, bot = null, done = false, raf = 0;
   const place = () => { if (!ctl) return; const b = ctl.mix(0, ...CAM), top = ctl.mix(1, ...CAM); ctl.mix(u, ...CAM);
@@ -6037,18 +6042,24 @@ checkUpdate(); document.addEventListener("visibilitychange", () => { if (!docume
     const step = now => { const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3); show(from + (to - from) * e); if (k < 1) raf = requestAnimationFrame(step); else if (then) then(); };
     raf = requestAnimationFrame(step); };
   const finish = () => { if (done) return; done = true; sp.classList.add("drag");
-    tween(1, 260, () => { setTimeout(() => { sp.classList.add("out"); setTimeout(() => { if (ctl) ctl.stop(); sp.remove(); }, 480); }, 120); }); };
+    tween(1, 260, () => { setTimeout(() => { sp.classList.add("out"); setTimeout(() => { if (ctl) ctl.stop(); sp.remove(); splashOn = false; }, 480); }, 120); }); };
   sp.addEventListener("pointerdown", ev => { if (done) return; y0 = ev.clientY; u0 = u; cancelAnimationFrame(raf); sp.classList.add("drag"); try { sp.setPointerCapture(ev.pointerId); } catch(e){} });
   sp.addEventListener("pointermove", ev => { if (y0 == null || done) return; show(u0 + (y0 - ev.clientY) / range); });
   const up = () => { if (y0 == null || done) return; y0 = null; if (u > 0.55) finish(); else { sp.classList.remove("drag"); tween(0, 300); } };
   sp.addEventListener("pointerup", up); sp.addEventListener("pointercancel", up);
   sp.addEventListener("keydown", ev => { if (["Enter"," ","ArrowUp"].includes(ev.key)){ ev.preventDefault(); finish(); } });
-  addEventListener("resize", () => { if (ctl && !done){ ctl.size(innerWidth, innerHeight); place(); } });
+  const rs = () => { if (!sp.isConnected){ removeEventListener("resize", rs); return; } if (ctl && !done){ ctl.size(innerWidth, innerHeight); place(); } };
+  addEventListener("resize", rs);
   // without 3D (offline, an old device) the opening screen gets out of the way
   const bail = setTimeout(() => { if (!ctl) finish(); }, 9000);
   TD.hero(host, innerHeight).then(c => { if (!c){ finish(); return; } ctl = c; clearTimeout(bail); if (done){ c.stop(); return; } place(); host.classList.add("on"); })
     .catch(() => finish());
-})();
+}
+openSplash();
+{ let away = 0;
+  const back = () => { if (away && Date.now() - away > 30000 && !splashOn && !document.querySelector("input:focus,textarea:focus")) openSplash(); away = 0; };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) away = Date.now(); else back(); });
+  addEventListener("pageshow", ev => { if (ev.persisted && !splashOn) openSplash(); }); }
 // opened from the 3D atlas: #mus=<muscle> shows the exercises for that muscle
 { const mh = (location.hash.match(/mus=([a-z_]+)/)||[])[1]; if (mh && MUSMAP[mh]){ history.replaceState(null, "", location.pathname + location.search); openMuscle(mh, true); } }
 </script>
