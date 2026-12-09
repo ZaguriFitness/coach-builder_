@@ -67,6 +67,8 @@ main{min-width:0}
 @media (max-width:640px){.chips{overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;margin-inline:-4px;padding-inline:4px}.chips::-webkit-scrollbar{display:none}.chip{flex:0 0 auto;white-space:nowrap;padding:5px 10px;scroll-snap-align:start}}
 .chip small{display:block;color:var(--muted);font-variant-numeric:tabular-nums;font-size:.85em}
 .chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);font-weight:700}
+.goals{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}.goals .chip{flex:0 0 auto;padding:7px 12px;font-size:.9rem}
+.glab{font-weight:700;font-size:.85rem;color:var(--muted);margin-top:4px}
 .filters{display:grid;gap:8px;margin-bottom:12px}
 .fhead{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .ftog{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 14px;font-weight:700;font-size:.92rem}
@@ -5021,31 +5023,34 @@ function renameEx(id, name, quick){
   rebuild(); saveCustom(); renderAll(); if (quick) closeModal(); else openInfo(id);
   toast(name && name !== e.he0 ? "השם עודכן" : "חזר השם המקורי");
 }
+// a trainee can have several goals (kept as one comma-separated text)
+const goalsOf = t => String((t && t.goal) || "").split(/\s*,\s*/).filter(Boolean);
 function openTrainee(edit){
   const t = edit ? cur() : null;
   openModal(`<h2>${t?"פרטי מתאמן":"מתאמן חדש"}</h2>
     <form id="tform" class="mbox" style="padding:0;border:0;max-height:none;overflow:visible">
       <label>שם<input id="t-name" required value="${esc(t?t.name:"")}"></label>
-      <div class="g2">
-        <label>מטרה<select id="t-goal">${GOALS.map(g=>`<option ${t&&t.goal===g?"selected":""}>${g}</option>`).join("")}</select></label>
-        <label>רמה<select id="t-level">${[1,2,3].map(l=>`<option value="${l}" ${t&&+t.level===l?"selected":""}>${LVL[l]}</option>`).join("")}</select></label>
-      </div>
+      <div class="glab" id="t-goal-l">מטרות</div>
+      <div class="goals" id="t-goal" role="group" aria-labelledby="t-goal-l">${GOALS.map(g=>`<button type="button" class="chip" aria-pressed="${goalsOf(t).includes(g)}">${g}</button>`).join("")}</div>
+      <label>רמה<select id="t-level">${[1,2,3].map(l=>`<option value="${l}" ${t&&+t.level===l?"selected":""}>${LVL[l]}</option>`).join("")}</select></label>
       <label>סוג תוכנית<select id="t-plan">${PLANS.map(p=>`<option value="${p.n}" ${p.n===(t?t.days.length:1)?"selected":""}>${p.he}</option>`).join("")}</select></label>
 
       <label>הערות (פציעות, ציוד זמין, העדפות)<textarea id="t-notes">${esc(t?t.notes:"")}</textarea></label>
       
       <div class="macts"><button class="primary" type="submit">${t?"שמור":"צור מתאמן"}</button><button class="ghost" type="button" data-act="cancel">ביטול</button></div>
     </form>`);
+  $("t-goal").addEventListener("click", ev => { const b = ev.target.closest(".chip"); if (b) b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"); });
+  const goalVal = () => [...$("t-goal").querySelectorAll('.chip[aria-pressed="true"]')].map(b => b.textContent).join(", ");
   $("tform").addEventListener("submit", ev => {
     ev.preventDefault();
     const name = $("t-name").value.trim(); if (!name) return;
     if (t){
-      Object.assign(t, {name, goal:$("t-goal").value, level:+$("t-level").value, notes:$("t-notes").value.trim()});
+      Object.assign(t, {name, goal:goalVal(), level:+$("t-level").value, notes:$("t-notes").value.trim()});
       const np = +$("t-plan").value; if (np && np !== t.days.length) setPlan(np);
       save(activeId);
     } else {
       const id = uid();
-      T[id] = {name, goal:$("t-goal").value, level:+$("t-level").value, notes:$("t-notes").value.trim(), created:Date.now(),
+      T[id] = {name, goal:goalVal(), level:+$("t-level").value, notes:$("t-notes").value.trim(), created:Date.now(),
         days: planNames(+$("t-plan").value).map(n => ({id:uid(), name:n, items:[]}))};
       activeId = id; activeDay = 0; setView("lib"); setTimeout(() => $("panel").classList.add("open"), 0);
       if (pendingAdd && BYID[pendingAdd]) T[id].days[0].items.push(makeItem(BYID[pendingAdd]));
@@ -6054,7 +6059,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796845419";
+const APPV = "1796849152";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
