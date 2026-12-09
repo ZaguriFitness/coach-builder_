@@ -1701,22 +1701,25 @@ ZP.pushup=e=>{const n=e.en;
 };
 ZP.bench=e=>{const n=e.en,inc=/incline/i.test(n),flo=/floor/i.test(n),ball=/swiss/i.test(n);
   let a=ZBP([38,117],[0,1]),b=ZBP([42,162],[0,1]);
-  if(inc){a=ZINCL({A:[46,92]});b=ZINCL({A:[46,140],eb:[0,1]});}
+  if(inc){const I={t:-142,L:[108,200]};a=ZINCL(X(I,{A:[36,88]}));b=ZINCL(X(I,{A:[46,140],eb:[0,1]}));}
   if(flo){a={H:[90,192],t:180,A:[42,140],L:[126,200],kb:[1,-1],g:1};b={H:[90,192],t:180,A:[48,186],eb:[0,1],L:[126,200],kb:[1,-1],g:1};}
   if(ball){a=X(a,{pr:[box(20,176.5,40,24)]});b=X(b,{pr:[box(20,176.5,40,24)]});}
   const p=e.eq==="bd"?[ZC([36,200])]:e.eq==="cb"?[]:[ZW()];
   const fr=[b,a].map((f,i)=>X(zp(f,p),{label:["למטה","לחיצה"][i]}));
-  return ZPRESS_BOTTOM(inc?ZRAW_PADDED(fr):fr.map(f=>({kind:"raw",K:zkeys(f),g:true,props3d:[],flat:f})),flo,/close-grip|jm press|squeeze|tate/i.test(n)?2:/neutral-grip/i.test(n)?1:0);
+  const out=ZPRESS_BOTTOM(inc?ZRAW_INCBENCH(fr,e.eq==="bb"):fr.map(f=>({kind:"raw",K:zkeys(f),g:true,props3d:[],flat:f})),flo,/close-grip|jm press|squeeze|tate/i.test(n)?2:/neutral-grip/i.test(n)?1:0,inc);
+  // incline: feet flat on the floor a little wider than the hips
+  if(inc) for(const f of out) for(const [s,sg] of [["L",1],["R",-1]]){f.K["ft"+s][2]=sg*17;f.K["kn"+s][2]=sg*15;}
+  return out;
 };
 // the bottom of a lying press: a side drawing puts the elbow straight under the shoulder, inside the trunk.
 // Really the upper arm goes out to the side (about 45-60 degrees from the body), the elbow drops a little below
 // the chest, and the forearm stands upright under the weight, beside the chest (the elbow crease faces the head)
-function ZPRESS_BOTTOM(fr,floor,close){const K=fr[0].K,P=K.pelv,N=K.neck,l=Math.hypot(N[0]-P[0],N[1]-P[1]),u=[(N[0]-P[0])/l,(N[1]-P[1])/l];
+function ZPRESS_BOTTOM(fr,floor,close,inc){const K=fr[0].K,P=K.pelv,N=K.neck,l=Math.hypot(N[0]-P[0],N[1]-P[1]),u=[(N[0]-P[0])/l,(N[1]-P[1])/l];
   let n=[-u[1],u[0]];if(n[1]<0) n=[-n[0],-n[1]];
   const K2={};for(const j in K) K2[j]=Array.isArray(K[j])?K[j].slice():K[j];
   for(const [s,sg] of [["L",1],["R",-1]]){const sh=K["sh"+s],dn=floor?2:4;
     // close grip: elbows tucked in by the ribs, the hands close together over the chest
-    const h=[14,19,22][close],w=[23,19,15][close],el=[sh[0]-n[0]*dn-u[0]*h,sh[1]-n[1]*dn-u[1]*h,sh[2]+sg*w];
+    const h=inc?[7,12,15][close]:[14,19,22][close],w=[23,19,15][close],el=[sh[0]-n[0]*dn-u[0]*h,sh[1]-n[1]*dn-u[1]*h,sh[2]+sg*w];
     K2["el"+s]=el;K2["wr"+s]=[el[0]+n[0]*(close?24:26),el[1]+n[1]*(close?24:26),close===2?sg*10:el[2]];}
   // the hands stay at the same place on the bar all the way up: the top keeps the bottom's grip width (arm length kept)
   const T=fr[1].K,T2={};for(const j in T) T2[j]=Array.isArray(T[j])?T[j].slice():T[j];
@@ -1818,6 +1821,12 @@ function ZRAW_BACKREST(fr){const k0=zkeys(fr[0]),P=k0.pelv,N=k0.neck,d=[N[0]-P[0
   const sx=Math.sign(k0.knL[0]-P[0])||1,s0=[P[0]-sx*8,P[1]-11],s1=[P[0]+sx*24,P[1]-11];
   const pr=[{slab:[a,c,40,5]},{slab:[s0,s1,40,5]},{post:[a,[a[0],-(GY+3.5)]]},{post:[s1,[s1[0],-(GY+3.5)]]}];
   return fr.map(f=>({kind:"raw",K:zkeys(f),g:true,props3d:pr,flat:f}));}
+// side frames → 3D on an adjustable incline bench: a short seat under the hips and a backrest along the back up past
+// the head (the line here is where the back touches the pad); with a barbell, uprights with J-hooks behind the head
+function ZRAW_INCBENCH(fr,rack){const k0=zkeys(fr[0]),P=k0.pelv,N=k0.neck,d=[N[0]-P[0],N[1]-P[1]],l=Math.hypot(d[0],d[1]),u=[d[0]/l,d[1]/l];
+  let n=[-u[1],u[0]];if(n[1]>0) n=[-n[0],-n[1]];const o=9,a=[P[0]+n[0]*o-u[0]*4,P[1]+n[1]*o-u[1]*4],c=[N[0]+n[0]*o+u[0]*24,N[1]+n[1]*o+u[1]*24];
+  const pr=[{incbench:{back:[a,c],seat:[P[0]-6,P[0]+26,P[1]-8],rack}}];
+  return fr.map(f=>({kind:"raw",K:zkeys(X(f,{pr:[]})),g:true,props3d:pr,flat:f}));}
 // side frames → 3D with an inclined pad under the lower side of the trunk (prone on an incline bench)
 function ZRAW_PADDED(fr){const k0=zkeys(fr[0]),P=k0.pelv,N=k0.neck,d=[N[0]-P[0],N[1]-P[1]],l=Math.hypot(d[0],d[1]),u=[d[0]/l,d[1]/l],n=[-u[1],u[0]];
   const bk=n[1]<0?n:[-n[0],-n[1]],o=11,a=[P[0]+bk[0]*o-u[0]*14,P[1]+bk[1]*o-u[1]*14],c=[N[0]+bk[0]*o-u[0]*2,N[1]+bk[1]*o-u[1]*2];
@@ -3503,6 +3512,28 @@ function build(host,frames,opt){opt=opt||{};
         box(rx+4.5,hy-2,z,5,2.4,5.6,mSteel);box(rx+7,hy+0.6,z,1.6,4,5.6,mSteel);   // J-hook: shelf and lip
 }
       box(rx,FY+4.5,0,4,4,92);scene.add(g);});
+    for(const q of f0.props3d||[]) if(q.incbench) once(["incbench"],()=>{const M=benchMats(),Q=q.incbench,[a,c]=Q.back,[s0,s1,sy]=Q.seat,g=new T.Group();
+      const box=(x,y,z,w,h,dd,m,r)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,dd),m||M.frame);b.position.set(x,y,z);if(r) b.rotation.z=r;g.add(b);return b;};
+      const beam=(p,q2,z,s)=>{const L=Math.hypot(q2[0]-p[0],q2[1]-p[1]);box((p[0]+q2[0])/2,(p[1]+q2[1])/2,z||0,L,s||5,s||5,null,Math.atan2(q2[1]-p[1],q2[0]-p[0]));};
+      // seat
+      const sl=s1-s0,sp=rbox(sl,28,6,4,M.pad);sp.position.set((s0+s1)/2,sy-6,0);g.add(sp);
+      const ss=rbox(sl-1.2,26.8,0.5,3.6,M.seam);ss.position.set((s0+s1)/2,sy-2.6,0);g.add(ss);box((s0+s1)/2,sy-6.6,0,sl-4,1.4,24,M.board);
+      // backrest: the pad lies under the line where the back touches it
+      const L=Math.hypot(c[0]-a[0],c[1]-a[1]),ang=Math.atan2(a[1]-c[1],a[0]-c[0]),bg=new T.Group();
+      const bp=rbox(L,28,6,4,M.pad);bp.position.y=-6;bg.add(bp);const bs=rbox(L-1.2,26.8,0.5,3.6,M.seam);bs.position.y=-2.6;bg.add(bs);
+      const bb=new T.Mesh(new T.BoxGeometry(L-4,1.4,24),M.board);bb.position.y=-6.6;bg.add(bb);
+      const sb=new T.Mesh(new T.BoxGeometry(L*0.8,4,5),M.frame);sb.position.y=-9.5;bg.add(sb);
+      bg.position.set((a[0]+c[0])/2,(a[1]+c[1])/2,0);bg.rotation.z=ang;g.add(bg);
+      // frame: a floor rail, a post under the seat, a strut up to the backrest, feet with rubber caps
+      const nx=-Math.sin(ang),ny=Math.cos(ang),at=t2=>[a[0]+(c[0]-a[0])*t2-nx*9.5,a[1]+(c[1]-a[1])*t2-ny*9.5];
+      const xr=at(0.62)[0]-4,xf=s1-4;box((xr+xf)/2,FY+4.5,0,xf-xr+10,5,5);
+      box(xf,(sy-9+FY)/2,0,5,sy-9-FY,5);box((s0+s1)/2,sy-9.5,0,sl-4,4,5);beam([xr,FY+4.5],at(0.62));beam([xf-2,sy-14],at(0.12));
+      for(const x of [xr,xf]){box(x,FY+2,0,6,4,38);for(const z of [-19,19]) box(x,FY+2,z+(z>0?1.2:-1.2),6.6,4.6,2.4,M.cap);}
+      if(Q.rack){let wy=-1e9,wx=1e9;for(const k of keys){wy=Math.max(wy,k.wrL[1]);wx=Math.min(wx,k.wrL[0]);}const hy=wy+4,rx=Math.min(wx,a[0])-9;
+        for(const z of [-46,46]){const h=hy+14-FY;box(rx,FY+h/2,z,5,h,5);box(rx,FY+2,z,34,4,7);for(const x of [-16,16]) box(rx+x,FY+2,z,2.4,4.6,7.6,M.cap);
+          box(rx+4.5,hy-2,z,5,2.4,5.6,mSteel);box(rx+7,hy+0.6,z,1.6,4,5.6,mSteel);}
+        box(rx,FY+4.5,0,4,4,92);box((rx+xr)/2,FY+4.5,0,xr-rx,4,4);}
+      scene.add(g);});
     // the opening screen stands on a gym floor: rubber tiles fading into the dark, a soft shadow under the bench
   if(opt.drawn){const c=document.createElement("canvas");c.width=c.height=1024;const x=c.getContext("2d"),gr=x.createRadialGradient(512,512,60,512,512,512);
     gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(0.35,"rgba(255,255,255,0.75)");gr.addColorStop(0.75,"rgba(255,255,255,0.2)");gr.addColorStop(1,"rgba(255,255,255,0)");
@@ -3518,7 +3549,7 @@ function build(host,frames,opt){opt=opt||{};
     for(const q of f0.props3d||[]) if(q.post) staticCyl([q.post[0][0],q.post[0][1],0],[q.post[1][0],q.post[1][1],0],2.2);
     // 3D frames made from a side drawing keep that drawing's bench / box and its hand-held weights
     frames.forEach(fr=>((fr.flat&&fr.flat.pr)||[]).forEach(q=>{
-      if(q.k==="box") once(["box",q.x,q.y,q.w,q.h],()=>boxProp(q));
+      if(q.k==="box"&&!(f0.props3d||[]).some(x=>x.incbench)) once(["box",q.x,q.y,q.w,q.h],()=>boxProp(q));
       else if(q.k==="wt"&&q.at==="W") once(["held"],()=>dyn.push({held:true,kit:newKit()}));}));
     for(const q of f0.props3d||[]) if(q.pdbar){const tp=q.pdbar.top,cx=q.pdbar.x,fy=-(GY+3.5);
       cableTower(cx,tp[1]-6,-1);staticBox((cx+tp[0])/2,tp[1]+4,0,Math.abs(tp[0]-cx)+9,8,9,mDark);
@@ -6064,7 +6095,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796849755";
+const APPV = "1796855722";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
