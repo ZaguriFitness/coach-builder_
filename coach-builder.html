@@ -925,6 +925,37 @@ input.npon{outline-color:var(--o1)}
 .bc,.atlasbtn,.subtile,.ex,.tcard,.it,.tr,.grp,.plan,.ghb,.ghost,.chip,.fchip,.ftog,.day,.prog,.xbtn{box-shadow:var(--raise)}
 .primary,.bar button{box-shadow:0 12px 26px -12px color-mix(in srgb,var(--k3) 80%,transparent),inset 0 -2px 0 color-mix(in srgb,var(--o1) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.28)}
 
+/* ===== inner screens, "fitness app" look: filled cards with a soft 3D inside (light from the top, shade at the
+   bottom), no outlines, round arrow buttons, pill buttons, big bold titles with a small accent label above ===== */
+:root{--rf-top:#FFFFFF;--rf-bot:#EEF0F3;--rf-hi:rgba(255,255,255,1);--rf-lo:rgba(20,24,40,.07);--rf-drop:0 10px 22px -14px rgba(20,24,40,.35);--rf-pill:#E9EBEF;--rf-pill-hi:rgba(255,255,255,.9);--rf-dot:#E3E6EB}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--rf-top:#25252A;--rf-bot:#141417;--rf-hi:rgba(255,255,255,.09);--rf-lo:rgba(0,0,0,.55);--rf-drop:0 14px 26px -16px rgba(0,0,0,.95);--rf-pill:#1E1E22;--rf-pill-hi:rgba(255,255,255,.07);--rf-dot:#34343A}}
+:root[data-theme="dark"]{--rf-top:#25252A;--rf-bot:#141417;--rf-hi:rgba(255,255,255,.09);--rf-lo:rgba(0,0,0,.55);--rf-drop:0 14px 26px -16px rgba(0,0,0,.95);--rf-pill:#1E1E22;--rf-pill-hi:rgba(255,255,255,.07);--rf-dot:#34343A}
+.subtile,.ex,.tcard,.it,.ghb,.plan,.chbtn,.rxbox div{border:0!important;background:linear-gradient(180deg,var(--rf-top),var(--rf-bot))!important;border-radius:22px;
+  box-shadow:inset 0 1px 0 var(--rf-hi),inset 0 -3px 8px var(--rf-lo),var(--rf-drop)}
+.ex.on{box-shadow:inset 0 0 0 2px var(--accent),inset 0 1px 0 var(--rf-hi),var(--rf-drop)}
+.ghb::before{display:none}
+.ghb{padding:16px 18px}
+.subtile{min-height:80px;padding:16px 20px}
+/* the arrow sits in a small round button */
+.subtile>i{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--rf-dot);color:var(--ink);font-size:1.25rem;line-height:1;
+  box-shadow:inset 0 1px 0 var(--rf-pill-hi)}
+.ghc{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--rf-dot);color:var(--ink)!important;font-size:1.1rem}
+/* titles: big, bold, plain; the English name becomes a small accent label above */
+.cathead h2{display:flex;flex-direction:column-reverse;align-items:flex-start;gap:2px;font-size:1.9rem;font-weight:800;line-height:1.1;background:none;color:var(--ink);-webkit-text-fill-color:currentColor}
+.cathead h2 small.en{font-size:.74rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);-webkit-text-fill-color:currentColor}
+.vthead h2{font-size:1.9rem;font-weight:800;color:var(--ink)}
+.gtopl .ghn{font-size:1.9rem;font-weight:800;color:var(--ink)}
+.subtile b,.tcard b,.ghn{font-weight:800;letter-spacing:-.01em}
+.subhead h3{font-weight:800;font-size:1.25rem}
+/* pills: buttons and search are filled, without outlines */
+.ghost,.ptbtn,.pdet,.chip,.fchip,.ftog,.day,.prog,.sadd{border:0!important;border-radius:999px;background:var(--rf-pill)!important;box-shadow:inset 0 1px 0 var(--rf-pill-hi)}
+.search input,.searchbar input,.catsearch input,#pkq{border:0!important;border-radius:999px;background-color:var(--rf-pill)!important;box-shadow:inset 0 1px 0 var(--rf-pill-hi),inset 0 -2px 6px var(--rf-lo)}
+.primary{border-radius:999px}
+.xbtn{border:0;background:var(--rf-pill)}
+.prog[aria-pressed="true"],.day[aria-pressed="true"],.fchip[aria-pressed="true"],.chip[aria-pressed="true"]{background:var(--grad)!important;color:#fff}
+.prog:not([aria-pressed="true"]){color:var(--ink)}
+.ghost.accent,.gaddtop button{border:0!important;background:color-mix(in srgb,var(--accent) 16%,var(--rf-pill))!important;color:var(--accent);box-shadow:inset 0 1px 0 var(--rf-pill-hi)}
+
 </style>
 <script>
 const ILLV = (()=>{
@@ -5805,7 +5836,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796824172";
+const APPV = "1796824483";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
