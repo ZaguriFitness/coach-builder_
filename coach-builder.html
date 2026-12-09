@@ -3915,8 +3915,7 @@ function renderTrainees(){
   const ids = sortedIds();
   el.innerHTML = ids.length ? ids.map(id => {
     const t = T[id], n = t.days.reduce((a,d)=>a+d.items.length,0);
-    const meta = [t.goal, LVL[t.level] ? "רמה: " + LVL[t.level] : "", t.days.length > 1 ? t.days.length + " אימונים" : ""].filter(Boolean).join(" · ");
-    return `<div class="sw swt"><button type="button" class="tcard" data-act="pick" data-id="${id}" aria-pressed="${id===activeId}"><span><b>${esc(t.name)}</b><small>${esc(meta)}</small></span><span class="tcc"><b>${n}</b><small>תרגילים</small></span></button><button type="button" class="swdel" data-act="askdelT" data-id="${id}" aria-label="מחק את ${esc(t.name)}">מחק</button></div>`;
+    return `<div class="sw swt"><button type="button" class="tcard" data-act="pick" data-id="${id}" aria-pressed="${id===activeId}"><span><b>${esc(t.name)}</b></span><span class="tcc"><b>${n}</b><small>תרגילים</small></span></button><button type="button" class="swdel" data-act="askdelT" data-id="${id}" aria-label="מחק את ${esc(t.name)}">מחק</button></div>`;
   }).join("") : `<p class="tempty">עוד אין מתאמנים. לחצו "+ מתאמן חדש" כדי להתחיל.</p>`;
   renderTabs();
   renderCloud();
@@ -5843,7 +5842,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796829239";
+const APPV = "1796829276";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
