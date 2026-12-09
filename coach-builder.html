@@ -4521,7 +4521,7 @@ function applyImport(){ const P = IMP; if (!P) return; IMP = null;
 function ensureProgs(t){ if (!Array.isArray(t.progs) || !t.progs.length){ t.progs = [{id:"p-"+uid(), name:"תוכנית 1", days:null, created:t.created||Date.now()}]; t.cur = t.progs[0].id; }
   if (!t.progs.some(p => p.id === t.cur)) t.cur = t.progs[0].id; return t.progs; }
 function progsBar(t){ const P = ensureProgs(t);
-  return `<div class="progs" role="tablist" aria-label="תוכניות אימון">${P.map(p => `<button type="button" class="prog" data-act="prog" data-id="${p.id}" aria-pressed="${p.id===t.cur}">${esc(p.name)}${p.id===t.cur?` <i aria-hidden="true">✎</i>`:""}</button>`).join("")}<button type="button" class="prog add" data-act="progadd" aria-label="תוכנית חדשה">+ תוכנית</button></div>`; }
+  return `<div class="progs" role="tablist" aria-label="תוכניות אימון">${P.map(p => `<button type="button" class="prog" data-act="prog" data-id="${p.id}" aria-pressed="${p.id===t.cur}">${esc(p.name)}${p.id===t.cur?` <i aria-hidden="true">✎</i>`:""}</button>`).join("")}<button type="button" class="prog add" data-act="progadd" aria-label="תוכנית חדשה">+ תוכנית</button><button type="button" class="prog add" data-act="progdel" aria-label="הסרת התוכנית הנוכחית">− תוכנית</button></div>`; }
 function switchProg(t, id){ ensureProgs(t); if (id === t.cur) return; const a = t.progs.find(p => p.id === t.cur), b = t.progs.find(p => p.id === id); if (!b) return;
   a.days = t.days; t.days = b.days || [{id:"d-"+uid(), name:"אימון A", items:[]}]; b.days = null; t.cur = id; activeDay = 0; PCAT = null; }
 function addProg(copy){ const t = cur(); if (!t) return; ensureProgs(t);
@@ -4530,7 +4530,7 @@ function addProg(copy){ const t = cur(); if (!t) return; ensureProgs(t);
 function openProg(){ const t = cur(); if (!t) return; const P = ensureProgs(t), p = P.find(x => x.id === t.cur);
   openModal(`<div class="rshead"><h2>התוכנית</h2><button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
     <label>שם התוכנית<input id="pg-name" value="${esc(p.name)}" maxlength="40"></label>
-    <div class="macts"><button type="button" class="primary" data-act="progname">שמירה</button><button type="button" class="ghost" data-act="progcopy">שכפול התוכנית</button>${P.length > 1 ? `<button type="button" class="danger" data-act="progdel">מחיקת התוכנית</button>` : ""}</div>`); }
+    <div class="macts"><button type="button" class="primary" data-act="progname">שמירה</button><button type="button" class="ghost" data-act="progcopy">שכפול התוכנית</button><button type="button" class="danger" data-act="progdel">מחיקת התוכנית</button></div>`); }
 function closePicker(){ $("picker").hidden = true; if (cur()) $("panel").classList.add("open"); renderPanel(); }
 function renderPicker(){
   const G = GROUPS.find(x => x.k === PK.g), t = cur(), d = curDay();
@@ -5894,8 +5894,11 @@ document.addEventListener("click", ev => {
     case "progempty": addProg(false); break;
     case "progcopy": addProg(true); break;
     case "progname": { const tt = cur(), v = ($("pg-name").value || "").trim(); if (tt && v){ tt.progs.find(x => x.id === tt.cur).name = v; save(activeId); } closeModal(); renderPanel(); break; }
-    case "progdel": { const tt = cur(); if (!tt || tt.progs.length < 2) break; if (!confirm("למחוק את התוכנית הזאת? אי אפשר לבטל.")) break;
-      const gone = tt.cur, next = tt.progs.find(x => x.id !== gone); switchProg(tt, next.id); tt.progs = tt.progs.filter(x => x.id !== gone); save(activeId); closeModal(); renderAll(); $("panel").classList.add("open"); toast("התוכנית נמחקה"); break; }
+    case "progdel": { const tt = cur(); if (!tt) break; ensureProgs(tt); const pn = tt.progs.find(x => x.id === tt.cur);
+      if (!confirm(`למחוק את "${pn ? pn.name : "התוכנית"}"? אי אפשר לבטל.`)) break;
+      // the last program: an empty one takes its place, so the trainee always has a program to fill
+      if (tt.progs.length < 2){ const id = "p-"+uid(); tt.progs = [{id, name:"תוכנית 1", days:null, created:Date.now()}]; tt.cur = id; tt.days = [{id:"d-"+uid(), name:"אימון A", items:[]}]; activeDay = 0; PCAT = null; }
+      else { const gone = tt.cur, next = tt.progs.find(x => x.id !== gone); switchProg(tt, next.id); tt.progs = tt.progs.filter(x => x.id !== gone); } save(activeId); closeModal(); renderAll(); $("panel").classList.add("open"); toast("התוכנית נמחקה"); break; }
     case "sharelink": shareLink(); break;
     case "impok": applyImport(); break;
     case "hist": openHist(b.dataset.id); break;
@@ -6106,7 +6109,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796858740";
+const APPV = "1796859136";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
