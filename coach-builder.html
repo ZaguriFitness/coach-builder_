@@ -2673,6 +2673,36 @@ function muscleAct(mus,groups){
   if(mus){set(mus[1],0.4);set(mus[0],1);}
   return a;
 }
+// fingers that wrap a handle: the model has one rigid bone for the four fingers, so a held bar is wrapped in the
+// vertex shader instead: each finger bends along an arc round the grip point, from the knuckles to the tip
+const GRIP_R=2.5;   // handle radius + finger half-thickness (model cm)
+function curlRig(M){const T=window.THREE,B=n=>M.meta.bones.find(b=>b.name===n),V=a=>new T.Vector3(a[0],a[1],a[2]),u={uCurl:{value:new T.Vector2(0,0)}};
+  for(const s of ["L","R"]){const f=B("fing"+s),h=B("hand"+s);if(!f||!h) return null;
+    // the handle lies across the palm just in front of the knuckles (palm side); the fingers curl round it
+    const K=V(f.head),Pn=V(HAND_N[s]).normalize(),A=V(HAND_F[s]);A.addScaledVector(Pn,-A.dot(Pn)).normalize();
+    // the finger bone sits on the palm side of the fingers: move the bend's axis to the fingers' midline
+    const fx=M.meta.bones.findIndex(b=>b.name==="fing"+s),P=M.geo.attributes.position,SI=M.geo.attributes.skinIndex.array,SW=M.geo.attributes.skinWeight.array,hs=[];
+    for(let i=0;i<P.count;i++){let w=0;for(let j=0;j<4;j++) if(SI[i*4+j]===fx) w+=SW[i*4+j];
+      if(w>0.5) hs.push((P.getX(i)-K.x)*Pn.x+(P.getY(i)-K.y)*Pn.y+(P.getZ(i)-K.z)*Pn.z);}
+    hs.sort((a,b)=>a-b);if(hs.length) K.addScaledVector(Pn,hs[hs.length>>1]);
+    const C=K.clone().addScaledVector(Pn,GRIP_R);
+    u["uK"+s]={value:K};u["uC"+s]={value:C};u["uA"+s]={value:A};(u.gOff=u.gOff||{})[s]=C.clone().sub(V(h.head));}
+  u.fi=[M.meta.bones.findIndex(b=>b.name==="fingL"),M.meta.bones.findIndex(b=>b.name==="fingR")];return u;}
+function addCurl(sh,cu){if(!cu) return;Object.assign(sh.uniforms,{uCurl:cu.uCurl,uKL:cu.uKL,uKR:cu.uKR,uCL:cu.uCL,uCR:cu.uCR,uAL:cu.uAL,uAR:cu.uAR});
+  const f=i=>`float(abs(skinIndex.${i}-FI)<0.5)`;
+  const wsum=FI=>["x","y","z","w"].map(i=>`skinWeight.${i}*${f(i).replace("FI",FI.toFixed(1))}`).join("+");
+  sh.vertexShader=`uniform vec2 uCurl;uniform vec3 uKL,uKR,uCL,uCR,uAL,uAR;
+void curlBend(vec3 p,vec3 n,out vec3 po,out vec3 no){po=p;no=n;
+ float wL=${wsum(cu.fi[0])}, wR=${wsum(cu.fi[1])};
+ bool L=wL>=wR; float w=L?wL:wR; float cv=L?uCurl.x:uCurl.y; if(w<0.001||cv<0.001) return;
+ vec3 K=L?uKL:uKR, C=L?uCL:uCR, A=L?uAL:uAR; vec3 Pn=normalize(C-K); float R=length(C-K)/cv;
+ vec3 d=p-K; float s=dot(d,A); if(s<=0.0) return; float h=dot(d,Pn); vec3 lat=d-A*s-Pn*h;
+ float ph=s/R, c=cos(ph), sn=sin(ph);
+ vec3 b=K+Pn*R-Pn*(R-h)*c+A*(R-h)*sn+lat;
+ vec3 A2=A*c+Pn*sn, P2=Pn*c-A*sn; float na=dot(n,A), nn=dot(n,Pn); vec3 n2=n-na*A-nn*Pn+na*A2+nn*P2;
+ po=mix(p,b,w); no=normalize(mix(n,n2,w));}
+`+sh.vertexShader.replace("#include <beginnormal_vertex>","#include <beginnormal_vertex>\n vec3 cbPos; curlBend(position,objectNormal,cbPos,objectNormal);")
+    .replace("#include <begin_vertex>","#include <begin_vertex>\n transformed=cbPos;");}
 function makeModel(M,act,drawn){
   const T=window.THREE, bones={}, list=[];
   for(const bd of M.meta.bones){const bn=new T.Bone();bn.name=bd.name;bones[bd.name]=bn;list.push(bn);
@@ -2684,10 +2714,10 @@ function makeModel(M,act,drawn){
   at.image.data[31*4]=act.some((x,i)=>i<31&&x>0)?255:0;at.needsUpdate=true;
   // anatomy-atlas look: muscle surface from anatomy_real.jpg with its normal map for the muscle contours, a soft
   // satin highlight; muscles that work in the exercise are brighter and glow, the others are a little muted
-  const uTime={value:0};
+  const uTime={value:0},cu=curlRig(M);
   // the drawn look of the home-screen cards: polished graphite with the muscle seams drawn in, the working muscles bright
   if(drawn){const mat=new T.MeshPhysicalMaterial({color:0x0b0b0d,normalMap:M.nor,normalScale:new T.Vector2(1.45,1.45),roughness:0.58,metalness:0,clearcoat:0.35,clearcoatRoughness:0.3,envMapIntensity:0.35,skinning:true});
-    mat.onBeforeCompile=sh=>{sh.uniforms.gMap={value:M.grp};sh.uniforms.aMap={value:at};
+    mat.onBeforeCompile=sh=>{addCurl(sh,cu);sh.uniforms.gMap={value:M.grp};sh.uniforms.aMap={value:at};
       sh.fragmentShader="uniform sampler2D gMap;\nuniform sampler2D aMap;\n"+sh.fragmentShader.replace("#include <map_fragment>",`#include <map_fragment>
  float g0=floor(texture2D(gMap,vUv).r*255.0+0.5); float dd=1.6/1024.0; float sd=0.0;
  sd+=step(0.5,abs(floor(texture2D(gMap,vUv+vec2(dd,0.0)).r*255.0+0.5)-g0)); sd+=step(0.5,abs(floor(texture2D(gMap,vUv-vec2(dd,0.0)).r*255.0+0.5)-g0));
@@ -2695,9 +2725,9 @@ function makeModel(M,act,drawn){
  float act=texture2D(aMap,vec2((g0+0.5)/32.0,0.5)).r;
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.72,0.72,0.75),step(0.5,act));
  diffuseColor.rgb*=1.0-0.55*min(sd,1.0);`);};
-    const mesh=new T.SkinnedMesh(M.geo,mat);return finishModel(M,bones,list,mesh,mat,at,uTime);}
+    const mesh=new T.SkinnedMesh(M.geo,mat);return finishModel(M,bones,list,mesh,mat,at,uTime,cu);}
   const mat=new T.MeshStandardMaterial({map:M.col,normalMap:M.nor,normalScale:new T.Vector2(1.25,1.25),roughness:0.48,metalness:0,skinning:true});
-  mat.onBeforeCompile=sh=>{
+  mat.onBeforeCompile=sh=>{addCurl(sh,cu);
     sh.uniforms.gMap={value:M.grp};sh.uniforms.aMap={value:at};sh.uniforms.uTime=uTime;
     sh.fragmentShader="uniform sampler2D gMap;\nuniform sampler2D aMap;\nuniform float uTime;\n"+sh.fragmentShader
       .replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
@@ -2713,9 +2743,9 @@ function makeModel(M,act,drawn){
  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.35,0.9,0.85)+vec3(0.06,0.0,0.0),act*red);
  totalEmissiveRadiance+=vec3(0.9,0.12,0.06)*act*red*0.32*pulse;`);
   };
-  return finishModel(M,bones,list,new T.SkinnedMesh(M.geo,mat),mat,at,uTime);
+  return finishModel(M,bones,list,new T.SkinnedMesh(M.geo,mat),mat,at,uTime,cu);
 }
-function finishModel(M,bones,list,mesh,mat,at,uTime){const T=window.THREE;mesh.frustumCulled=false;
+function finishModel(M,bones,list,mesh,mat,at,uTime,cu){const T=window.THREE;mesh.frustumCulled=false;
   const grp=new T.Group();grp.scale.setScalar(MS);grp.add(bones.root);grp.add(mesh);
   grp.updateMatrixWorld(true);mesh.bind(new T.Skeleton(list));
   const rest=restOf(M).R;
@@ -2723,7 +2753,7 @@ function finishModel(M,bones,list,mesh,mat,at,uTime){const T=window.THREE;mesh.f
   const nb=M.meta.bones.map(b=>b.name),skip=new Set(["handL","handR","footL","footR","fingL","fingR"].map(n=>nb.indexOf(n)).filter(i=>i>=0));
   const si=M.geo.attributes.skinIndex,sw=M.geo.attributes.skinWeight,probe=[];
   for(let i=0;i<si.count;i+=13){let w=0;for(let j=0;j<4;j++) if(skip.has(si.array[i*4+j])) w+=sw.array[i*4+j];if(w<0.2) probe.push(i);}
-  return {grp,mesh,bones,rest,probe,uTime,dispose(){mat.dispose();at.dispose();}};
+  return {grp,mesh,bones,rest,probe,uTime,uCurl:cu&&cu.uCurl,gOff:cu&&cu.gOff,dispose(){mat.dispose();at.dispose();}};
 }
 // ---------- posing the anatomy model ----------
 // The drawings give joint points; the model has its own bone lengths. Each limb is solved with analytic two-bone IK
@@ -3154,7 +3184,8 @@ function poseModel(Mo,k,cfg){
   for(const s of ["L","R"]){const fb=B["fing"+s];if(!fb) continue;const t=tg["uarm"+s],grip=t.c&&(t.c.t==="bar"||t.c.t==="ring"||t.c.t==="pole");
     // a barbell, dumbbell or kettlebell in the hands: the fingers wrap all the way round the handle
     const held=cfg.grip&&!(t.c&&(t.c.t==="flat"||t.c.t==="wall"));
-    const th=held?2.05:grip?0.3+1.45*t.w:(t.c&&(t.c.t==="flat"||t.c.t==="wall")?0.3*(1-t.w)+0.05*t.w:0.3);
+    if(Mo.uCurl) Mo.uCurl.value[s==="L"?"x":"y"]=held?1:0;
+    const th=held?0:grip?0.3+1.45*t.w:(t.c&&(t.c.t==="flat"||t.c.t==="wall")?0.3*(1-t.w)+0.05*t.w:0.3);
     fb.quaternion.setFromAxisAngle(new T.Vector3().crossVectors(v(HAND_F[s]),v(HAND_N[s])).normalize(),th);}
   Mo.grp.updateMatrixWorld(true);
   Mo.tg=tg;Mo.d=d;Mo.side={[KL]:"L",[KR]:"R"};
@@ -3162,6 +3193,7 @@ function poseModel(Mo,k,cfg){
 // where a hand holds something: just in front of the palm, inside the closed fingers (world)
 function gripPoint(Mo,s){const T=window.THREE,q=new T.Quaternion(),p=new T.Vector3();Mo.bones["hand"+s].getWorldQuaternion(q);Mo.bones["hand"+s].getWorldPosition(p);
   const n=new T.Vector3(...HAND_N[s]).applyQuaternion(q);
+  if(Mo.gOff) return {p:p.add(Mo.gOff[s].clone().applyQuaternion(q).multiplyScalar(MS)),n,f:new T.Vector3(...HAND_F[s]).applyQuaternion(q)};
   return {p:p.add(new T.Vector3(...PALM[s]).applyQuaternion(q).multiplyScalar(MS)).addScaledVector(n,2.4),n,f:new T.Vector3(...HAND_F[s]).applyQuaternion(q)};}
 // lowest point of the body without the hands and feet (a fixed sample of vertices, skinned on the CPU)
 function lowestPoint(Mo){const T=window.THREE,m=Mo.mesh,P=m.geometry.attributes.position,v=Mo._v||(Mo._v=new T.Vector3());let lo=1e9;
@@ -5903,7 +5935,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796835615";
+const APPV = "1796836090";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
