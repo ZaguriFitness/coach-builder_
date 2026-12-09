@@ -861,10 +861,10 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
   background:radial-gradient(closest-side,rgba(90,150,255,.35),transparent)}
 #splash::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 47px,rgba(120,170,255,.05) 47px 48px),repeating-linear-gradient(90deg,transparent 0 47px,rgba(120,170,255,.05) 47px 48px);
   -webkit-mask:radial-gradient(80% 60% at 50% 45%,#000,transparent);mask:radial-gradient(80% 60% at 50% 45%,#000,transparent)}
-#sphost{position:absolute;inset:0;opacity:0;transition:opacity .6s ease}
+#sphost{position:absolute;inset:0;opacity:0;transition:opacity .6s ease;translate:0 -5vh}
 #sphost.on{opacity:1}
 #sphost canvas{display:block;pointer-events:none}
-.spchev{position:absolute;left:50%;top:46%;width:64px;height:120px;margin-left:-32px;pointer-events:none;transition:opacity .2s}
+.spchev{position:absolute;left:50%;top:46%;width:64px;height:120px;margin-left:-32px;pointer-events:none;transition:opacity .2s;translate:0 -5vh}
 .spchev i{position:absolute;left:12px;width:40px;height:40px;border-top:6px solid #6fb4ff;border-left:6px solid #6fb4ff;border-radius:4px;transform:rotate(45deg);
   filter:drop-shadow(0 0 8px rgba(80,160,255,.9));opacity:0;animation:spv 1.5s ease-in-out infinite}
 .spchev i:nth-child(1){top:68px}.spchev i:nth-child(2){top:40px;animation-delay:.18s}.spchev i:nth-child(3){top:12px;animation-delay:.36s}
@@ -6005,7 +6005,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796840307";
+const APPV = "1796842093";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
