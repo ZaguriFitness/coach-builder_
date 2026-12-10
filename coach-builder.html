@@ -279,6 +279,7 @@ html::-webkit-scrollbar{display:none;width:0}
 .ghm{font-size:.85rem;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
 .ghc{margin-inline-start:auto;font-size:1.3rem;color:var(--accent);line-height:1;transform:rotate(90deg)}
 .gh.open .ghc{transform:none}
+.gcnt{margin-inline-start:auto;font-size:.78rem;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:3px 10px;white-space:nowrap}.gcnt+.ghc{margin-inline-start:0}
 @media (prefers-reduced-motion:no-preference){.ghc{transition:transform .15s}}
 .gall{list-style:none;display:flex;justify-content:space-between;gap:8px}
 .gnone{list-style:none;color:var(--muted);font-size:.9rem;padding:2px 4px}
@@ -766,7 +767,6 @@ html.novt .modal:not([hidden]){animation:vtFadeIn .22s ease}html.novt .modal:not
 .bc .bl{position:absolute;right:14px;bottom:12px;left:14px;line-height:1.1;text-shadow:0 1px 10px var(--bg)}
 .bc .bl b{display:block;font-size:1.05rem;font-weight:800}
 .bc .bl small{display:block;margin-top:3px;font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);text-align:right}
-.bc .bl .bn{display:block;margin-top:4px;font-size:.72rem;font-weight:600;color:var(--muted)}
 .bc.press .bl b{color:#FF8A1F}.bc.press .bl small{color:rgba(255,138,31,.75)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .bc .il{display:none}:root:not([data-theme="light"]) .bc .id{display:block}}
 :root[data-theme="dark"] .bc .il{display:none}:root[data-theme="dark"] .bc .id{display:block}
@@ -4335,7 +4335,7 @@ function bodyCards(){
   return `<div class="bcards" role="group" aria-label="בחרו אזור">${BODY_CARDS.map(k => { const g = GROUPS.find(x => x.k === k); if (!g) return "";
     const im = (s, c) => `<img class="${c}" src="anatomy/parts/${k}-${s}.webp?r=15" alt="" loading="lazy" decoding="async">`;
     return `<button type="button" class="bc" data-act="grp" data-g="${k}" aria-label="${g.he}">${im("l","il")}${im("d","id")}${im("lh","il bh")}${im("dh","id bh")}
-      <span class="bl"><b>${g.he}</b><small dir="ltr">${GEN[k] || ""}</small><span class="bn">${EX.filter(e => e.g === k).length} תרגילים</span></span></button>`; }).join("")}</div>`;
+      <span class="bl"><b>${g.he}</b><small dir="ltr">${GEN[k] || ""}</small></span></button>`; }).join("")}</div>`;
 }
 // muscles of the 3D atlas → the app's exercises that train them (by sub-group; re picks the most fitting ones)
 const MUSMAP = {
@@ -4592,7 +4592,7 @@ function itemsHtml(d){
   // stay listed, closed; tapping it again closes it
   let html = `<li class="gaddtop"><button type="button" class="primary" data-act="addany">+ הוספת תרגיל</button></li>`;
   for (const G of groups){ const on = PCAT === G.g;
-    html += (G.g === "full" ? `<li class="gsep" aria-hidden="true"></li>` : "") + `<li class="gh${on ? " open" : ""}"><button type="button" class="ghb" data-act="gopen" data-g="${G.g}" aria-expanded="${on}">${label(G)}<span class="ghc" aria-hidden="true">⌄</span></button></li>`;
+    html += (G.g === "full" ? `<li class="gsep" aria-hidden="true"></li>` : "") + `<li class="gh${on ? " open" : ""}"><button type="button" class="ghb" data-act="gopen" data-g="${G.g}" aria-expanded="${on}">${label(G)}${G.rows.length ? `<span class="gcnt">${G.rows.length === 1 ? "תרגיל 1" : G.rows.length + " תרגילים"}</span>` : ""}<span class="ghc" aria-hidden="true">⌄</span></button></li>`;
     if (on) html += (ADDTXT[G.g] ? `<li class="gaddtop"><button type="button" class="primary" data-act="addgrp" data-g="${G.g}">+ הוסף תרגיל ${ADDTXT[G.g]}</button></li>` : "")
       + (G.rows.length ? G.rows.map(([it,i]) => itemRow(it,i,d.items)).join("") : `<li class="gnone">עוד אין תרגילים באזור הזה ביום הזה.</li>`); }
   return html;
@@ -6106,7 +6106,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796915740";
+const APPV = "1796915920";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
