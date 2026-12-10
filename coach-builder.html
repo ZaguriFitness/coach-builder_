@@ -5854,7 +5854,7 @@ let vtPass = false;
 function vtRun(nav, fn){ document.documentElement.dataset.nav = nav;
   try { document.startViewTransition(() => { vtPass = true; try { fn(); } finally { vtPass = false; } }); } catch(e){ vtPass = true; try { fn(); } finally { vtPass = false; } } }
 // which taps move to another screen (f = deeper, b = back, m = a window opens / closes)
-const NAVA = {grp:"f", sub:"f", gopen:"f", pick:"f", care:"f", pksub:"f", addgrp:"f", ownnb:"f", notes:"f",
+const NAVA = {grp:"f", sub:"f", pick:"f", care:"f", pksub:"f", addgrp:"f", ownnb:"f", notes:"f",
   home:"b", gback:"b", backtr:"b", careback:"b", pksubback:"b", pkclose:"b", gohome:"b",
   info:"m", open:"m", cancel:"m", send:"m", hist:"m", ttype:"m", itmenu:"m", skins:"m", acct:"m", progadd:"m"};
 function navAnim(el, back){ if (!el || VTOK) return; el.classList.remove("navf", "navb"); void el.offsetWidth; el.classList.add(back ? "navb" : "navf");
@@ -5989,7 +5989,15 @@ document.addEventListener("click", ev => {
     case "delT": { if (armed !== "t"){ armed = "t"; renderPanel(); return; } const name = t.name; delete T[activeId]; save(activeId); activeId = null; armed = null; pickActive(); renderAll(); toast(`${name} נמחק`); break; }
     case "backtr": $("panel").classList.remove("open"); setAdding(false); PCAT = null; setView("tr"); renderAll(); window.scrollTo(0, 0); break;
     case "close": $("panel").classList.remove("open"); activeId = null; activeDay = 0; setAdding(false); renderAll(); break;
-    case "gopen": PCAT = PCAT === b.dataset.g ? null : b.dataset.g; renderPanel(); break;
+    case "gopen": { // only the list changes: the header, program tabs and buttons stay put, and the tapped area
+      // stays where it was on the screen (no jump when another area above it closes)
+      const g = b.dataset.g, y0 = b.getBoundingClientRect().top, ol = document.querySelector("#panel .items");
+      PCAT = PCAT === g ? null : g;
+      if (!ol){ renderPanel(); break; }
+      ol.innerHTML = itemsHtml(curDay()); panelKey = activeId + ":" + activeDay + ":" + (PCAT || "");
+      const nb = ol.querySelector(`[data-act="gopen"][data-g="${g}"]`), dy = nb ? nb.getBoundingClientRect().top - y0 : 0;
+      if (Math.abs(dy) > 1){ const pb = pbodyEl(); if (pb && pb.scrollHeight > pb.clientHeight + 1) pb.scrollTop += dy; else window.scrollBy(0, dy); }
+      break; }
     case "gback": PCAT = null; renderPanel(); navAnim(pbodyEl(), true); break;
     case "gtoggle": { const g = b.dataset.g; OPEN.has(g) ? OPEN.delete(g) : OPEN.add(g); saveOpen(); renderPanel(); break; }
     case "gall": { const d = curDay(), gs = GROUPS.map(G => G.k); if (d && d.items.some(it => { const g = areaOf(it); return !g || !gs.includes(g); })) gs.push("?"); const all = gs.every(g => OPEN.has(g));
@@ -6106,7 +6114,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796915920";
+const APPV = "1796915982";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
