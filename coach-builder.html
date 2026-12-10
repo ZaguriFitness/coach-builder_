@@ -4588,17 +4588,13 @@ function itemsHtml(d){
   groups.push(other);   // "אחר" is always listed, in every program
   const label = G => { const meta = GROUPS.find(x => x.k === G.g);
     return `<span class="ghn">${meta ? meta.he : "אחר"}</span>${meta && GEN[meta.k] ? `<span class="ghe" dir="ltr">${GEN[meta.k]}</span>` : ""}`; };
-  // inside one body area: only its exercises, with a way back to the list of areas
-  const G = PCAT && groups.find(x => x.g === PCAT);
-  if (G){
-    // top bar: ✕ back to the areas (left), the area's name, and "+ add" right under it
-    return `<li class="gtop"><div class="gtopl">${label(G)}</div><button type="button" class="xbtn" data-act="gback" aria-label="חזרה לכל האזורים"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
-      ${ADDTXT[G.g] ? `<li class="gaddtop"><button type="button" class="primary" data-act="addgrp" data-g="${G.g}">+ הוסף תרגיל ${ADDTXT[G.g]}</button></li>` : ""}` +
-      (G.rows.length ? G.rows.map(([it,i]) => itemRow(it,i,d.items)).join("") : `<li class="gnone">עוד אין תרגילים באזור הזה ביום הזה.</li>`);
-  }
-  // the list of body areas: tap one to go into it
+  // the list of body areas: tapping one opens it right there (its exercises under its name) and the other areas
+  // stay listed, closed; tapping it again closes it
   let html = `<li class="gaddtop"><button type="button" class="primary" data-act="addany">+ הוספת תרגיל</button></li>`;
-  for (const G of groups) html += (G.g === "full" ? `<li class="gsep" aria-hidden="true"></li>` : "") + `<li class="gh"><button type="button" class="ghb" data-act="gopen" data-g="${G.g}">${label(G)}<span class="ghc" aria-hidden="true">⌄</span></button></li>`;
+  for (const G of groups){ const on = PCAT === G.g;
+    html += (G.g === "full" ? `<li class="gsep" aria-hidden="true"></li>` : "") + `<li class="gh${on ? " open" : ""}"><button type="button" class="ghb" data-act="gopen" data-g="${G.g}" aria-expanded="${on}">${label(G)}<span class="ghc" aria-hidden="true">⌄</span></button></li>`;
+    if (on) html += (ADDTXT[G.g] ? `<li class="gaddtop"><button type="button" class="primary" data-act="addgrp" data-g="${G.g}">+ הוסף תרגיל ${ADDTXT[G.g]}</button></li>` : "")
+      + (G.rows.length ? G.rows.map(([it,i]) => itemRow(it,i,d.items)).join("") : `<li class="gnone">עוד אין תרגילים באזור הזה ביום הזה.</li>`); }
   return html;
 }
 let panelKey = "";
@@ -4623,14 +4619,14 @@ function renderPanelInner(p, t){
   sortDay(d);
   const total = t.days.reduce((a,x)=>a+x.items.length,0);
   p.innerHTML = `<div class="phead">
-      ${PCAT ? "" : `<div class="ptop"><div><div class="pnrow"><h2>${esc(t.name)}</h2><button type="button" class="pdet ptbtn" data-act="editT">פרטים</button><button type="button" class="pdet ptbtn" data-act="notes">מחברת</button></div></div>
+      ${`<div class="ptop"><div><div class="pnrow"><h2>${esc(t.name)}</h2><button type="button" class="pdet ptbtn" data-act="editT">פרטים</button><button type="button" class="pdet ptbtn" data-act="notes">מחברת</button></div></div>
         <button type="button" class="xbtn pback" data-act="backtr" aria-label="חזרה לרשימת המתאמנים"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`}
-      ${PCAT ? "" : progsBar(t)}
+      ${progsBar(t)}
       <div class="ttype">
         ${t.days.length>1?`<div class="days">${t.days.map((x,i)=>`<button type="button" class="day" data-act="day" data-i="${i}" aria-pressed="${i===activeDay}" aria-label="אימון ${LET[i]}">${LET[i]} <small>${x.items.length}${planN(x)}</small></button>`).join("")}</div>`:""}</div>
     </div>
     <div class="pbody"><ol class="items">${itemsHtml(d)}</ol></div>
-    ${PCAT ? "" : `<div class="pfoot">
+    ${`<div class="pfoot">
       <button type="button" class="primary" data-act="send">שליחת התוכנית</button>
       <button type="button" class="ghost" data-act="logsave">✓ שמירת האימון</button>
       ${t.days.some(x => x.items.some(it => it.done || it.plan)) ? `<button type="button" class="ghost" data-act="cleardone">ניקוי סימונים</button>` : ""}
@@ -5993,7 +5989,7 @@ document.addEventListener("click", ev => {
     case "delT": { if (armed !== "t"){ armed = "t"; renderPanel(); return; } const name = t.name; delete T[activeId]; save(activeId); activeId = null; armed = null; pickActive(); renderAll(); toast(`${name} נמחק`); break; }
     case "backtr": $("panel").classList.remove("open"); setAdding(false); PCAT = null; setView("tr"); renderAll(); window.scrollTo(0, 0); break;
     case "close": $("panel").classList.remove("open"); activeId = null; activeDay = 0; setAdding(false); renderAll(); break;
-    case "gopen": PCAT = b.dataset.g; renderPanel(); navAnim(pbodyEl()); break;
+    case "gopen": PCAT = PCAT === b.dataset.g ? null : b.dataset.g; renderPanel(); break;
     case "gback": PCAT = null; renderPanel(); navAnim(pbodyEl(), true); break;
     case "gtoggle": { const g = b.dataset.g; OPEN.has(g) ? OPEN.delete(g) : OPEN.add(g); saveOpen(); renderPanel(); break; }
     case "gall": { const d = curDay(), gs = GROUPS.map(G => G.k); if (d && d.items.some(it => { const g = areaOf(it); return !g || !gs.includes(g); })) gs.push("?"); const all = gs.every(g => OPEN.has(g));
@@ -6110,7 +6106,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796915634";
+const APPV = "1796915740";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
