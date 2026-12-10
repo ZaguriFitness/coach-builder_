@@ -279,6 +279,8 @@ html::-webkit-scrollbar{display:none;width:0}
 .ghm{font-size:.85rem;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
 .ghc{margin-inline-start:auto;font-size:1.3rem;color:var(--accent);line-height:1;transform:rotate(90deg)}
 .gh.open .ghc{transform:none}
+.gh{position:relative}.gh.open:has(.ghadd) .ghc{margin-inline-start:84px!important}
+.ghadd{position:absolute;inset-inline-end:58px;top:50%;transform:translateY(-50%);border:0;border-radius:999px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:800;color:#fff;background:var(--accent);box-shadow:0 4px 12px color-mix(in srgb,var(--accent) 35%,transparent);cursor:pointer;z-index:1}
 .gcnt{margin-inline-start:auto;font-size:.78rem;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:3px 10px;white-space:nowrap}.gcnt+.ghc{margin-inline-start:0}
 @media (prefers-reduced-motion:no-preference){.ghc{transition:transform .15s}}
 .gall{list-style:none;display:flex;justify-content:space-between;gap:8px}
@@ -4592,9 +4594,8 @@ function itemsHtml(d){
   // stay listed, closed; tapping it again closes it
   let html = `<li class="gaddtop"><button type="button" class="primary" data-act="addany">+ הוספת תרגיל</button></li>`;
   for (const G of groups){ const on = PCAT === G.g;
-    html += (G.g === "full" ? `<li class="gsep" aria-hidden="true"></li>` : "") + `<li class="gh${on ? " open" : ""}"><button type="button" class="ghb" data-act="gopen" data-g="${G.g}" aria-expanded="${on}">${label(G)}${G.rows.length ? `<span class="gcnt">${G.rows.length === 1 ? "תרגיל 1" : G.rows.length + " תרגילים"}</span>` : ""}<span class="ghc" aria-hidden="true">⌄</span></button></li>`;
-    if (on) html += (ADDTXT[G.g] ? `<li class="gaddtop"><button type="button" class="primary" data-act="addgrp" data-g="${G.g}">+ הוסף תרגיל ${ADDTXT[G.g]}</button></li>` : "")
-      + (G.rows.length ? G.rows.map(([it,i]) => itemRow(it,i,d.items)).join("") : `<li class="gnone">עוד אין תרגילים באזור הזה ביום הזה.</li>`); }
+    html += (G.g === "full" ? `<li class="gsep" aria-hidden="true"></li>` : "") + `<li class="gh${on ? " open" : ""}"><button type="button" class="ghb" data-act="gopen" data-g="${G.g}" aria-expanded="${on}">${label(G)}${G.rows.length ? `<span class="gcnt">${G.rows.length === 1 ? "תרגיל 1" : G.rows.length + " תרגילים"}</span>` : ""}<span class="ghc" aria-hidden="true">⌄</span></button>${on && ADDTXT[G.g] ? `<button type="button" class="ghadd" data-act="addgrp" data-g="${G.g}" aria-label="הוסף תרגיל ${ADDTXT[G.g]}">+ הוסף</button>` : ""}</li>`;
+    if (on) html += (G.rows.length ? G.rows.map(([it,i]) => itemRow(it,i,d.items)).join("") : `<li class="gnone">עוד אין תרגילים באזור הזה ביום הזה.</li>`); }
   return html;
 }
 let panelKey = "";
@@ -6114,7 +6115,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796915982";
+const APPV = "1796916049";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
