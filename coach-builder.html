@@ -766,6 +766,7 @@ html.novt .modal:not([hidden]){animation:vtFadeIn .22s ease}html.novt .modal:not
 .bc .bl{position:absolute;right:14px;bottom:12px;left:14px;line-height:1.1;text-shadow:0 1px 10px var(--bg)}
 .bc .bl b{display:block;font-size:1.05rem;font-weight:800}
 .bc .bl small{display:block;margin-top:3px;font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);text-align:right}
+.bc .bl .bn{display:block;margin-top:4px;font-size:.72rem;font-weight:600;color:var(--muted)}
 .bc.press .bl b{color:#FF8A1F}.bc.press .bl small{color:rgba(255,138,31,.75)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .bc .il{display:none}:root:not([data-theme="light"]) .bc .id{display:block}}
 :root[data-theme="dark"] .bc .il{display:none}:root[data-theme="dark"] .bc .id{display:block}
@@ -4334,7 +4335,7 @@ function bodyCards(){
   return `<div class="bcards" role="group" aria-label="בחרו אזור">${BODY_CARDS.map(k => { const g = GROUPS.find(x => x.k === k); if (!g) return "";
     const im = (s, c) => `<img class="${c}" src="anatomy/parts/${k}-${s}.webp?r=15" alt="" loading="lazy" decoding="async">`;
     return `<button type="button" class="bc" data-act="grp" data-g="${k}" aria-label="${g.he}">${im("l","il")}${im("d","id")}${im("lh","il bh")}${im("dh","id bh")}
-      <span class="bl"><b>${g.he}</b><small dir="ltr">${GEN[k] || ""}</small></span></button>`; }).join("")}</div>`;
+      <span class="bl"><b>${g.he}</b><small dir="ltr">${GEN[k] || ""}</small><span class="bn">${EX.filter(e => e.g === k).length} תרגילים</span></span></button>`; }).join("")}</div>`;
 }
 // muscles of the 3D atlas → the app's exercises that train them (by sub-group; re picks the most fitting ones)
 const MUSMAP = {
@@ -6109,7 +6110,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796859136";
+const APPV = "1796915502";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
