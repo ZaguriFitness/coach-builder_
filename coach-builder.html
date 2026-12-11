@@ -5904,7 +5904,9 @@ document.addEventListener("click", ev => {
     case "progcopy": addProg(true); break;
     case "progname": { const tt = cur(), v = ($("pg-name").value || "").trim(); if (tt && v){ tt.progs.find(x => x.id === tt.cur).name = v; save(activeId); } closeModal(); renderPanel(); break; }
     case "progdel": { const tt = cur(); if (!tt) break; ensureProgs(tt); const pn = tt.progs.find(x => x.id === tt.cur);
-      if (!confirm(`למחוק את "${pn ? pn.name : "התוכנית"}"? אי אפשר לבטל.`)) break;
+      openModal(`<h2>למחוק את <bdi>${esc(pn ? pn.name : "התוכנית")}</bdi>?</h2>
+      <div class="macts"><button type="button" class="danger" data-act="progdelok">מחק</button><button type="button" class="ghost" data-act="cancel">ביטול</button></div>`); break; }
+    case "progdelok": { const tt = cur(); if (!tt) break; ensureProgs(tt);
       // the last program: an empty one takes its place, so the trainee always has a program to fill
       if (tt.progs.length < 2){ const id = "p-"+uid(); tt.progs = [{id, name:"תוכנית 1", days:null, created:Date.now()}]; tt.cur = id; tt.days = [{id:"d-"+uid(), name:"אימון A", items:[]}]; activeDay = 0; PCAT = null; }
       else { const gone = tt.cur, next = tt.progs.find(x => x.id !== gone); switchProg(tt, next.id); tt.progs = tt.progs.filter(x => x.id !== gone); } save(activeId); closeModal(); renderAll(); $("panel").classList.add("open"); toast("התוכנית נמחקה"); break; }
@@ -6126,7 +6128,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796998642";
+const APPV = "1796998686";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
