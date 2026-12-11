@@ -2721,21 +2721,30 @@ function curlRig(M){let fAttr=M.geo.attributes.cbF?M.geo.attributes.cbF.array:nu
     for(const q of pts){const c=cells[cl(q)];fAttr[q[0]*2]=(c[0]+c[1])/2;fAttr[q[0]*2+1]=c[1];}
     u["uK"+s]={value:K};u["uC"+s]={value:C};u["uA"+s]={value:A};(u.gOff=u.gOff||{})[s]=C.clone().sub(V(h.head));}
   u.fi=[M.meta.bones.findIndex(b=>b.name==="fingL"),M.meta.bones.findIndex(b=>b.name==="fingR")];
-  u.ji=[M.meta.bones.findIndex(b=>b.name==="uarmL"),M.meta.bones.findIndex(b=>b.name==="uarmR")];u.ti=["chest","clavL","clavR","spine","neck"].map(n=>M.meta.bones.findIndex(b=>b.name===n)).filter(i=>i>=0);u.uJL={value:new T.Vector3()};u.uJR={value:new T.Vector3()};return u;}
-function addCurl(sh,cu){if(!cu) return;Object.assign(sh.uniforms,{uCurl:cu.uCurl,uKL:cu.uKL,uKR:cu.uKR,uCL:cu.uCL,uCR:cu.uCR,uAL:cu.uAL,uAR:cu.uAR,uJL:cu.uJL,uJR:cu.uJR});
+  u.ji=[M.meta.bones.findIndex(b=>b.name==="uarmL"),M.meta.bones.findIndex(b=>b.name==="uarmR")];u.ti=["chest","clavL","clavR","spine","neck"].map(n=>M.meta.bones.findIndex(b=>b.name===n)).filter(i=>i>=0);u.uJL={value:new T.Vector3()};u.uJR={value:new T.Vector3()};
+  // the shoulder joints at rest (model space): the chest muscle round them follows the arm part of the way
+  const jh=n=>{const b=M.meta.bones.find(x=>x.name===n);return new T.Vector3(...(b?b.head:[0,0,0]));};u.uJbL={value:jh("uarmL")};u.uJbR={value:jh("uarmR")};u.uPecF={value:0};return u;}
+function addCurl(sh,cu){if(!cu) return;Object.assign(sh.uniforms,{uCurl:cu.uCurl,uKL:cu.uKL,uKR:cu.uKR,uCL:cu.uCL,uCR:cu.uCR,uAL:cu.uAL,uAR:cu.uAR,uJL:cu.uJL,uJR:cu.uJR,uJbL:cu.uJbL,uJbR:cu.uJbR,uPecF:cu.uPecF});
   // shoulder: skin shared by the trunk and the upper arm is blended round the shoulder joint (keeping its distance
   // from it) instead of along a straight line, so a raised arm does not pull the side of the chest out into a sheet
   const UL=cu.ji[0].toFixed(1),UR=cu.ji[1].toFixed(1),is=(c,L)=>L.map(i=>`abs(skinIndex.${c}-${i.toFixed(1)})<0.5`).join("||"),
     acc=c=>`{float iu=float(abs(skinIndex.${c}-${UL})<0.5||abs(skinIndex.${c}-${UR})<0.5),io=float(${is(c,cu.ti)});sL+=float(abs(skinIndex.${c}-${UL})<0.5)*skinWeight.${c};
  vec4 q=boneMat${c.toUpperCase()}*skinVertex*skinWeight.${c};pu+=q*iu;po+=q*io;wu+=skinWeight.${c}*iu;wo+=skinWeight.${c}*io;}`;
   sh.vertexShader=sh.vertexShader.replace("#include <skinning_vertex>",`#include <skinning_vertex>
- #define JEXP 12.0
+ #define JEXP mix(12.0,6.0,uPecF)
  {vec4 pu=vec4(0.0),po=vec4(0.0);float wu=0.0,wo=0.0,sL=0.0;${["x","y","z","w"].map(acc).join("")}
   if(wu>0.02&&wo>0.02&&wu+wo>0.97){vec3 J=sL>0.0?uJL:uJR;vec3 a=po.xyz/wo-J,b=pu.xyz/wu-J;float t=pow(wu/(wu+wo),JEXP);vec3 m=mix(a,b,t);
-   if(length(m)>1e-3) transformed=(bindMatrixInverse*vec4(J+normalize(m)*mix(length(a),length(b),t),1.0)).xyz;}}`);
+   if(length(m)>1e-3) transformed=(bindMatrixInverse*vec4(J+normalize(m)*mix(length(a),length(b),t),1.0)).xyz;}
+  // the chest muscle in front of and below the shoulder is fixed to the upper arm bone: when the arm rises it is
+  // drawn up after it (part of the way, less the further from the joint) and wraps into the arm, instead of the
+  // arm rising out of the top of a chest that stays put
+  if(wu<0.98&&uPecF>0.0){bool lf=position.x>0.0;vec3 r=position-(lf?uJbL:uJbR);
+   float f=uPecF*0.95*(1.0-smoothstep(8.0,30.0,length(r)))*smoothstep(0.0,5.0,r.z)*(1.0-smoothstep(-14.0,-5.0,r.y));
+   if(f>0.002){vec3 J=lf?uJL:uJR;vec3 a=(bindMatrix*vec4(transformed,1.0)).xyz-J,b=(getBoneMatrix(lf?${UL}:${UR})*skinVertex).xyz-J;float an=acos(clamp(dot(normalize(a),normalize(b)),-1.0,1.0));f=min(f,1.6/max(an,1e-3));vec3 m=mix(a,b,f);
+    if(length(m)>1e-3) transformed=(bindMatrixInverse*vec4(J+normalize(m)*mix(length(a),length(b),f),1.0)).xyz;}}}`);
   const f=i=>`float(abs(skinIndex.${i}-FI)<0.5)`;
   const wsum=FI=>["x","y","z","w"].map(i=>`skinWeight.${i}*${f(i).replace("FI",FI.toFixed(1))}`).join("+");
-  sh.vertexShader=`uniform vec2 uCurl;uniform vec3 uKL,uKR,uCL,uCR,uAL,uAR,uJL,uJR;attribute vec2 cbF;
+  sh.vertexShader=`uniform vec2 uCurl;uniform vec3 uKL,uKR,uCL,uCR,uAL,uAR,uJL,uJR,uJbL,uJbR;uniform float uPecF;attribute vec2 cbF;
 void curlBend(vec3 p,vec3 n,out vec3 po,out vec3 no){po=p;no=n;
  float wL=${wsum(cu.fi[0])}, wR=${wsum(cu.fi[1])};
  bool L=wL>=wR; float w=L?wL:wR; float cv=L?uCurl.x:uCurl.y; if(w<0.001||cv<0.001) return;
@@ -2808,7 +2817,7 @@ function finishModel(M,bones,list,mesh,mat,at,uTime,cu){const T=window.THREE;mes
   const nb=M.meta.bones.map(b=>b.name),skip=new Set(["handL","handR","footL","footR","fingL","fingR"].map(n=>nb.indexOf(n)).filter(i=>i>=0));
   const si=M.geo.attributes.skinIndex,sw=M.geo.attributes.skinWeight,probe=[];
   for(let i=0;i<si.count;i+=13){let w=0;for(let j=0;j<4;j++) if(skip.has(si.array[i*4+j])) w+=sw.array[i*4+j];if(w<0.2) probe.push(i);}
-  return {grp,mesh,bones,rest,probe,uTime,uCurl:cu&&cu.uCurl,gOff:cu&&cu.gOff,dispose(){mat.dispose();at.dispose();}};
+  return {grp,mesh,bones,rest,probe,uTime,uCurl:cu&&cu.uCurl,uPecF:cu&&cu.uPecF,gOff:cu&&cu.gOff,dispose(){mat.dispose();at.dispose();}};
 }
 // ---------- posing the anatomy model ----------
 // The drawings give joint points; the model has its own bone lengths. Each limb is solved with analytic two-bone IK
@@ -3426,7 +3435,9 @@ function build(host,frames,opt){opt=opt||{};
   // anatomy model in place of the mannequin when it has loaded
   let Mo=null;const f00=frames[0]||{};
   let mCfg=null;
-  if(opt.model){try{Mo=makeModel(opt.model,opt.act||new Float32Array(32),opt.drawn);scene.add(Mo.grp);mCfg=modelCfg(frames,keys,opt.model);if(/^(bb|db|kb)$/.test(opt.eq||"")) mCfg.grip=true;if(opt.eq==="bb") mCfg.bar=true;
+  if(opt.model){try{Mo=makeModel(opt.model,opt.act||new Float32Array(32),opt.drawn);
+    // chest presses, push-ups and flys: the chest muscle follows the arm forward (not for arms overhead)
+    if(Mo.uPecF) Mo.uPecF.value=/bench press|chest press|floor press|dumbbell press|squeeze press|svend|push-up|\bfly\b|crossover|pec deck/i.test(opt.en||"")&&!/overhead|shoulder|military|arnold|landmine|pike|handstand/i.test(opt.en||"")?1:0;scene.add(Mo.grp);mCfg=modelCfg(frames,keys,opt.model);if(/^(bb|db|kb)$/.test(opt.eq||"")) mCfg.grip=true;if(opt.eq==="bb") mCfg.bar=true;
     for(const s of segs) s.m.visible=false;for(const n in joints) joints[n].m.visible=false;head.visible=false;}catch(e){Mo=null;}}
   // equipment
   const GY=ILLV.GY, dyn=[], seen=new Set();
@@ -6115,7 +6126,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796916049";
+const APPV = "1796998642";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
