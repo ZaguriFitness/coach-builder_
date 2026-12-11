@@ -4934,24 +4934,29 @@ function renderChooser(){
 function itHead(it, h){ const e = BYID[it.x] || {he:it.he||""};
   return `<div class="rshead"><h2>${h}</h2><button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div><p class="hint fit1">${esc(e.he)}</p>`; }
 function openItMenu(i){ const it = curDay() && curDay().items[i]; if (!it) return;
-  openModal(itHead(it, "תרגיל") + `<div class="itlist"><button type="button" class="ghost" data-act="itcopy" data-i="${i}">העתק לתוכנית אחרת</button>
-    <button type="button" class="ghost" data-act="itmove" data-i="${i}">העבר לתוכנית אחרת</button>
+  openModal(itHead(it, "תרגיל") + `<div class="itlist"><button type="button" class="ghost" data-act="itcopy" data-i="${i}">העתק לאימון אחר או לתוכנית אחרת</button>
+    <button type="button" class="ghost" data-act="itmove" data-i="${i}">העבר לאימון אחר או לתוכנית אחרת</button>
     <button type="button" class="ghost danger" data-act="itrm" data-i="${i}">מחק</button></div>`); }
+// where to: another workout of this program (A → B) or another program; the current program is listed first
 function itPickProg(i, mv){ const t = cur(), it = curDay() && curDay().items[i]; if (!t || !it) return;
-  const P = ensureProgs(t).filter(p => p.id !== t.cur);
-  if (!P.length){ toast("למתאמן יש רק תוכנית אחת"); return; }
-  openModal(itHead(it, mv ? "להעביר לאיזו תוכנית?" : "להעתיק לאיזו תוכנית?") + `<div class="itlist">${P.map(p => `<button type="button" class="ghost" data-act="itprog" data-i="${i}" data-m="${mv?1:0}" data-p="${esc(p.id)}">${esc(p.name)}</button>`).join("")}</div>`); }
+  const P = ensureProgs(t), here = t.days.length > 1, other = P.filter(p => p.id !== t.cur);
+  if (!other.length){ if (here) return itPickDay(i, mv, t.cur); toast("אין עוד אימון או תוכנית להעביר אליהם"); return; }
+  const list = (here ? [P.find(p => p.id === t.cur)] : []).concat(other);
+  openModal(itHead(it, mv ? "להעביר לאיזו תוכנית?" : "להעתיק לאיזו תוכנית?") + `<div class="itlist">${list.map(p => `<button type="button" class="ghost" data-act="itprog" data-i="${i}" data-m="${mv?1:0}" data-p="${esc(p.id)}">${esc(p.name)}${p.id === t.cur ? " (התוכנית הזאת)" : ""}</button>`).join("")}</div>`); }
 function itPickDay(i, mv, pid){ const t = cur(), it = curDay() && curDay().items[i]; if (!t || !it) return;
-  const D = progDays(t, pid); if (D.length === 1) return itTransfer(i, mv, pid, 0);
-  openModal(itHead(it, "לאיזה אימון ב" + esc(progName(t, pid)) + "?") + `<div class="itlist">${D.map((d,k) => `<button type="button" class="ghost" data-act="itday" data-i="${i}" data-m="${mv?1:0}" data-p="${esc(pid)}" data-d="${k}">${esc(d.name)}</button>`).join("")}</div>`); }
+  // in this program: every workout but the one the exercise is in
+  const D = progDays(t, pid).map((d,k) => [d,k]).filter(([d]) => !(pid === t.cur && d === curDay()));
+  if (D.length === 1) return itTransfer(i, mv, pid, D[0][1]);
+  openModal(itHead(it, "לאיזה אימון ב" + esc(progName(t, pid)) + "?") + `<div class="itlist">${D.map(([d,k]) => `<button type="button" class="ghost" data-act="itday" data-i="${i}" data-m="${mv?1:0}" data-p="${esc(pid)}" data-d="${k}">${esc(d.name)}</button>`).join("")}</div>`); }
 function itTransfer(i, mv, pid, k){ const t = cur(), src = curDay(), it = src && src.items[i]; if (!t || !it) return;
   const d = progDays(t, pid)[k], e = BYID[it.x] || {he:it.he||""}; if (!d) return;
-  if (d.items.some(x => x.x === it.x)){ toast(`${e.he} כבר נמצא ב${progName(t, pid)}`); closeModal(); return; }
+  const where = pid === t.cur ? d.name : progName(t, pid);
+  if (d.items.some(x => x.x === it.x)){ toast(`${e.he} כבר נמצא ב${where}`); closeModal(); return; }
   const o = JSON.parse(JSON.stringify(it)), back = JSON.parse(JSON.stringify(it)), tid = activeId, spid = t.cur, sday = src.id, dday = d.id;
   d.items.push(o); sortDay(d); if (mv) src.items.splice(i, 1);
   save(activeId); closeModal(); renderAll(); $("panel").classList.add("open");
   // a few seconds to take it back (like Gmail): בטל puts everything as it was, ✕ lets the chance go
-  snack((mv ? "הועבר ל" : "הועתק ל") + progName(t, pid), () => {
+  snack((mv ? "הועבר ל" : "הועתק ל") + where, () => {
     const tt = T[tid]; if (!tt) return;
     const dd = progDays(tt, pid).find(x => x.id === dday), j = dd ? dd.items.findIndex(x => x.x === back.x) : -1; if (j >= 0) dd.items.splice(j, 1);
     if (mv){ const sd = progDays(tt, spid).find(x => x.id === sday); if (sd && !sd.items.some(x => x.x === back.x)) sd.items.splice(Math.min(i, sd.items.length), 0, back); }
@@ -6128,7 +6133,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1796998686";
+const APPV = "1796999316";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
