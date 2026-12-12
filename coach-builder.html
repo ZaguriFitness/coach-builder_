@@ -923,6 +923,10 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
 .upnote>i{flex:none;width:30px;height:30px;border-radius:50%;background:var(--pg-up);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:900}
 .upnote div{display:flex;flex-direction:column;min-width:0}.upnote b{font-size:.88rem}.upnote span{font-size:.8rem;color:var(--muted)}
 @keyframes upin{from{opacity:0;transform:translate(-50%,-12px)}}
+.vana{position:fixed;inset:0;z-index:40;background:#0f0f10}
+.vana[hidden]{display:none}
+.vana iframe{position:absolute;left:0;right:0;top:0;width:100%;height:calc(100% - 86px - env(safe-area-inset-bottom,0px));border:0;display:block}
+body[data-v="ana"]{overflow:hidden}
 </style>
 <script>try { var sk = localStorage.getItem("cb-skin"); if (sk) document.documentElement.dataset.skin = sk; } catch(e){}</script>
 </head>
@@ -975,7 +979,7 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
 <nav class="tabs" id="tabs" aria-label="מסכים">
   <button type="button" class="tab" data-v="lib" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><span>תרגילים</span></button>
   <button type="button" class="tab" data-v="tr" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2c2.3.2 4 2 4 4.3"/></svg><span>מתאמנים</span></button>
-  <a class="tab" href="anatomy/index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.4" r="2.2"/><path d="M12 7.5v7M7 9.5l5 1.5 5-1.5M12 14.5l-3 6.5M12 14.5l3 6.5"/><path d="M3.5 12a8.5 3 0 0 0 17 0" opacity=".55"/></svg><span>אנטומיה</span></a>
+  <button type="button" class="tab" data-v="ana" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.4" r="2.2"/><path d="M12 7.5v7M7 9.5l5 1.5 5-1.5M12 14.5l-3 6.5M12 14.5l3 6.5"/><path d="M3.5 12a8.5 3 0 0 0 17 0" opacity=".55"/></svg><span>אנטומיה</span></button>
   <button type="button" class="tab" data-v="care" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M9 11h6M12 8v6"/></svg><span>שיקום</span></button>
   <button type="button" class="tab" id="tabTimer" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.5l2.3 1.6M10 3h4M12 3v3.5"/></svg><span id="tmlbl">טיימר</span></button>
 </nav>
@@ -4969,7 +4973,13 @@ function fitAll(){
   addEventListener("resize", () => { document.querySelectorAll(".fit1").forEach(el => delete el.dataset.fit); q(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { document.querySelectorAll(".fit1").forEach(el => delete el.dataset.fit); q(); }); }
 let VIEW = "lib";
-function setView(v){ VIEW = v; document.body.dataset.v = v; $("vtr").hidden = v !== "tr"; $("vcare").hidden = v !== "care"; if (v === "care") renderCare(); renderTabs(); }
+function setView(v){ VIEW = v; document.body.dataset.v = v; showAna(v === "ana"); $("vtr").hidden = v !== "tr"; $("vcare").hidden = v !== "care"; if (v === "care") renderCare(); renderTabs(); }
+// the 3D anatomy model as a tab: the page sits inside the app, above the bottom bar, and keeps its state between visits
+function showAna(on){ let w = $("vana");
+  if (on && !w){ document.body.insertAdjacentHTML("beforeend", `<div class="vana" id="vana"><iframe src="anatomy/index.html" title="מודל אנטומי" allow="fullscreen"></iframe></div>`); w = $("vana"); }
+  if (w) w.hidden = !on; }
+addEventListener("message", ev => { if (ev.origin !== location.origin || !ev.data || !ev.data.cbmus) return; const k = ev.data.cbmus; if (!MUSMAP[k]) return;
+  setView("lib"); openMuscle(k, true); window.scrollTo(0, 0); });
 function renderTabs(){
   const open = $("panel").classList.contains("open"), v = open ? "prog" : VIEW, t = cur();
   document.querySelectorAll("#tabs .tab[data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v));
@@ -4978,11 +4988,11 @@ function renderTabs(){
 new MutationObserver(() => renderTabs()).observe($("panel"), {attributes:true, attributeFilter:["class"]});
 $("tabs").addEventListener("click", ev => {
   const b = ev.target.closest(".tab"); if (!b) return;
-  if (b.tagName === "A"){ try { sessionStorage.setItem("cb-skip1", "1"); } catch(e){} return; }
   if (VTOK && !vtPass){ vtRun(b.id === "tabTimer" ? "m" : "t", () => b.click()); return; }
   if (b.id === "tabTimer"){ openRestSet(); return; }
   const v = b.dataset.v;
   if (!$("picker").hidden) $("picker").hidden = true;
+  if (v === "ana"){ $("panel").classList.remove("open"); setView("ana"); return; }
   if (v === "care"){ $("panel").classList.remove("open"); CARE.k = null; setView("care"); window.scrollTo(0, 0); return; }
   const again = v === "lib" && VIEW === "lib" && !$("panel").classList.contains("open");
   $("panel").classList.remove("open");
@@ -6135,7 +6145,7 @@ document.addEventListener("click", ev => {
       // adding from the exercise window: put it in and go straight to the program, inside that body area
       if (!inDay(id)){ toggle(id); closeModal(); setAdding(false); goToItem(id); break; }
       toggle(id); const s2 = infoBtn(id); const db2 = $("dbtn"); if (db2){ db2.textContent = s2.txt; db2.classList.toggle("on", s2.on); } $("dtgt") && ($("dtgt").textContent = s2.tgt); break; }
-    case "home": if (F.m){ const k = F.m; F.m = null; if (F.fromAtlas){ location.href = "anatomy/index.html#sel=" + k; break; } }
+    case "home": if (F.m){ const k = F.m; F.m = null; if (F.fromAtlas){ F.fromAtlas = false; renderLibrary(); setView("ana"); break; } }
       if (F.g && F.sub !== "all" && !F.q2.trim()){ F.sub = "all"; renderLibrary(); navAnim(mainEl(), true); window.scrollTo(0, 0); break; }   // back from a sub-group to the area
       F.g = null; F.sub = "all"; F.q2 = ""; $("q2").value = ""; renderLibrary(); navAnim(mainEl(), true); window.scrollTo(0, 0); break;
     case "sub": F.sub = b.dataset.s; renderLibrary(); navAnim(mainEl()); window.scrollTo(0, 0); break;
@@ -6309,7 +6319,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797090774";
+const APPV = "1797090862";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
