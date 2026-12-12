@@ -187,7 +187,7 @@ body.adding .searchbar{top:calc(env(safe-area-inset-top,0px) + 68px)}
 .pbody{padding:12px 16px;overflow-y:auto;flex:1;min-height:0}
 html{scrollbar-width:none}
 html::-webkit-scrollbar{display:none;width:0}
-.items{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.items{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .it{border:1.5px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px;background:var(--chalk)}
 .ith{cursor:pointer;display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:6px;align-items:start}
 /* the number is the handle for dragging an exercise up / down */
@@ -939,7 +939,10 @@ body[data-v="ana"]{overflow:hidden}
 /* program: the open body area reads as a heading, its exercises as a nested list under it */
 #panel .items>.gh.open>.ghb{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 20%,var(--rf-top,var(--surface))),color-mix(in srgb,var(--accent) 9%,var(--rf-bot,var(--surface))))!important;border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 #panel .gh.open .ghn{color:var(--accent)}
-#panel .items>li.it,#panel .items>li.gnone{position:relative;margin-inline-start:22px;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 4%,var(--rf-top,var(--surface))),color-mix(in srgb,var(--accent) 6%,var(--rf-bot,var(--surface))))!important;box-shadow:0 2px 8px -4px rgba(0,0,0,.18)}
+#panel .gh.open:has(.ghadd) .gcnt{display:none}
+#panel .gh.open:has(.ghadd) .ghc{margin-inline-start:auto!important}
+#panel .gh.open:has(.ghadd) .ghb{min-width:0}
+#panel .items>li.it,#panel .items>li.gnone{position:relative;min-width:0;margin-inline-start:22px;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 4%,var(--rf-top,var(--surface))),color-mix(in srgb,var(--accent) 6%,var(--rf-bot,var(--surface))))!important;box-shadow:0 2px 8px -4px rgba(0,0,0,.18)}
 #panel .items>li.it::before,#panel .items>li.gnone::before{content:"";position:absolute;inset-inline-start:-13px;top:-12px;bottom:-12px;width:3px;border-radius:2px;background:color-mix(in srgb,var(--accent) 35%,var(--surface))}
 #panel .items>li.it:has(+li.gh)::before,#panel .items>li.it:last-child::before{bottom:50%}
 #panel .items>li.it::after{content:"";position:absolute;inset-inline-start:-13px;top:50%;width:11px;height:3px;border-radius:2px;background:color-mix(in srgb,var(--accent) 35%,var(--surface))}
@@ -6364,7 +6367,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797091549";
+const APPV = "1797091675";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
