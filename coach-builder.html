@@ -674,6 +674,11 @@ body.npopen .panel{padding-bottom:340px}
 .nbwrap{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none}
 .nbwrap canvas{display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .nbpgi{position:absolute;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));background:#111317cc;color:#e7e9ee;font-size:.8rem;font-weight:700;padding:5px 10px;border-radius:999px;pointer-events:none;font-variant-numeric:tabular-nums;direction:ltr}
+.nbpgi.nav{pointer-events:auto;display:flex;align-items:center;gap:2px;padding:4px;font-size:.9rem}
+.nbpgi.nav span{padding:0 6px}
+.nbpgi button{width:40px;height:40px;border:0;border-radius:50%;background:#ffffff1f;color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.nbpgi button:disabled{opacity:.3}
+.nbpgi button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .nbmenu{position:absolute;top:8px;left:8px;display:flex;gap:8px;background:#111317f2;border:1px solid #2a2e38;border-radius:16px;padding:10px;box-shadow:0 12px 30px -10px #000}
 .nbmenu[hidden]{display:none}
 .nbmenu button{display:flex;flex-direction:column;align-items:center;gap:4px;border:2px solid transparent;border-radius:10px;background:transparent;color:#e7e9ee;font:inherit;font-size:.8rem;padding:4px;cursor:pointer}
@@ -889,6 +894,10 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
 .pgk b{font-size:1.25rem;font-weight:800;line-height:1.1;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .pgk span{font-size:.74rem;color:var(--muted)}
 .pgk i{font-style:normal;font-size:.72rem;font-weight:700;color:var(--pg-up)}.pgk i.dn{color:var(--warn)}
+.pggoal{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted);font-weight:600}
+.pggoal b{min-width:18px;text-align:center;color:var(--ink);font-size:1.05rem}
+.pggoal button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:1.1rem;font-weight:700;display:grid;place-items:center;cursor:pointer;padding:0}
+.pggoal button:disabled{opacity:.35}
 .pgrow{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;font:inherit;color:inherit;padding:10px 2px;border-top:1px solid var(--line);cursor:pointer;text-align:start}
 .pglbl+.pgrow{border-top:0}
 .pgdot{width:8px;height:8px;border-radius:50%;flex:none}
@@ -4603,11 +4612,13 @@ function progStats(t, r){ const R = progRange(r), logs = (t.logs || []), inR = L
   let streak = 0; for (let w = wkStart(Date.now()), first = true; ; w -= 7 * DAY, first = false){ const has = logs.some(L => L.date >= w && L.date < w + 7 * DAY);
     if (has) streak++; else if (!first) break; if (streak > 200 || w < (logs[0] ? Math.min(...logs.map(L => L.date)) - 7 * DAY : 0)) break; }
   const n = logs.filter(inR).length, np = logs.filter(inP).length, v = vol(inR), vp = vol(inP);
-  const plan = r === "w" ? Math.max(1, t.days.length) : 0;
+  const plan = r === "w" ? wkGoal(t) : 0;
   return {R, n, np, plan, v, vp, prs, rows, streak, gain:gains.length ? gains.reduce((a,b) => a + b, 0) / gains.length : null, logs}; }
 const fmtVol = v => v >= 1000 ? `${(v / 1000).toFixed(1)} טון` : `${Math.round(v)} ק"ג`;
 const pct = (a, b) => b > 0 ? Math.round((a - b) / b * 100) : null;
 let PGR = "w";
+// how many workouts a week this trainee is meant to do: set by the coach, otherwise the number of workouts in the program
+const wkGoal = t => Math.max(1, Math.min(7, +t.wk || (t.days || []).length || 1));
 function openProgress(r){ const t = cur(); if (!t) return; PGR = r || PGR; const P = progStats(t, PGR);
   const tabs = [["w","שבוע"],["m","חודש"],["q","3 חודשים"]].map(([k,l]) => `<button type="button" class="pgtab" data-act="pgrange" data-r="${k}" aria-pressed="${k === PGR}">${l}</button>`).join("");
   const dv = pct(P.v, P.vp), dn = P.n - P.np;
@@ -4621,7 +4632,8 @@ function openProgress(r){ const t = cur(); if (!t) return; PGR = r || PGR; const
     <div class="pgc"><div class="pglbl">${PGR === "w" ? "השבוע מול שבוע שעבר" : PGR === "m" ? "החודש מול החודש הקודם" : "מול 3 החודשים שלפני"}</div>
       <div class="pgkp">${kpi(PGR === "w" && P.n < P.plan ? `${P.n}/${P.plan}` : P.n, "אימונים", PGR === "w" ? (P.n >= P.plan ? "כל המתוכנן" : "") : (dn ? (dn > 0 ? "▲ " : "▼ ") + Math.abs(dn) : ""), dn >= 0 || PGR === "w" ? "up" : "dn")}
         ${kpi(fmtVol(P.v), "נפח כולל", dv != null && dv !== 0 ? (dv > 0 ? "▲ " : "▼ ") + Math.abs(dv) + "%" : "", dv > 0 ? "up" : "dn")}
-        ${kpi(P.prs, "שיאים", P.prs ? "חדשים" : "", "up")}</div></div>
+        ${kpi(P.prs, "שיאים", P.prs ? "חדשים" : "", "up")}</div>
+      ${PGR === "w" ? `<div class="pggoal"><span>אימונים בשבוע</span><button type="button" data-act="pgwk" data-d="-1" aria-label="פחות" ${P.plan <= 1 ? "disabled" : ""}>−</button><b>${P.plan}</b><button type="button" data-act="pgwk" data-d="1" aria-label="יותר" ${P.plan >= 7 ? "disabled" : ""}>+</button></div>` : ""}</div>
     ${P.rows.length ? `<div class="pgc"><div class="pglbl">${PGR === "w" ? "מה קרה השבוע" : PGR === "m" ? "מה קרה החודש" : "מה קרה בתקופה"}</div>
       ${P.rows.map(q => `<button type="button" class="pgrow" data-act="pghist" data-id="${esc(q.x)}"><span class="pgdot" style="background:${dot[q.st]}"></span><span class="pgn">${esc(q.he)}</span><span class="pgv pg-${q.st}" dir="rtl">${esc(q.txt)}</span></button>`).join("")}</div>` : ""}
     <div class="pgc"><div class="pglbl">רצף</div><div class="pgweek">${week}</div>
@@ -5714,7 +5726,15 @@ function nbClamp(){ const s = NB.k*NB.z, pw = NBW*s, th = nbTotal()*s, m = 14;
   if (th + 2*m <= NB.H) NB.oy = Math.min(m, Math.max(NB.H - th - m, NB.oy));
   else NB.oy = Math.min(m, Math.max(NB.H - th - m - 60, NB.oy)); }
 function nbView(){ const s = NB.k*NB.z; NB.pg = nbPgAt((NB.H/2 - NB.oy) / s); const el = $("nbpg"), P = nbPages();
-  if (el && P){ el.textContent = `${NB.pg+1} / ${P.length}`; } }
+  if (!el || !P) return; const k = NB.pg + "/" + P.length; if (el.dataset.k === k) return; el.dataset.k = k;
+  // more than one page: arrows to go to the page above / below (one finger draws, so it cannot scroll)
+  el.classList.toggle("nav", P.length > 1);
+  el.innerHTML = P.length > 1 ? `<button type="button" data-nb="pgprev" aria-label="הדף הקודם" ${NB.pg ? "" : "disabled"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><span>${NB.pg+1} / ${P.length}</span><button type="button" data-nb="pgnext" aria-label="הדף הבא" ${NB.pg < P.length - 1 ? "" : "disabled"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : `${NB.pg+1} / ${P.length}`; }
+// glide to the top of page i
+function nbGoPage(i){ const P = nbPages(); if (!P) return; i = Math.max(0, Math.min(P.length - 1, i));
+  const from = NB.oy, t0 = performance.now(); NB.oy = 14 - pgY(i) * NB.k * NB.z; nbClamp(); const to = NB.oy; NB.oy = from;
+  const step = now => { const k = Math.min(1, (now - t0) / 280), e = 1 - Math.pow(1 - k, 3); NB.oy = from + (to - from) * e; nbQuick(); if (k < 1) requestAnimationFrame(step); else nbDraw(); };
+  requestAnimationFrame(step); }
 function nbOpt(){ const o = $("nbopt"); if (!o) return; let h = "";
   const dots = (cs, cur, act) => cs.map(c => `<button type="button" class="nbc" data-nb="${act}" data-c="${c}" aria-pressed="${c === cur}"><i style="background:${c}"></i></button>`).join("");
   const sizes = (ws, cur, act, col) => `<span class="nbsep"></span>` + ws.map((w, i) => `<button type="button" class="nbsz" data-nb="${act}" data-i="${i}" aria-pressed="${i === cur}"><i style="width:${Math.min(24, 4 + i*6)}px;height:${Math.min(24, 4 + i*6)}px;background:${col}"></i></button>`).join("");
@@ -6021,6 +6041,7 @@ function nbMenu(open){ const m = $("nbmenu"); if (!m) return; if (!open){ m.hidd
 function nbClick(ev){ const b = ev.target.closest("[data-nb]"); if (!b || b.disabled) return; const a = b.dataset.nb, P = nbPages(); if (!P) return;
   if (a !== "paper" && a !== "bg") nbMenu(false);
   if (a === "x") return closeNotes();
+  if (a === "pgprev" || a === "pgnext"){ nbTextDone(); nbGoPage(NB.pg + (a === "pgnext" ? 1 : -1)); return; }
   if (a === "undo"){ nbTextDone(); nbUndo(); return; }
   if (a === "redo"){ nbTextDone(); nbRedo(); return; }
   if (["pen","hl","er","lasso","text"].includes(a)){ nbTextDone(); NB.tool = a; if (a !== "lasso") NB.sel = null; }
@@ -6111,6 +6132,7 @@ document.addEventListener("click", ev => {
     case "hist": openHist(b.dataset.id); break;
     case "progress": openProgress("w"); break;
     case "pgrange": openProgress(b.dataset.r); break;
+    case "pgwk": { const t = cur(); if (!t) break; t.wk = Math.max(1, Math.min(7, wkGoal(t) + +b.dataset.d)); save(activeId); const sc = $("mbox").scrollTop; openProgress(); $("mbox").scrollTop = sc; break; }
     case "pghist": openHist(b.dataset.id, true); break;
     case "pgback": openProgress(); break;
     case "pgreport": openReport(); break;
@@ -6331,7 +6353,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797091202";
+const APPV = "1797091277";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
