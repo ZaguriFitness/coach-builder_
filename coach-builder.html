@@ -5141,7 +5141,7 @@ let VIEW = "lib";
 function setView(v){ VIEW = v; document.body.dataset.v = v; showAna(v === "ana"); $("vtr").hidden = v !== "tr"; $("vcare").hidden = v !== "care"; if (v === "care") renderCare(); renderTabs(); }
 // the 3D anatomy model as a tab: the page sits inside the app, above the bottom bar, and keeps its state between visits
 function showAna(on){ let w = $("vana");
-  if (on && !w){ document.body.insertAdjacentHTML("beforeend", `<div class="vana" id="vana"><iframe src="anatomy/index.html" title="מודל אנטומי" allow="fullscreen"></iframe></div>`); w = $("vana"); }
+  if (on && !w){ document.body.insertAdjacentHTML("beforeend", `<div class="vana" id="vana"><iframe src="anatomy/index.html?v=${APPV}" title="מודל אנטומי" allow="fullscreen"></iframe></div>`); w = $("vana"); }
   if (w){ w.hidden = !on; if (on) try { w.querySelector("iframe").contentWindow.cbSync(); } catch(e){} } }
 addEventListener("message", ev => { if (ev.origin !== location.origin || !ev.data || !ev.data.cbmus) return; const k = ev.data.cbmus; if (!MUSMAP[k]) return;
   setView("lib"); openMuscle(k, true); window.scrollTo(0, 0); });
