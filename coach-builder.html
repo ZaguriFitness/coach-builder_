@@ -773,8 +773,8 @@ html.novt .modal:not([hidden]){animation:vtFadeIn .22s ease}html.novt .modal:not
 .bc.press .bh{opacity:1}
 .bc.press{border-color:#FF8A1F;box-shadow:inset 0 0 0 1px #FF8A1F,0 16px 34px -18px #FF8A1F;transform:scale(.97)}
 .bc .bl{position:absolute;right:14px;bottom:12px;left:14px;line-height:1.1;text-shadow:0 1px 10px var(--bg)}
-.bc .bl b{display:block;font-size:1.05rem;font-weight:800}
-.bc .bl small{display:block;margin-top:3px;font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);text-align:right}
+.bc .bl b{display:block;font-size:1.32rem;font-weight:800}
+.bc .bl small{display:block;margin-top:3px;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);text-align:right}
 .bc.press .bl b{color:#FF8A1F}.bc.press .bl small{color:rgba(255,138,31,.75)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .bc .il{display:none}:root:not([data-theme="light"]) .bc .id{display:block}}
 :root[data-theme="dark"] .bc .il{display:none}:root[data-theme="dark"] .bc .id{display:block}
@@ -955,10 +955,10 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body::before{opacity:.32}}
 :root[data-theme="dark"] body::before{opacity:.32}
 /* glass: the cards are see-through (blurred) so the background shows through them */
-:root{--rf-top:rgba(255,255,255,.62);--rf-bot:rgba(238,240,243,.5)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--rf-top:rgba(46,46,54,.5);--rf-bot:rgba(16,16,20,.42)}}
-:root[data-theme="dark"]{--rf-top:rgba(46,46,54,.5);--rf-bot:rgba(16,16,20,.42)}
-.subtile,.ex,.tcard,.it,.ghb,.plan,.pgc{-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3)}
+:root{--rf-top:rgba(255,255,255,.55);--rf-bot:rgba(238,240,243,.42)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--rf-top:rgba(46,46,54,.36);--rf-bot:rgba(16,16,20,.3)}}
+:root[data-theme="dark"]{--rf-top:rgba(46,46,54,.36);--rf-bot:rgba(16,16,20,.3)}
+.subtile,.ex,.tcard,.it,.ghb,.plan,.pgc{-webkit-backdrop-filter:blur(4px) saturate(1.3);backdrop-filter:blur(4px) saturate(1.3)}
 @media (max-width:979px){.panel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url("icons/bg-f.webp") center 40%/cover no-repeat;opacity:.12;filter:grayscale(1)}}
 @media (max-width:979px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) .panel::before{opacity:.5}}
 @media (max-width:979px){:root[data-theme="dark"] .panel::before{opacity:.5}}
@@ -972,8 +972,8 @@ body::before{opacity:.12}
 .apphead{background:color-mix(in srgb,var(--bg) 40%,transparent)!important}
 .bc{background:transparent!important}.bc img{opacity:.8}
 
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body::before{opacity:.5}}
-:root[data-theme="dark"] body::before{opacity:.5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body::before{opacity:.6}}
+:root[data-theme="dark"] body::before{opacity:.6}
 </style>
 <script>try { var sk = localStorage.getItem("cb-skin"); if (sk) document.documentElement.dataset.skin = sk; } catch(e){}</script>
 </head>
@@ -6427,7 +6427,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797104079";
+const APPV = "1797104178";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
