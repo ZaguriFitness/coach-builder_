@@ -3428,10 +3428,10 @@ function gymProps(T,scene,cx,FY){const G=new T.Group();
     return g;};
   const clamp=()=>{const g=new T.Group();g.add(lathe([[2.55,-1.6],[4.2,-1.6],[4.4,-1.2],[4.4,1.2],[4.2,1.6],[2.55,1.6]],S({color:0x2b6fd6,roughness:0.4,metalness:0.2}),28));return g;};
   // ---- power rack behind the head, a loaded bar on the J-hooks, plates on the storage horns ----
-  {const R=new T.Group(),H=228,D=122,W=120,u=7.5;
-   const holes=new T.InstancedMesh(new T.CircleGeometry(1.05,14),holeM,4*2*34);let hi=0;const m4=new T.Matrix4(),q=new T.Quaternion(),one=new T.Vector3(1,1,1);
+  {const R=new T.Group(),H=196,D=122,W=120,u=7.5;
+   const holes=new T.InstancedMesh(new T.CircleGeometry(1.05,14),holeM,4*2*28);let hi=0;const m4=new T.Matrix4(),q=new T.Quaternion(),one=new T.Vector3(1,1,1);
    for(const x of [-D/2,D/2])for(const z of [-W/2,W/2]){R.add(tube(u,u,H-2,pc,x,2,z));
-     for(let k=0;k<34;k++){const y=38+k*5.1;// holes on the inside face and the front/back face
+     for(let k=0;k<28;k++){const y=38+k*5.1;// holes on the inside face and the front/back face
        m4.compose(new T.Vector3(x,y,z-Math.sign(z)*(u/2+0.02)),q.setFromEuler(new T.Euler(0,z>0?Math.PI:0,0)),one);holes.setMatrixAt(hi++,m4);
        m4.compose(new T.Vector3(x+Math.sign(x)*(u/2+0.02),y,z),q.setFromEuler(new T.Euler(0,Math.sign(x)*Math.PI/2,0)),one);holes.setMatrixAt(hi++,m4);}}
    R.add(holes);
@@ -3443,17 +3443,17 @@ function gymProps(T,scene,cx,FY){const G=new T.Group();
    R.add(tube(u,u,W+u,pc,D/2,H-u/2,-W/2-u/2,[Math.PI/2,0,0]));
    // J-hooks: steel bracket with a black liner and a lip
    for(const z of [-W/2,W/2]){const j=new T.Group();j.add(tube(8.5,5,14,pc,0,0,0));j.add(mesh(new T.BoxGeometry(7,1.2,5),liner).translateY(9).translateX(4));
-     j.add(tube(1.6,5,5,pc,8.2,8,0));j.position.set(D/2+u/2+3.5,124,z);R.add(j);
+     j.add(tube(1.6,5,5,pc,8.2,8,0));j.position.set(D/2+u/2+3.5,98,z);R.add(j);
      // spotter arms
-     R.add(tube(5,5,54,pc,D/2+u/2,82,z,[0,0,-Math.PI/2]));}
-   const B=bar();B.rotation.y=Math.PI/2;B.position.set(D/2+u/2+8,135.5,0);R.add(B);
+     R.add(tube(5,5,54,pc,D/2+u/2,60,z,[0,0,-Math.PI/2]));}
+   const B=bar();B.rotation.y=Math.PI/2;B.position.set(D/2+u/2+8,109.5,0);R.add(B);
    for(const sd of [-1,1]){let zz=sd*(W/2+u/2+3);
-     for(const [kg,t,col] of [[25,5.6,"#e0453a"],[20,4.4,"#3c7fe0"]]){const p=bumper(22.5,t,kg,col);p.rotation.y=Math.PI/2;zz+=sd*(t/2);p.position.set(D/2+u/2+8,135.5,zz);zz+=sd*(t/2+0.3);R.add(p);}
-     const c=clamp();c.rotation.y=Math.PI/2;c.position.set(D/2+u/2+8,135.5,zz+sd*1.8);R.add(c);}
+     for(const [kg,t,col] of [[25,5.6,"#e0453a"],[20,4.4,"#3c7fe0"]]){const p=bumper(22.5,t,kg,col);p.rotation.y=Math.PI/2;zz+=sd*(t/2);p.position.set(D/2+u/2+8,109.5,zz);zz+=sd*(t/2+0.3);R.add(p);}
+     const c=clamp();c.rotation.y=Math.PI/2;c.position.set(D/2+u/2+8,109.5,zz+sd*1.8);R.add(c);}
    // storage horns on the back uprights
-   for(const z of [-W/2,W/2]){const s=Math.sign(z),y=56;const h=lathe([[2.4,0],[2.4,26],[3.4,26.6],[3.4,28],[0,28]].map(q=>[q[0],q[1]]),chrome,24);h.rotation.y=s>0?-Math.PI/2:Math.PI/2;h.position.set(-D/2,y,z+s*u/2);R.add(h);
-     let zz=z+s*(u/2+2);for(const [kg,t,col] of [[20,4.4,"#3c7fe0"],[15,3.6,"#e8b52e"],[10,3,"#3aa564"]]){const p=bumper(kg===20?22.5:kg===15?22.5:22.5,t,kg,col);p.rotation.y=Math.PI/2;zz+=s*t/2;p.position.set(-D/2,y,zz);zz+=s*(t/2+0.2);R.add(p);}}
-   R.position.set(cx-400,FY,-95);R.rotation.y=0.25;G.add(R);}
+
+
+   R.position.set(cx-700,FY,0);G.add(R);}
   // ---- dumbbell rack: two angled tiers of rubber hex dumbbells with chrome knurled handles ----
   {const K=new T.Group(),L=176;
    for(const x of [-L/2+4,L/2-4]){K.add(tube(5,5,78,pc,x,0,-14,[0.16,0,0]));K.add(tube(5,5,56,pc,x,0,16,[-0.05,0,0]));K.add(tube(5,4,46,pc,x,1,-22,[Math.PI/2,0,0]).translateZ(0));
@@ -3466,13 +3466,13 @@ function gymProps(T,scene,cx,FY){const G=new T.Group();
        const cap=lathe([[0,0],[1.9*s,0],[1.9*s,0.5],[0,0.6]].map(q=>[q[0],sd*(6.2+hl+q[1])]),chrome,20);g.add(cap);}
      g.add(lathe([[1.6,-6.4],[1.6,6.4]],knurl,18));return g;};
    for(let i=0;i<10;i++){const s=0.82+i*0.045,tierT=i<5?t1:t2,x=-L/2+20+(i%5)*34;const d=hexDB(s);d.position.set(x,5.7*s+1.6,-12+(i<5?0:1));tierT.add(d);}
-   K.position.set(cx-430,FY,75);K.rotation.y=-Math.PI/2+0.15;G.add(K);}
+   K.position.set(cx-620,FY,175);K.rotation.y=-Math.PI/2+0.4;G.add(K);}
   // ---- plate tree with cast iron plates ----
   {const P=new T.Group();P.add(tube(6,6,118,pc,0,4,0));
    for(const r of [0,Math.PI/2]){const f=tube(5,4,62,pc,0,2,0,[0,r,Math.PI/2]);f.position.set(0,2,0);f.translateY(-31);P.add(f);}
    for(const [y,r,t] of [[30,22.5,5.2],[64,17,4.2],[94,12,3.4]])for(const sd of [-1,1]){const h=lathe([[2.4,0],[2.4,24],[3.2,24.5],[3.2,26],[0,26]].map(q=>[q[0],sd*(3+q[1])]),chrome,20);h.position.y=y;P.add(h);
      for(let k=0;k<2;k++){const p=ironPlate(r,t);p.position.set(sd*(5+t/2+k*(t+0.3)),y,0);P.add(p);}}
-   P.position.set(cx-330,FY,150);P.rotation.y=-0.6;G.add(P);}
+   P.position.set(cx-660,FY,-185);P.rotation.y=-0.3;G.add(P);}
   // ---- competition kettlebells: steel bell, flat base, colour-coded, round window handle ----
   {const cols=[0,0,0x7a2418,0,0];
    for(let i=0;i<5;i++){const s=0.92+i*0.05,k=new T.Group(),m=i===2?S({color:cols[i],roughness:0.45,metalness:0.3,envMapIntensity:0.45,roughnessMap:pc.roughnessMap}):S({color:0x17181b,roughness:0.5,metalness:0.55,envMapIntensity:0.6,map:iron.map});
@@ -3480,7 +3480,7 @@ function gymProps(T,scene,cx,FY){const G=new T.Group();
      const body=new T.Mesh(new T.LatheGeometry(prof.map(q=>new T.Vector2(q[0],q[1])),40),m);k.add(body);
      const cu=new T.CatmullRomCurve3([[-6.6,15.5,0],[-7.6,21,0],[-6.8,26.5,0],[-3.5,29,0],[0,29.5,0],[3.5,29,0],[6.8,26.5,0],[7.6,21,0],[6.6,15.5,0]].map(p=>new T.Vector3(p[0]*s,p[1]*s,p[2])));
      k.add(new T.Mesh(new T.TubeGeometry(cu,40,1.45*s,12,false),m));
-     k.position.set(cx-300-i*4,FY,-150+i*27);k.rotation.y=0.3+i*0.15;G.add(k);}}
+     k.position.set(cx-560,FY,-84-i*30);k.rotation.y=0.5;G.add(k);}}
   G.traverse(o=>{if(o.isMesh){o.castShadow=!o.material.transparent;o.receiveShadow=true;}});
   // the room: a dark rubber floor
   const fl=new T.Mesh(new T.PlaneGeometry(1600,1600),new T.MeshBasicMaterial({color:0x0c0e13}));fl.rotation.x=-Math.PI/2;fl.position.set(cx,FY-0.6,0);fl.renderOrder=-2;G.add(fl);
@@ -6489,7 +6489,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797104875";
+const APPV = "1797113076";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
