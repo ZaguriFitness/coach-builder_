@@ -3388,6 +3388,41 @@ function footAngle(Wsh,rr,n,w){const T=window.THREE;
 const SEG=[["neck","pelv",8.5],["shL","shR",5],["hpL","hpR",6.5],["shL","elL",4.6],["elL","wrL",4],
   ["shR","elR",4.6],["elR","wrR",4],["hpL","knL",6.2],["knL","ftL",5],["hpR","knR",6.2],["knR","ftR",5]];
 
+// the opening screen: a gym around the bench (power rack, dumbbell rack, plate tree, kettlebells), in the dark
+function gymProps(T,scene,cx,FY){const G=new T.Group(),steel=new T.MeshStandardMaterial({color:0x141619,roughness:0.45,metalness:0.6}),
+  chrome=new T.MeshStandardMaterial({color:0xb9bec6,roughness:0.22,metalness:1}),rub=new T.MeshStandardMaterial({color:0x0c0d0f,roughness:0.8,metalness:0}),
+  iron=new T.MeshStandardMaterial({color:0x111215,roughness:0.55,metalness:0.6}),accent=new T.MeshStandardMaterial({color:0x8a1c1c,roughness:0.5,metalness:0.2});
+  const box=(w,h,d,m,x,y,z)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);return b;};
+  const cyl=(r,h,m,seg)=>new T.Mesh(new T.CylinderGeometry(r,r,h,seg||24),m);
+  const plate=(r,t,m)=>{const g=new T.Group(),a=cyl(r,t,m,40),h=cyl(r*0.22,t+0.4,chrome,20);a.rotation.z=h.rotation.z=Math.PI/2;g.add(a,h);return g;};
+  // power rack behind the head, with a loaded barbell on the J-hooks
+  {const R=new T.Group(),H=215,W=120,D=110;for(const x of [-D/2,D/2])for(const z of [-W/2,W/2])R.add(box(7,H,7,steel,x,H/2,z));
+   for(const z of [-W/2,W/2]){R.add(box(D,6,6,steel,0,H-3,z));R.add(box(D,6,6,steel,0,8,z));}
+   for(const x of [-D/2,D/2])R.add(box(6,6,W,steel,x,H-3,0));
+   for(const z of [-W/2,W/2])R.add(box(12,4,4,steel,D/2+3,128,z));
+   const bar=cyl(1.4,215,chrome,16);bar.rotation.x=Math.PI/2;bar.position.set(D/2+4,133,0);R.add(bar);
+   for(const sd of [-1,1])for(let i=0;i<3;i++){const pl=plate(i?20:22.5,4.2,i===0?accent:rub);pl.rotation.y=Math.PI/2;pl.position.set(D/2+4,133,sd*(80+i*4.6));R.add(pl);}
+   R.position.set(cx-400,FY,-95);R.rotation.y=0.25;G.add(R);}
+  // dumbbell rack: two shelves of hex dumbbells, light to heavy
+  {const K=new T.Group(),L=170;K.add(box(L,5,26,steel,0,62,0),box(L,5,26,steel,0,34,-6));
+   for(const x of [-L/2+6,L/2-6])K.add(box(6,66,6,steel,x,33,10),box(6,66,6,steel,x,33,-14));
+   for(let i=0;i<8;i++){const sh=i<4?0:1,x=-L/2+22+(i%4)*40+(sh?0:0),y=sh?40:68,z=sh?-6:0,s=0.8+i*0.09;
+     const d=new T.Group(),hd=new T.Mesh(new T.CylinderGeometry(5.5*s,5.5*s,7*s,6),rub);hd.rotation.z=Math.PI/2;
+     const a=hd.clone(),b=hd.clone();a.position.x=-9*s;b.position.x=9*s;const hn=cyl(1.3,12*s,chrome,12);hn.rotation.z=Math.PI/2;d.add(a,b,hn);d.position.set(x,y+5*s,z);K.add(d);}
+   K.position.set(cx-430,FY,75);K.rotation.y=-Math.PI/2+0.15;G.add(K);}
+  // plate tree
+  {const P=new T.Group();P.add(cyl(4,110,steel,16));P.children[0].position.y=55;P.add(box(60,4,40,steel,0,2,0));
+   for(const [y,sd,r] of [[30,1,22.5],[30,-1,22.5],[62,1,17],[62,-1,17],[90,1,12],[90,-1,12]]){const h=cyl(1.6,22,chrome,12);h.rotation.z=Math.PI/2;h.position.set(sd*11,y,0);P.add(h);
+     for(let k=0;k<2;k++){const pl=plate(r,3.6,k?accent:rub);pl.position.set(sd*(8+k*4.2),y,0);P.add(pl);}}
+   P.position.set(cx-330,FY,150);P.rotation.y=-0.6;G.add(P);}
+  // kettlebells on the floor
+  for(let i=0;i<4;i++){const s=0.85+i*0.12,k=new T.Group(),b=new T.Mesh(new T.SphereGeometry(10*s,24,18),iron);b.position.y=10*s;b.scale.y=0.92;
+    const h=new T.Mesh(new T.TorusGeometry(6*s,1.4*s,10,24,Math.PI),iron);h.position.y=18*s;k.add(b,h);k.position.set(cx-300-i*4,FY,-150+i*26);k.rotation.y=0.4;G.add(k);}
+  G.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  // the room: a dark rubber floor
+  const fl=new T.Mesh(new T.PlaneGeometry(1600,1600),new T.MeshBasicMaterial({color:0x0c0e13}));fl.rotation.x=-Math.PI/2;fl.position.set(cx,FY-0.6,0);fl.renderOrder=-2;G.add(fl);
+  G.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial)o.material.envMapIntensity=0.35;});
+  scene.add(G);}
 function build(host,frames,opt){opt=opt||{};
   const T=window.THREE, W=()=>host.clientWidth||300, HGT=opt.h||290;
   const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
@@ -3667,7 +3702,8 @@ function build(host,frames,opt){opt=opt||{};
     dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);dl.shadow.bias=-0.0006;dl.shadow.normalBias=0.6;dl.shadow.radius=5;
     Object.assign(dl.shadow.camera,{left:-170,right:170,top:170,bottom:-170,near:150,far:750});dl.shadow.camera.updateProjectionMatrix();
     const sf=new T.Mesh(new T.PlaneGeometry(420,420),new T.ShadowMaterial({opacity:0.55,depthWrite:false}));sf.rotation.x=-Math.PI/2;sf.position.set(cx-20,FY,0);sf.receiveShadow=true;sf.renderOrder=0;scene.add(sf);
-    shadowsOn=true;}
+    shadowsOn=true;
+    if(opt.gym) gymProps(T,scene,cx,FY);}
     for(const q of f0.props3d||[]) if(q.slab){const [a,c,wd,th]=q.slab,len=Math.hypot(c[0]-a[0],c[1]-a[1]),m=new T.Mesh(new T.BoxGeometry(len,th,wd),mEq);
       m.position.set((a[0]+c[0])/2,(a[1]+c[1])/2,0);m.rotation.z=Math.atan2(c[1]-a[1],c[0]-a[0]);scene.add(m);}
     for(const q of f0.props3d||[]) if(q.post) staticCyl([q.post[0][0],q.post[0][1],0],[q.post[1][0],q.post[1][1],0],2.2);
@@ -3961,7 +3997,7 @@ async function hero(host,h){
   // feet planted wide, knees out, shins upright
   const f3=ILLV.frames3d(fr,false).map(f=>{if(!f.K) return f;const K={...f.K},w=(n,z)=>{if(K[n]) K[n]=[K[n][0],K[n][1],z];};
     const FZ=[17,18];w("knL",FZ[0]);w("knR",-FZ[0]);w("ftL",FZ[1]);w("ftR",-FZ[1]);return {...f,K};});
-  return build(host,f3,{model:M,act:M?muscleAct(mus,M.meta.groups):null,eq:e.eq,en:e.en,x3d:fr.x3d,h,fov:46,drawn:true});
+  return build(host,f3,{model:M,act:M?muscleAct(mus,M.meta.groups):null,eq:e.eq,en:e.en,x3d:fr.x3d,h,fov:46,drawn:true,gym:true});
 }
 return {mount, stop, hero, dbg:{load,loadModel,makeModel,poseModel,to3d,modelCfg,lerpKeys,build,muscleAct,get cur(){return cur;}}};
 })();
@@ -6391,7 +6427,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797103882";
+const APPV = "1797104079";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
