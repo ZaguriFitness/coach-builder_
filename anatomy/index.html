@@ -112,6 +112,7 @@ body:has(#search.open) .backbtn{display:none}
 .he2{font-style:normal;font-weight:500;color:var(--muted);font-size:.85em;direction:ltr;unicode-bidi:isolate;margin-inline-start:4px}.kv b .he2{display:block;margin:0;font-size:.78em}
 .aen{display:block;font-style:normal;color:var(--muted);font-size:12.5px;direction:ltr;text-align:right;unicode-bidi:isolate}
 .emb .backbtn{display:none}
+.skin .rbtn.on svg{stroke:#fff}.skin .btn.pri{color:#fff}.skin .presets button.on{background:color-mix(in srgb,var(--acc) 22%,#1c1c1f)}
 .exbtn{display:flex;justify-content:center;text-decoration:none;margin:8px 0 6px;padding:10px 12px;font-size:15px;border-radius:12px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -120,6 +121,10 @@ body:has(#search.open) .backbtn{display:none}
 <script>
 // inside the app (the "אנטומיה" tab): no back button; "תרגילים לשריר הזה" opens the exercises in the app itself
 if (window.parent !== window){ document.documentElement.classList.add("emb");
+  // the app's colour (the skin chosen there) instead of this page's own orange
+  window.cbSync = () => { try { const cs = getComputedStyle(window.parent.document.documentElement), c = (cs.getPropertyValue("--k5") || cs.getPropertyValue("--accent")).trim();
+    if (c){ document.documentElement.style.setProperty("--acc", c); document.documentElement.classList.add("skin"); } } catch(e){} };
+  window.cbSync();
   document.addEventListener("click", e => { const a = e.target.closest('a[href*="coach-builder.html#mus="]'); if (!a) return; e.preventDefault();
     window.parent.postMessage({cbmus:a.getAttribute("href").split("#mus=")[1]}, location.origin); }); }
 </script>

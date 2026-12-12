@@ -5013,7 +5013,7 @@ function setView(v){ VIEW = v; document.body.dataset.v = v; showAna(v === "ana")
 // the 3D anatomy model as a tab: the page sits inside the app, above the bottom bar, and keeps its state between visits
 function showAna(on){ let w = $("vana");
   if (on && !w){ document.body.insertAdjacentHTML("beforeend", `<div class="vana" id="vana"><iframe src="anatomy/index.html" title="מודל אנטומי" allow="fullscreen"></iframe></div>`); w = $("vana"); }
-  if (w) w.hidden = !on; }
+  if (w){ w.hidden = !on; if (on) try { w.querySelector("iframe").contentWindow.cbSync(); } catch(e){} } }
 addEventListener("message", ev => { if (ev.origin !== location.origin || !ev.data || !ev.data.cbmus) return; const k = ev.data.cbmus; if (!MUSMAP[k]) return;
   setView("lib"); openMuscle(k, true); window.scrollTo(0, 0); });
 function renderTabs(){
@@ -6364,7 +6364,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797091489";
+const APPV = "1797091549";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
