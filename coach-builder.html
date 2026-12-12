@@ -950,6 +950,10 @@ body[data-v="ana"]{overflow:hidden}
 #panel .items>li.gnone::before{bottom:50%}
 #panel .items>.gh.open+li.it,#panel .items>.gh.open+li.gnone{margin-top:2px}
 #panel .items>li.it:has(+li.gh),#panel .items>li.gnone{margin-bottom:10px}
+/* the metal F behind the app (the opening screen covers it) */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("icons/bg-f.webp") center 40%/cover no-repeat;opacity:.07;filter:grayscale(1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body::before{opacity:.32}}
+:root[data-theme="dark"] body::before{opacity:.32}
 </style>
 <script>try { var sk = localStorage.getItem("cb-skin"); if (sk) document.documentElement.dataset.skin = sk; } catch(e){}</script>
 </head>
@@ -6367,7 +6371,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797093615";
+const APPV = "1797093661";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
