@@ -4977,7 +4977,8 @@ function renderTabs(){
 }
 new MutationObserver(() => renderTabs()).observe($("panel"), {attributes:true, attributeFilter:["class"]});
 $("tabs").addEventListener("click", ev => {
-  const b = ev.target.closest(".tab"); if (!b || b.tagName === "A") return;
+  const b = ev.target.closest(".tab"); if (!b) return;
+  if (b.tagName === "A"){ try { sessionStorage.setItem("cb-skip1", "1"); } catch(e){} return; }
   if (VTOK && !vtPass){ vtRun(b.id === "tabTimer" ? "m" : "t", () => b.click()); return; }
   if (b.id === "tabTimer"){ openRestSet(); return; }
   const v = b.dataset.v;
@@ -6308,7 +6309,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797078268";
+const APPV = "1797090774";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
@@ -6323,7 +6324,8 @@ let splashOn = false;
 function openSplash(){
   let sp = $("splash");
   if (!sp){ if (!SPLASH_HTML) return; document.body.insertAdjacentHTML("afterbegin", SPLASH_HTML); sp = $("splash"); }
-  let skip = false; try { skip = sessionStorage.getItem("cb-nosplash") === "1"; } catch(e){}
+  // coming back from the anatomy page goes straight to the home screen (once)
+  let skip = false; try { skip = sessionStorage.getItem("cb-nosplash") === "1" || sessionStorage.getItem("cb-skip1") === "1"; sessionStorage.removeItem("cb-skip1"); } catch(e){}
   if (skip){ sp.remove(); return; }
   splashOn = true;
   const host = $("sphost"), chev = sp.querySelector(".spchev"), CAM = [1.57, 0.4, 1.25];
