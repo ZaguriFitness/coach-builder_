@@ -876,6 +876,52 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
 @keyframes spv{0%{opacity:0;translate:0 12px}35%{opacity:1}70%{opacity:.15;translate:0 -6px}100%{opacity:0;translate:0 -6px}}
 #splash.drag .spchev{opacity:0}
 @media (prefers-reduced-motion: reduce){.spchev i{animation:none;opacity:.9}}
+/* progress */
+:root{--pg-up:#2FA36B;--pg-gold:#D9A43A}
+.pgtabs{display:flex;gap:4px;background:var(--line);border-radius:12px;padding:3px;margin:4px 0 12px}
+.pgtab{flex:1;border:0;background:none;border-radius:9px;padding:8px 4px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer}
+.pgtab[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.pgc{min-width:0;box-sizing:border-box;background:color-mix(in srgb,var(--ink) 4%,transparent);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.pglbl{font-size:.78rem;color:var(--muted);font-weight:600;margin-bottom:8px}
+.pgkp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.pgk{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.pgk b{font-size:1.25rem;font-weight:800;line-height:1.1;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.pgk span{font-size:.74rem;color:var(--muted)}
+.pgk i{font-style:normal;font-size:.72rem;font-weight:700;color:var(--pg-up)}.pgk i.dn{color:var(--warn)}
+.pgrow{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;font:inherit;color:inherit;padding:10px 2px;border-top:1px solid var(--line);cursor:pointer;text-align:start}
+.pglbl+.pgrow{border-top:0}
+.pgdot{width:8px;height:8px;border-radius:50%;flex:none}
+.pgn{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pgv{flex:none;max-width:55%;overflow:hidden;text-overflow:ellipsis;font-size:.82rem;font-weight:700;white-space:nowrap;color:var(--muted)}
+.pg-up{color:var(--pg-up)}.pg-new{color:var(--accent)}.pg-stall{color:var(--pg-gold)}.pg-down{color:var(--warn)}.pg-flat{color:var(--muted)}
+.pgweek{display:flex;justify-content:space-between;gap:4px}
+.pgwd{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.72rem;color:var(--muted)}
+.pgwd i{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:.8rem;font-weight:800;box-sizing:border-box}
+.pgwd i.on{background:var(--pg-up);border-color:var(--pg-up);color:#fff}
+.pgwd i.today{outline:2px solid var(--accent);outline-offset:2px}
+.pgstreak{margin-top:10px;font-size:.86rem;font-weight:600;text-align:center}
+.pgempty{color:var(--muted);text-align:center;padding:24px 8px;line-height:1.6}
+.pgrep{width:100%;margin-top:2px}
+.pgrepc{background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 14%,transparent),transparent 70%)}
+.pgbrand{font-size:.72rem;color:var(--muted);font-weight:700}
+.pghead{font-size:1.25rem;font-weight:800;margin:4px 0 12px}
+.pglines{margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:.9rem}
+#pg-note{width:100%;margin-top:6px;box-sizing:border-box}
+.prpop{text-align:center;padding:8px 4px 0}
+.prmedal{width:84px;height:84px;margin:4px auto 10px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#FBE3A0,#D9A43A 60%,#B07F1E);box-shadow:0 10px 30px -8px rgba(217,164,58,.7);animation:prpop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes prpop{from{transform:scale(.3);opacity:0}}
+.prpop h2{margin:0;font-size:1.3rem}
+.prex{margin:4px 0 6px;color:var(--muted);font-weight:600}
+.prbig{font-size:2.4rem;font-weight:900;line-height:1.1}.prbig small{font-size:1rem;font-weight:700;color:var(--muted)}
+.prdelta{display:inline-block;margin-top:8px;padding:5px 12px;border-radius:999px;background:color-mix(in srgb,var(--pg-up) 15%,transparent);color:var(--pg-up);font-weight:700;font-size:.85rem}
+.prmore{display:flex;flex-direction:column;gap:2px;margin-top:10px;font-size:.82rem;color:var(--muted)}
+.prpop .macts{justify-content:center;margin-top:16px}
+.upnote{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:71;display:flex;align-items:center;gap:10px;width:min(420px,calc(100% - 32px));box-sizing:border-box;padding:10px 14px;border-radius:16px;background:var(--surface);color:var(--ink);border:1px solid color-mix(in srgb,var(--pg-up) 40%,var(--line));box-shadow:0 14px 34px -12px rgba(0,0,0,.35);animation:upin .35s ease}
+.upnote[hidden]{display:none}
+.upnote.out{opacity:0;transform:translate(-50%,-12px);transition:.3s}
+.upnote>i{flex:none;width:30px;height:30px;border-radius:50%;background:var(--pg-up);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:900}
+.upnote div{display:flex;flex-direction:column;min-width:0}.upnote b{font-size:.88rem}.upnote span{font-size:.8rem;color:var(--muted)}
+@keyframes upin{from{opacity:0;transform:translate(-50%,-12px)}}
 </style>
 <script>try { var sk = localStorage.getItem("cb-skin"); if (sk) document.documentElement.dataset.skin = sk; } catch(e){}</script>
 </head>
@@ -944,6 +990,7 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
 </div>
 <div class="modal" id="modal" hidden><div class="mbox" id="mbox" dir="rtl" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" hidden role="status"></div>
+<div class="upnote" id="upnote" hidden role="status"></div>
 
 <style>
 /* thin orange line touches on the blue-violet theme */
@@ -4482,19 +4529,139 @@ function saveWorkout(){ const t = cur(), d = curDay(); if (!t || !d) return;
   t.logs = t.logs || []; const today = new Date().toDateString();
   // saving again on the same day replaces that day's entry for the same workout
   t.logs = t.logs.filter(L => !(new Date(L.date).toDateString() === today && L.day === d.id));
-  t.logs.push({id:"l-"+uid(), date:Date.now(), day:d.id, dayName:d.name, items}); save(activeId); renderPanel();
+  const L = {id:"l-"+uid(), date:Date.now(), day:d.id, dayName:d.name, items}; t.logs.push(L); save(activeId); renderPanel();
+  if (prMoment(t, L)) return;
   toast(`האימון נשמר (${items.length} תרגילים${marked.length ? ", המסומנים" : ""})`); }
-function openHist(x){ const t = cur(), e = BYID[x] || {he:""}, h = histOf(t, x), tl = !!TIMELV[x];
-  if (!h.length){ openModal(`<div class="rshead"><h2 class="hname">${esc(e.he)}</h2><button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div><p class="hint">עוד אין אימונים שמורים לתרגיל הזה. לוחצים "✓ שמירת האימון" בסוף האימון, והתוצאות יישמרו כאן.</p>`); return; }
-  const pts = h.map(H => ({date:H.date, best:Math.max(0, ...H.sets.map(s => tl ? num(s.r) : e1rm(num(s.w), num(s.r)))), top:Math.max(0, ...H.sets.map(s => num(s.w)))}));
+function openHist(x, back){ const t = cur(), e = BYID[x] || {he:""}, h = histOf(t, x), tl = !!TIMELV[x];
+  if (!h.length){ openModal(`<div class="rshead"><h2 class="hname">${esc(e.he)}</h2>${back ? `<button type="button" class="xbtn" data-act="pgback" aria-label="חזרה"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>` : `<button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>`}<p class="hint">עוד אין אימונים שמורים לתרגיל הזה. לוחצים "✓ שמירת האימון" בסוף האימון, והתוצאות יישמרו כאן.</p>`); return; }
+  const pts = h.map(H => ({date:H.date, best:sessM(H.sets, tl).v, top:Math.max(0, ...H.sets.map(s => num(s.w)))}));
+  const bw = !tl && pts.every(p => !p.top);
   const prW = Math.max(...pts.map(p => p.top)), pr1 = Math.max(...pts.map(p => p.best));
   const W = 300, Hh = 120, mx = Math.max(1, ...pts.map(p => p.best)), mn = Math.min(...pts.map(p => p.best));
   const X = i => pts.length < 2 ? W/2 : 14 + i * (W - 28) / (pts.length - 1), Y = v => Hh - 14 - (mx === mn ? 0.5 : (v - mn) / (mx - mn)) * (Hh - 28);
   const path = pts.map((p,i) => (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(p.best).toFixed(1)).join("");
-  openModal(`<div class="rshead"><h2 class="hname">${esc(e.he)}</h2><button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
-    <div class="hstats">${tl ? `<div><small>הכי ארוך</small><b>${pr1} דק'</b></div>` : `<div><small>שיא משקל</small><b>${prW || "—"}${prW?" ק\"ג":""}</b></div><div><small>1RM משוער</small><b>${pr1 ? Math.round(pr1) + " ק\"ג" : "—"}</b></div>`}<div><small>אימונים</small><b>${h.length}</b></div></div>
-    ${pts.length > 1 ? `<svg class="hchart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="התקדמות"><path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>${pts.map((p,i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(p.best).toFixed(1)}" r="3.5" fill="var(--accent)"/>`).join("")}</svg><p class="hint" style="text-align:center;margin:0">${tl ? "זמן" : "1RM משוער"} לאורך הזמן</p>` : ""}
+  openModal(`<div class="rshead"><h2 class="hname">${esc(e.he)}</h2>${back ? `<button type="button" class="xbtn" data-act="pgback" aria-label="חזרה"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>` : `<button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>`}
+    <div class="hstats">${tl ? `<div><small>הכי ארוך</small><b>${pr1} דק'</b></div>` : bw ? `<div><small>שיא חזרות</small><b>${pr1}</b></div>` : `<div><small>שיא משקל</small><b>${prW || "—"}${prW?" ק\"ג":""}</b></div><div><small>1RM משוער</small><b>${pr1 ? Math.round(pr1) + " ק\"ג" : "—"}</b></div>`}<div><small>אימונים</small><b>${h.length}</b></div></div>
+    ${pts.length > 1 ? `<svg class="hchart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="התקדמות"><path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>${pts.map((p,i) => { const pr = i > 0 && p.best > Math.max(...pts.slice(0,i).map(q => q.best)) * 1.001; return `<circle cx="${X(i).toFixed(1)}" cy="${Y(p.best).toFixed(1)}" r="${pr ? 5.5 : 3.5}" fill="${pr ? "var(--pg-gold)" : "var(--accent)"}"${pr ? ' stroke="var(--surface)" stroke-width="2"' : ""}/>`; }).join("")}</svg><p class="hint" style="text-align:center;margin:0">${tl ? "זמן" : bw ? "חזרות" : "1RM משוער"} לאורך הזמן</p>` : ""}
     <ul class="hlist">${h.slice().reverse().map(H => `<li><span>${fmtD(H.date)}</span><b dir="ltr">${esc(setsStr(H.sets, tl))}</b></li>`).join("")}</ul>`); }
+// ===== progress: what improved, what held, what is stuck, and the records, all worked out from the saved workouts =====
+const DAY = 864e5, HEM = ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
+function wkStart(ts){ const d = new Date(ts); d.setHours(0,0,0,0); d.setDate(d.getDate() - d.getDay()); return d.getTime(); }
+function moStart(ts, back){ const d = new Date(ts); return new Date(d.getFullYear(), d.getMonth() - (back||0), 1).getTime(); }
+// one number for a session of an exercise (higher = better): the estimated 1RM with weights, else the most reps / minutes
+function sessM(sets, tl){
+  const S = (sets || []).map(s => ({w:num(s.w), r:num(s.r)}));
+  if (tl) { const v = Math.max(0, ...S.map(s => s.r)); return {v, k:"t", top:0, reps:v}; }
+  const top = Math.max(0, ...S.map(s => s.w));
+  if (top > 0){ const reps = Math.max(0, ...S.filter(s => s.w === top).map(s => s.r)); return {v:Math.max(0, ...S.map(s => e1rm(s.w, s.r))), k:"w", top, reps}; }
+  const v = Math.max(0, ...S.map(s => s.r)); return {v, k:"r", top:0, reps:v};
+}
+const kg = v => (Math.round(v * 10) / 10).toString();
+function mLabel(m){ return m.k === "w" ? `${kg(m.top)} ק"ג × ${m.reps}` : m.k === "t" ? `${m.v} דק'` : `${m.v} חזרות`; }
+// "60 → 65 ק"ג" / "10 → 12 חז׳": the part that changed between two sessions
+function mChange(a, b){
+  if (a.k === "w" && b.k === "w") return a.top !== b.top ? `${kg(a.top)} ← ${kg(b.top)} ק"ג` : `${a.reps} ← ${b.reps} חז׳ ב־${kg(b.top)}`;
+  return `${a.k === "w" ? kg(a.top) : a.v} ← ${b.k === "w" ? kg(b.top) + ' ק"ג' : b.v + (b.k === "t" ? " דק'" : " חז׳")}`; }
+function relAgo(ms){ const d = Math.round(ms / DAY); if (d < 1) return "היום"; if (d === 1) return "אתמול"; if (d < 14) return `לפני ${d} ימים`;
+  const w = Math.round(d / 7); if (w < 9) return `לפני ${w} שבועות`; return `לפני ${Math.round(d / 30)} חודשים`; }
+// every session of every exercise, oldest first, each marked when it beat all the sessions before it
+function exSeries(t){ const by = {};
+  for (const L of ((t && t.logs) || []).slice().sort((a,b) => a.date - b.date)) for (const it of L.items){
+    const m = sessM(it.sets, !!TIMELV[it.x]); if (!m.v) continue;
+    const S = by[it.x] || (by[it.x] = {x:it.x, he:it.he, s:[]}), best = S.s.reduce((a,q) => Math.max(a, q.m.v), 0);
+    S.s.push({date:L.date, m, pr:S.s.length > 0 && m.v > best * 1.001, prev:best}); S.he = (BYID[it.x] || {}).he || it.he || S.he; }
+  return by; }
+function progRange(r, now){ now = now || Date.now();
+  // the previous period is counted only up to the same point (12 days of this month vs the first 12 days of last month)
+  const mk = (a, pa, name) => ({a, b:now + 1, pa, pb:Math.min(a, pa + (now - a)), name});
+  if (r === "m") return mk(moStart(now), moStart(now, 1), HEM[new Date(now).getMonth()]);
+  if (r === "q") return mk(moStart(now, 2), moStart(now, 5), "3 חודשים");
+  const a = wkStart(now); return mk(a, a - 7 * DAY, "השבוע"); }
+function progStats(t, r){ const R = progRange(r), logs = (t.logs || []), inR = L => L.date >= R.a && L.date < R.b, inP = L => L.date >= R.pa && L.date < R.pb;
+  const vol = f => logs.filter(f).reduce((a,L) => a + L.items.reduce((b,it) => b + (it.sets || []).reduce((c,s) => c + num(s.w) * num(s.r), 0), 0), 0);
+  const ser = exSeries(t), rows = []; let prs = 0, gains = [];
+  for (const S of Object.values(ser)){
+    const now = S.s.filter(q => q.date >= R.a && q.date < R.b); if (!now.length) continue;
+    prs += now.filter(q => q.pr).length;
+    const before = S.s.filter(q => q.date < R.a), last = before[before.length - 1], best = now.reduce((a,q) => q.m.v > a.m.v ? q : a);
+    const lastPR = [...S.s].reverse().find(q => q.pr) || S.s[0], wks = Math.floor((Date.now() - lastPR.date) / (7 * DAY));
+    let st, txt;
+    if (!last){ st = "new"; txt = mLabel(best.m); }
+    else { const g = (best.m.v - last.m.v) / last.m.v; gains.push(g);
+      if (g > 0.005){ st = "up"; txt = mChange(last.m, best.m); }
+      else if (wks >= 3 && S.s.length >= 3){ st = "stall"; txt = `תקוע ${wks} שב׳`; }
+      else if (g < -0.03){ st = "down"; txt = mChange(last.m, best.m); }
+      else { st = "flat"; txt = `${best.m.k === "w" ? kg(best.m.top) + ' ק"ג' : mLabel(best.m)} · יציב`; } }
+    rows.push({x:S.x, he:S.he, st, txt, g:last ? (best.m.v - last.m.v) / last.m.v : 0}); }
+  const ord = {up:0, new:1, flat:2, stall:3, down:4}; rows.sort((a,b) => ord[a.st] - ord[b.st] || b.g - a.g);
+  // in a row: weeks back from this one (or the last one, if nothing yet this week) with at least one workout
+  let streak = 0; for (let w = wkStart(Date.now()), first = true; ; w -= 7 * DAY, first = false){ const has = logs.some(L => L.date >= w && L.date < w + 7 * DAY);
+    if (has) streak++; else if (!first) break; if (streak > 200 || w < (logs[0] ? Math.min(...logs.map(L => L.date)) - 7 * DAY : 0)) break; }
+  const n = logs.filter(inR).length, np = logs.filter(inP).length, v = vol(inR), vp = vol(inP);
+  const plan = r === "w" ? Math.max(1, t.days.length) : 0;
+  return {R, n, np, plan, v, vp, prs, rows, streak, gain:gains.length ? gains.reduce((a,b) => a + b, 0) / gains.length : null, logs}; }
+const fmtVol = v => v >= 1000 ? `${(v / 1000).toFixed(1)} טון` : `${Math.round(v)} ק"ג`;
+const pct = (a, b) => b > 0 ? Math.round((a - b) / b * 100) : null;
+let PGR = "w";
+function openProgress(r){ const t = cur(); if (!t) return; PGR = r || PGR; const P = progStats(t, PGR);
+  const tabs = [["w","שבוע"],["m","חודש"],["q","3 חודשים"]].map(([k,l]) => `<button type="button" class="pgtab" data-act="pgrange" data-r="${k}" aria-pressed="${k === PGR}">${l}</button>`).join("");
+  const dv = pct(P.v, P.vp), dn = P.n - P.np;
+  const kpi = (b, s, d, cls) => `<div class="pgk"><b dir="ltr">${b}</b><span>${s}</span>${d ? `<i class="${cls||""}">${d}</i>` : ""}</div>`;
+  const sub = PGR === "w" ? (() => { const a = new Date(P.R.a), e = new Date(P.R.a + 6 * DAY); return `שבוע <bdi dir="ltr">${a.getDate()}.${a.getMonth()+1}–${e.getDate()}.${e.getMonth()+1}</bdi>`; })() : PGR === "m" ? P.R.name : "3 החודשים האחרונים";
+  const dot = {up:"var(--pg-up)", new:"var(--accent)", flat:"var(--muted)", stall:"var(--pg-gold)", down:"var(--warn)"};
+  const today = new Date(); today.setHours(0,0,0,0); const ws = wkStart(Date.now());
+  const week = ["א","ב","ג","ד","ה","ו","ש"].map((l,i) => { const d0 = ws + i * DAY, on = P.logs.some(L => L.date >= d0 && L.date < d0 + DAY);
+    return `<div class="pgwd"><i class="${on ? "on" : ""}${d0 === today.getTime() ? " today" : ""}">${on ? "✓" : ""}</i>${l}</div>`; }).join("");
+  const body = !P.logs.length ? `<p class="pgempty">עוד אין אימונים שמורים ל${esc(t.name)}. בסוף כל אימון לוחצים "✓ שמירת האימון", וההתקדמות תופיע כאן.</p>` : `
+    <div class="pgc"><div class="pglbl">${PGR === "w" ? "השבוע מול שבוע שעבר" : PGR === "m" ? "החודש מול החודש הקודם" : "מול 3 החודשים שלפני"}</div>
+      <div class="pgkp">${kpi(PGR === "w" && P.n < P.plan ? `${P.n}/${P.plan}` : P.n, "אימונים", PGR === "w" ? (P.n >= P.plan ? "כל המתוכנן" : "") : (dn ? (dn > 0 ? "▲ " : "▼ ") + Math.abs(dn) : ""), dn >= 0 || PGR === "w" ? "up" : "dn")}
+        ${kpi(fmtVol(P.v), "נפח כולל", dv != null && dv !== 0 ? (dv > 0 ? "▲ " : "▼ ") + Math.abs(dv) + "%" : "", dv > 0 ? "up" : "dn")}
+        ${kpi(P.prs, "שיאים", P.prs ? "חדשים" : "", "up")}</div></div>
+    ${P.rows.length ? `<div class="pgc"><div class="pglbl">${PGR === "w" ? "מה קרה השבוע" : PGR === "m" ? "מה קרה החודש" : "מה קרה בתקופה"}</div>
+      ${P.rows.map(q => `<button type="button" class="pgrow" data-act="pghist" data-id="${esc(q.x)}"><span class="pgdot" style="background:${dot[q.st]}"></span><span class="pgn">${esc(q.he)}</span><span class="pgv pg-${q.st}" dir="rtl">${esc(q.txt)}</span></button>`).join("")}</div>` : ""}
+    <div class="pgc"><div class="pglbl">רצף</div><div class="pgweek">${week}</div>
+      <div class="pgstreak">${P.streak >= 2 ? `${P.streak} שבועות ברצף עם אימון` : P.streak === 1 ? "שבוע עם אימון. ממשיכים!" : "השבוע עוד אין אימון שמור"}</div></div>
+    ${PGR !== "w" ? `<button type="button" class="primary pgrep" data-act="pgreport">דוח לשליחה</button>` : ""}`;
+  openModal(`<div class="rshead"><div><h2>התקדמות</h2><div class="pmeta">${esc(t.name)} · ${sub}</div></div><button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
+    <div class="pgtabs" role="tablist">${tabs}</div>${body}`); }
+// the report for the trainee: a headline from the numbers, the main changes, a line from the coach; sent as text (WhatsApp)
+function reportData(t){ const P = progStats(t, PGR), up = P.rows.filter(q => q.st === "up").slice(0, 4), fl = P.rows.filter(q => q.st === "flat" || q.st === "stall").slice(0, 2);
+  const g = P.gain != null ? Math.round(P.gain * 100) : null;
+  const head = P.n === 0 ? "מתחילים מחדש" : (P.prs >= 3 || (g != null && g >= 5)) ? (PGR === "m" ? "חודש חזק במיוחד" : "תקופה חזקה במיוחד") : P.prs >= 1 || up.length ? "ממשיכים להתקדם" : "שומרים על יציבות";
+  return {P, up, fl, g, head}; }
+function openReport(){ const t = cur(); if (!t) return; const D = reportData(t), P = D.P;
+  openModal(`<div class="rshead"><div><h2>דוח ל${esc(t.name)}</h2><div class="pmeta">${PGR === "m" ? P.R.name : "3 החודשים האחרונים"}</div></div><button type="button" class="xbtn" data-act="pgback" aria-label="חזרה"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+    <div class="pgc pgrepc"><div class="pgbrand">CoachBuilder · דוח ל${esc(t.name)}</div><div class="pghead">${esc(D.head)}</div>
+      <div class="pgkp"><div class="pgk"><b>${P.n}</b><span>אימונים</span></div><div class="pgk"><b>${P.prs}</b><span>שיאים</span></div><div class="pgk"><b dir="ltr">${D.g != null ? (D.g > 0 ? "+" : "") + D.g + "%" : "—"}</b><span>כוח</span></div></div>
+      <div class="pglines">${D.up.map(q => `<div><b class="pg-up">▲</b> ${esc(q.he)}: <span dir="rtl">${esc(q.txt)}</span></div>`).join("")}${D.fl.map(q => `<div><b class="pg-flat">●</b> ${esc(q.he)}: ${q.st === "stall" ? "יציב, נעבוד עליו" : "יציב"}</div>`).join("")}</div></div>
+    <label>הערה מהמאמן<textarea id="pg-note" rows="2" maxlength="300"></textarea></label>
+    <div class="macts"><button type="button" class="primary" data-act="pgsend">שליחה</button></div>`); }
+function reportText(t){ const D = reportData(t), P = D.P, note = (($("pg-note") || {}).value || "").trim();
+  return [`CoachBuilder · דוח ל${t.name} · ${PGR === "m" ? P.R.name : "3 חודשים"}`, D.head, `${P.n} אימונים · ${P.prs} שיאים${D.g != null ? ` · כוח ${D.g > 0 ? "+" : ""}${D.g}%` : ""}`, "",
+    ...D.up.map(q => `▲ ${q.he}: ${q.txt}`), ...D.fl.map(q => `● ${q.he}: יציב`), note ? "\n" + note : ""].join("\n").trim(); }
+async function shareText(text, title){ try { if (navigator.share){ await navigator.share({title, text}); return; } } catch(e){ if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(text); toast("הטקסט הועתק. אפשר להדביק בוואטסאפ"); } catch(e){ location.href = "https://wa.me/?text=" + encodeURIComponent(text); } }
+// after "✓ שמירת האימון": a record that was really beaten gets its moment (only then)
+function prMoment(t, L){ const ser = exSeries(t), hits = [];
+  for (const it of L.items){ const S = ser[it.x]; if (!S) continue; const q = S.s.find(s => s.date === L.date); if (!q || !q.pr) continue;
+    const prevQ = [...S.s].filter(s => s.date < L.date).reduce((a,s) => s.m.v >= (a ? a.m.v : -1) ? s : a, null);
+    hits.push({x:it.x, he:S.he, m:q.m, prev:prevQ, g:(q.m.v - q.prev) / q.prev}); }
+  if (!hits.length) return false; hits.sort((a,b) => b.g - a.g); const h = hits[0], p = h.prev;
+  const d = p ? (h.m.k === "w" && p.m.k === "w" && h.m.top > p.m.top ? `+${kg(h.m.top - p.m.top)} ק"ג מהשיא הקודם` : h.m.k === "w" && p.m.k === "w" && h.m.top === p.m.top ? `+${h.m.reps - p.m.reps} חזרות באותו משקל` : `+${Math.round(h.g * 100)}% מהשיא הקודם`) + ` · ${relAgo(Date.now() - p.date)}` : "";
+  PRSHARE = `שיא אישי חדש! ${h.he}: ${mLabel(h.m)}${d ? " (" + d.split(" · ")[0] + ")" : ""} 💪`;
+  openModal(`<div class="prpop"><div class="prmedal" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#5a3d08" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg></div>
+    <h2>שיא אישי חדש</h2><p class="prex">${esc(h.he)}</p><div class="prbig" dir="ltr">${h.m.k === "w" ? `${kg(h.m.top)} <small>kg × ${h.m.reps}</small>` : h.m.k === "t" ? `${h.m.v} <small>min</small>` : `${h.m.v} <small>reps</small>`}</div>
+    ${d ? `<div class="prdelta">${esc(d)}</div>` : ""}
+    ${hits.length > 1 ? `<div class="prmore">${hits.slice(1, 3).map(q => `<span>+ עוד שיא: ${esc(q.he)}</span>`).join("")}</div>` : ""}
+    <div class="macts"><button type="button" class="primary" data-act="prshare">שליחה ל${esc(t.name)}</button><button type="button" class="ghost" data-act="cancel">סגירה</button></div></div>`);
+  return true; }
+let PRSHARE = "";
+// marking an exercise "נעשה" when it went better than last time: a short note at the top, gone by itself
+function improveNote(it){ const t = cur(); if (!t || !it) return; const td = new Date().toDateString(), h = histOf(t, it.x).filter(H => new Date(H.date).toDateString() !== td), L = h[h.length - 1]; if (!L) return;
+  const tl = isTL(it), a = sessM(L.sets, tl), b = sessM(setsArr(it).map(s => ({r:String(s.r||""), w:String(s.w||"")})), tl); if (!a.v || !b.v || b.v <= a.v * 1.001) return;
+  const e = BYID[it.x] || {he:it.he||""}, el = $("upnote");
+  el.innerHTML = `<i aria-hidden="true">↑</i><div><b>שיפור באימון של היום</b><span>${esc(e.he)}: <bdi>${esc(mLabel(b))}</bdi> (פעם קודמת <bdi>${esc(mLabel(a))}</bdi>)</span></div>`;
+  el.hidden = false; el.classList.remove("out"); clearTimeout(improveNote.t); improveNote.t = setTimeout(() => { el.classList.add("out"); setTimeout(() => { el.hidden = true; }, 350); }, 3800); }
 // ===== program as a link: the trainee opens it in their own copy of the app and saves it there (no server needed) =====
 const b64u = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); };
 const ub64u = s => { s = s.replace(/-/g,"+").replace(/_/g,"/"); const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
@@ -4631,7 +4798,7 @@ function renderPanelInner(p, t){
   sortDay(d);
   const total = t.days.reduce((a,x)=>a+x.items.length,0);
   p.innerHTML = `<div class="phead">
-      ${`<div class="ptop"><div><div class="pnrow"><h2>${esc(t.name)}</h2><button type="button" class="pdet ptbtn" data-act="editT">פרטים</button><button type="button" class="pdet ptbtn" data-act="notes">מחברת</button></div></div>
+      ${`<div class="ptop"><div><div class="pnrow"><h2>${esc(t.name)}</h2><button type="button" class="pdet ptbtn" data-act="editT">פרטים</button><button type="button" class="pdet ptbtn" data-act="notes">מחברת</button><button type="button" class="pdet ptbtn" data-act="progress">התקדמות</button></div></div>
         <button type="button" class="xbtn pback" data-act="backtr" aria-label="חזרה לרשימת המתאמנים"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`}
       ${progsBar(t)}
       <div class="ttype">
@@ -5918,6 +6085,13 @@ document.addEventListener("click", ev => {
     case "sharelink": shareLink(); break;
     case "impok": applyImport(); break;
     case "hist": openHist(b.dataset.id); break;
+    case "progress": openProgress("w"); break;
+    case "pgrange": openProgress(b.dataset.r); break;
+    case "pghist": openHist(b.dataset.id, true); break;
+    case "pgback": openProgress(); break;
+    case "pgreport": openReport(); break;
+    case "pgsend": { const t = cur(); if (t) shareText(reportText(t), "דוח התקדמות"); break; }
+    case "prshare": shareText(PRSHARE, "שיא אישי"); break;
     case "pkown": openCustom(PK.g || null, true); break;
     case "gohome": { ev.preventDefault(); F.m = null; closeModal(); $("picker").hidden = true; $("panel").classList.remove("open"); setAdding(false);
       F.g = null; F.q = ""; $("q").value = ""; setView("lib"); renderLibrary(); window.scrollTo(0, 0); break; }
@@ -5991,7 +6165,7 @@ document.addEventListener("click", ev => {
       if (S.length > 1) S.splice(+b.dataset.si, 1); syncSets(it); save(activeId); renderPanel(); break; }
     case "easier": swap(+b.dataset.i, -1); break;
     case "todo": { const it = curDay().items[+b.dataset.i]; if (it){ it.plan = !it.plan; save(activeId); renderPanel(); renderBar(); } break; }
-    case "done": { const it = curDay().items[+b.dataset.i]; if (it){ it.done = !it.done; save(activeId); renderPanel(); } break; }
+    case "done": { const it = curDay().items[+b.dataset.i]; if (it){ it.done = !it.done; save(activeId); renderPanel(); if (it.done) improveNote(it); } break; }
     case "cleardone": { const tt = cur(); if (tt){ tt.days.forEach(x => x.items.forEach(it => { delete it.done; delete it.plan; })); save(activeId); renderPanel(); toast("הסימונים נוקו"); } break; }
     case "harder": swap(+b.dataset.i, 1); break;
     case "send": openSend(); break;
@@ -6133,7 +6307,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797069472";
+const APPV = "1797070513";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
