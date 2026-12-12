@@ -820,7 +820,7 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
 .subtile .stn{color:var(--muted);font-size:.85rem;white-space:nowrap}.subtile>i{font-style:normal;font-size:1.5rem;color:var(--accent)}
 .subhead .pkback{width:36px;height:36px;flex:none}.subhead:has(.pkback){justify-content:flex-start;gap:10px}.subhead:has(.pkback) h3{flex:1}
 .progs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 8px;margin:2px 0}.progs::-webkit-scrollbar{display:none}
-.prog{flex:none;border:1px solid var(--glass-b,var(--line));background:transparent;color:var(--muted);border-radius:999px;padding:7px 14px;font:inherit;font-size:.9rem;font-weight:700;white-space:nowrap}
+.prog{flex:none;border:1px solid var(--glass-b,var(--line));background:transparent;color:var(--muted);border-radius:999px;padding:7px 14px;font:inherit;font-size:.9rem;font-weight:700;white-space:nowrap;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .prog[aria-pressed="true"]{background:var(--grad);color:#fff;border-color:transparent}
 .prog i{font-style:normal;font-size:.8em;opacity:.85}
 .prog.add{border-style:dashed;color:var(--accent)}
@@ -4707,7 +4707,7 @@ function applyImport(){ const P = IMP; if (!P) return; IMP = null;
 function ensureProgs(t){ if (!Array.isArray(t.progs) || !t.progs.length){ t.progs = [{id:"p-"+uid(), name:"תוכנית 1", days:null, created:t.created||Date.now()}]; t.cur = t.progs[0].id; }
   if (!t.progs.some(p => p.id === t.cur)) t.cur = t.progs[0].id; return t.progs; }
 function progsBar(t){ const P = ensureProgs(t);
-  return `<div class="progs" role="tablist" aria-label="תוכניות אימון">${P.map(p => `<button type="button" class="prog" data-act="prog" data-id="${p.id}" aria-pressed="${p.id===t.cur}">${esc(p.name)}${p.id===t.cur?` <i aria-hidden="true">✎</i>`:""}</button>`).join("")}<button type="button" class="prog add" data-act="progadd" aria-label="תוכנית חדשה">+ תוכנית</button><button type="button" class="prog add" data-act="progdel" aria-label="הסרת התוכנית הנוכחית">− תוכנית</button></div>`; }
+  return `<div class="progs" role="tablist" aria-label="תוכניות אימון">${P.map(p => `<button type="button" class="prog" data-act="prog" data-id="${p.id}" aria-pressed="${p.id===t.cur}">${esc(p.name)}${p.id===t.cur?` <i aria-hidden="true">✎</i>`:""}</button>`).join("")}<button type="button" class="prog add" data-act="progadd" aria-label="תוכנית חדשה">+ תוכנית</button></div>`; }
 function switchProg(t, id){ ensureProgs(t); if (id === t.cur) return; const a = t.progs.find(p => p.id === t.cur), b = t.progs.find(p => p.id === id); if (!b) return;
   a.days = t.days; t.days = b.days || [{id:"d-"+uid(), name:"אימון A", items:[]}]; b.days = null; t.cur = id; activeDay = 0; PCAT = null; }
 function addProg(copy){ const t = cur(); if (!t) return; ensureProgs(t);
@@ -4951,6 +4951,19 @@ function itemRow(it,i,list){
 function askDelT(id){ const x = T[id]; if (!x) return;
   openModal(`<h2>למחוק את ${esc(x.name)}?</h2>
     <div class="macts"><button type="button" class="danger" data-act="delTid" data-id="${esc(id)}">מחק את ${esc(x.name)}</button><button type="button" class="ghost" data-act="cancel">ביטול</button></div>`); }
+// long press on a program tab (or right-click) → ask whether to delete that program
+function askDelProg(id){ const tt = cur(); if (!tt) return; ensureProgs(tt); const pn = tt.progs.find(x => x.id === (id || tt.cur)); if (!pn) return;
+  openModal(`<h2>למחוק את <bdi>${esc(pn.name)}</bdi>?</h2>
+    <div class="macts"><button type="button" class="danger" data-act="progdelok" data-id="${esc(pn.id)}">מחק</button><button type="button" class="ghost" data-act="cancel">ביטול</button></div>`); }
+{ let lpT = null, lpFired = false, lpX = 0, lpY = 0;
+  const pnl = $("panel"), stop = () => { clearTimeout(lpT); lpT = null; }, tab = ev => ev.target.closest && ev.target.closest(".prog[data-id]");
+  pnl.addEventListener("pointerdown", ev => { const c = tab(ev); if (!c) return; lpFired = false; lpX = ev.clientX; lpY = ev.clientY; const id = c.dataset.id;
+    stop(); lpT = setTimeout(() => { lpFired = true; lpT = null; try { navigator.vibrate && navigator.vibrate(15); } catch(e){} askDelProg(id); }, 600); });
+  pnl.addEventListener("pointermove", ev => { if (lpT && Math.hypot(ev.clientX - lpX, ev.clientY - lpY) > 10) stop(); });
+  for (const t of ["pointerup","pointercancel","pointerleave"]) pnl.addEventListener(t, stop);
+  pnl.addEventListener("click", ev => { if (lpFired){ ev.stopPropagation(); ev.preventDefault(); lpFired = false; } }, true);
+  pnl.addEventListener("contextmenu", ev => { const c = tab(ev); if (!c) return; ev.preventDefault(); stop(); if (!lpFired) askDelProg(c.dataset.id); });
+}
 { let lpT = null, lpId = null, lpFired = false, lpX = 0, lpY = 0;
   const tl = $("trainees"), stop = () => { clearTimeout(lpT); lpT = null; };
   tl.addEventListener("pointerdown", ev => { const c = ev.target.closest(".tcard"); if (!c) return; lpFired = false; lpId = c.dataset.id; lpX = ev.clientX; lpY = ev.clientY;
@@ -6087,10 +6100,9 @@ document.addEventListener("click", ev => {
     case "progempty": addProg(false); break;
     case "progcopy": addProg(true); break;
     case "progname": { const tt = cur(), v = ($("pg-name").value || "").trim(); if (tt && v){ tt.progs.find(x => x.id === tt.cur).name = v; save(activeId); } closeModal(); renderPanel(); break; }
-    case "progdel": { const tt = cur(); if (!tt) break; ensureProgs(tt); const pn = tt.progs.find(x => x.id === tt.cur);
-      openModal(`<h2>למחוק את <bdi>${esc(pn ? pn.name : "התוכנית")}</bdi>?</h2>
-      <div class="macts"><button type="button" class="danger" data-act="progdelok">מחק</button><button type="button" class="ghost" data-act="cancel">ביטול</button></div>`); break; }
-    case "progdelok": { const tt = cur(); if (!tt) break; ensureProgs(tt);
+    case "progdel": askDelProg(b.dataset.id); break;
+    case "progdelok": { const tt = cur(); if (!tt) break; ensureProgs(tt); const gone = b.dataset.id || tt.cur;
+      if (gone !== tt.cur && tt.progs.some(x => x.id === gone)){ tt.progs = tt.progs.filter(x => x.id !== gone); save(activeId); closeModal(); renderAll(); $("panel").classList.add("open"); toast("התוכנית נמחקה"); break; }
       // the last program: an empty one takes its place, so the trainee always has a program to fill
       if (tt.progs.length < 2){ const id = "p-"+uid(); tt.progs = [{id, name:"תוכנית 1", days:null, created:Date.now()}]; tt.cur = id; tt.days = [{id:"d-"+uid(), name:"אימון A", items:[]}]; activeDay = 0; PCAT = null; }
       else { const gone = tt.cur, next = tt.progs.find(x => x.id !== gone); switchProg(tt, next.id); tt.progs = tt.progs.filter(x => x.id !== gone); } save(activeId); closeModal(); renderAll(); $("panel").classList.add("open"); toast("התוכנית נמחקה"); break; }
@@ -6319,7 +6331,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797090862";
+const APPV = "1797091202";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
