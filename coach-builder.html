@@ -936,6 +936,17 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
 .vana[hidden]{display:none}
 .vana iframe{position:absolute;left:0;right:0;top:0;width:100%;height:calc(100% - 86px - env(safe-area-inset-bottom,0px));border:0;display:block}
 body[data-v="ana"]{overflow:hidden}
+/* program: the open body area reads as a heading, its exercises as a nested list under it */
+#panel .items>.gh.open>.ghb{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 20%,var(--rf-top,var(--surface))),color-mix(in srgb,var(--accent) 9%,var(--rf-bot,var(--surface))))!important;border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+#panel .gh.open .ghn{color:var(--accent)}
+#panel .items>li.it,#panel .items>li.gnone{position:relative;margin-inline-start:22px;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 4%,var(--rf-top,var(--surface))),color-mix(in srgb,var(--accent) 6%,var(--rf-bot,var(--surface))))!important;box-shadow:0 2px 8px -4px rgba(0,0,0,.18)}
+#panel .items>li.it::before,#panel .items>li.gnone::before{content:"";position:absolute;inset-inline-start:-13px;top:-12px;bottom:-12px;width:3px;border-radius:2px;background:color-mix(in srgb,var(--accent) 35%,var(--surface))}
+#panel .items>li.it:has(+li.gh)::before,#panel .items>li.it:last-child::before{bottom:50%}
+#panel .items>li.it::after{content:"";position:absolute;inset-inline-start:-13px;top:50%;width:11px;height:3px;border-radius:2px;background:color-mix(in srgb,var(--accent) 35%,var(--surface))}
+#panel .items>li.gnone{padding:12px 14px;border-radius:12px}
+#panel .items>li.gnone::before{bottom:50%}
+#panel .items>.gh.open+li.it,#panel .items>.gh.open+li.gnone{margin-top:2px}
+#panel .items>li.it:has(+li.gh),#panel .items>li.gnone{margin-bottom:10px}
 </style>
 <script>try { var sk = localStorage.getItem("cb-skin"); if (sk) document.documentElement.dataset.skin = sk; } catch(e){}</script>
 </head>
@@ -6353,7 +6364,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797091277";
+const APPV = "1797091489";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
