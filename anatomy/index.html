@@ -648,7 +648,7 @@ async function load(){
   if(kind==='m'){(byNorm[n]=byNorm[n]||[]).push(mesh);if(info[0])(byKey[info[0]]=byKey[info[0]]||[]).push(mesh);}
   g.computeBoundingBox();
  }
- trimSheath();
+ trimSheath();loadFace();
  root.updateMatrixWorld(true);
  for(const m of parts)bb.expandByObject(m);
  const c=bb.getCenter(new THREE.Vector3());root.position.sub(c);root.updateMatrixWorld(true);
@@ -671,6 +671,15 @@ function trimSheath(){const R=byNorm['rectus abdominis']||[];if(!R.length)return
   if(n==='external oblique'&&cut.length){const g2=new THREE.BufferGeometry();g2.setAttribute('position',g.attributes.position);if(g.attributes.normal)g2.setAttribute('normal',g.attributes.normal);g2.setIndex(cut);
    const sh=new THREE.Mesh(g2,MAT.sheath);sh.raycast=()=>{};sh.renderOrder=3;root.add(sh);sheaths.push(sh);}}}
 const sheaths=[];
+// a face over the skull (the anatomy data has none): the head of the app's own 3D figure, fitted to the skull.
+// Shown on the outermost layer only.
+let face=null;
+async function loadFace(){try{const r=await fetch('face.bin');if(!r.ok)return;const b=await r.arrayBuffer(),dv=new DataView(b),nv=dv.getUint32(0,true),ni=dv.getUint32(4,true);
+ const pos=new Float32Array(b,8,nv*3),nq=new Int8Array(b,8+nv*12,nv*3);let o=8+nv*12+nv*3;if(o%2)o++;const uq=new Uint16Array(b,o,nv*2);o+=nv*4;const idx=new Uint16Array(b,o,ni);const uv=new Float32Array(nv*2);for(let i=0;i<nv*2;i++)uv[i]=uq[i]/65535;
+ const nor=new Float32Array(nv*3);for(let i=0;i<nv*3;i++)nor[i]=nq[i]/127;
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(new THREE.BufferAttribute(idx,1));
+ const nm=new THREE.TextureLoader().load('../model/anatomy_normal.jpg');
+ face=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xb08a82,roughness:.5,metalness:0,normalMap:nm,normalScale:new THREE.Vector2(1.25,1.25)}));face.raycast=()=>{};root.add(face);applyAll();}catch(e){}}
 function addFiber(g,pos,n){
  let mx=0,my=0,mz=0;for(let i=0;i<n;i++){mx+=pos[i*3];my+=pos[i*3+1];mz+=pos[i*3+2];}mx/=n;my/=n;mz/=n;
  const C=[0,0,0,0,0,0];for(let i=0;i<n;i++){const x=pos[i*3]-mx,y=pos[i*3+1]-my,z=pos[i*3+2]-mz;C[0]+=x*x;C[1]+=x*y;C[2]+=x*z;C[3]+=y*y;C[4]+=y*z;C[5]+=z*z;}
@@ -700,7 +709,7 @@ function applyAll(){
   else m.material=synSet.has(m)?MAT.syn:MAT.mus;
   m.renderOrder=m.material===MAT.ghost?2:m.material===MAT.syn?1:0;
  }
- for(const sh of sheaths)sh.visible=st.layer>=8&&!(st.iso&&st.sel);$('lvTxt').textContent=st.layer;$('bAdd').disabled=st.layer>=8;$('bPeel').disabled=st.layer<=1;
+ for(const sh of sheaths)sh.visible=st.layer>=8&&!(st.iso&&st.sel);if(face)face.visible=st.layer>=8&&!(st.iso&&st.sel);$('lvTxt').textContent=st.layer;$('bAdd').disabled=st.layer>=8;$('bPeel').disabled=st.layer<=1;
  $('bBones').classList.toggle('on',st.bones);$('bIso').classList.toggle('on',st.iso);$('bMirror').classList.toggle('on',st.mirror);
 }
 // ---------- camera ----------
