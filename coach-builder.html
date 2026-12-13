@@ -958,7 +958,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 :root{--rf-top:rgba(255,255,255,.55);--rf-bot:rgba(238,240,243,.42)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--rf-top:rgba(46,46,54,.36);--rf-bot:rgba(16,16,20,.3)}}
 :root[data-theme="dark"]{--rf-top:rgba(46,46,54,.36);--rf-bot:rgba(16,16,20,.3)}
-.subtile,.ex,.tcard,.it,.ghb,.plan,.pgc{-webkit-backdrop-filter:blur(4px) saturate(1.3);backdrop-filter:blur(4px) saturate(1.3)}
+.subtile,.ex,.tcard,.it,.ghb,.plan,.pgc{-webkit-backdrop-filter:none;backdrop-filter:none}
 @media (max-width:979px){.panel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url("icons/bg-f.webp") center 40%/cover no-repeat;opacity:.12;filter:grayscale(1)}}
 @media (max-width:979px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) .panel::before{opacity:.5}}
 @media (max-width:979px){:root[data-theme="dark"] .panel::before{opacity:.5}}
@@ -967,7 +967,7 @@ body::before{opacity:.12}
 :root{--rf-pill:rgba(233,235,239,.6)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--rf-pill:rgba(30,30,34,.55)}}
 :root[data-theme="dark"]{--rf-pill:rgba(30,30,34,.55)}
-.ghost,.ptbtn,.pdet,.chip,.fchip,.ftog,.day,.prog,.sadd,.search input,.searchbar input,.catsearch input,#pkq{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.ghost,.ptbtn,.pdet,.chip,.fchip,.ftog,.day,.prog,.sadd,.search input,.searchbar input,.catsearch input,#pkq{-webkit-backdrop-filter:none;backdrop-filter:none}
 .searchbar{background:color-mix(in srgb,var(--bg) 35%,transparent)!important}
 .apphead{background:color-mix(in srgb,var(--bg) 40%,transparent)!important}
 .bc{background:transparent!important}.bc img{opacity:.8}
@@ -6493,7 +6493,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797165440";
+const APPV = "1797181617";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
