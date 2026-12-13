@@ -601,7 +601,7 @@ li:has(> .ex.sw){overflow-x:clip}
 /* names on one line */
 .fit1{display:block;white-space:nowrap;overflow:hidden;max-width:100%;min-width:0;contain:inline-size}
 .fit1.fitwrap{white-space:normal}
-.exl .exe{display:block;margin-top:2px}
+.exl .exe{display:block;margin-top:2px;font-size:.7rem}
 .itlink{display:block;width:100%;max-width:100%;min-width:0;text-align:start}
 .itt{min-width:0;flex:1}
 .chstep{font-weight:700;margin:4px 0 0}
@@ -5130,8 +5130,8 @@ function fitAll(){
   const els = [...document.querySelectorAll(".fit1")].filter(el => el.offsetParent !== null && !el.dataset.fit);
   const m = els.map(el => { el.style.fontSize = ""; el.classList.remove("fitwrap"); const cs = parseFloat(getComputedStyle(el).fontSize);
     return [el, cs, el.clientWidth, el.scrollWidth]; });
-  for (const [el, fs, cw, sw] of m){ el.dataset.fit = "1"; if (!cw || sw <= cw + 1) continue;
-    const r = cw / sw; if (r >= 0.72) el.style.fontSize = Math.floor(fs * r * 10) / 10 + "px"; else { el.style.fontSize = fs * 0.72 + "px"; el.classList.add("fitwrap"); } }
+  for (const [el, fs, cw, sw] of m){ if (!cw) continue; el.dataset.fit = "1"; if (sw <= cw + 1) continue;
+    const r = cw / sw; if (r >= 0.86) el.style.fontSize = Math.floor(fs * r * 10) / 10 + "px"; else { el.style.fontSize = fs * 0.9 + "px"; el.classList.add("fitwrap"); } }
 }
 { let fitQ = 0; const q = () => { if (!fitQ) fitQ = requestAnimationFrame(() => { fitQ = 0; fitAll(); }); };
   new MutationObserver(q).observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:["hidden","class"]});
@@ -6493,7 +6493,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797113985";
+const APPV = "1797155257";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
