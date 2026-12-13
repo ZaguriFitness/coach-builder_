@@ -638,7 +638,7 @@ async function load(){
   if(HIDE.test(p.n))continue;
   const pos=new Float32Array(p.vc*3);
   for(let i=0;i<p.vc*3;i++){const a=(p.vo*3+i);pos[i]=(Q[a]+32767)*sc[i%3]+mn[i%3];}
-  if(kind==='m')bulk(pos,/oblique|transversus|rectus abdominis|diaphragm|intercostal|pyramidalis/i.test(p.n)?0.04:/deltoid|pectoralis major|biceps|triceps|brachialis|trapezius|latissimus|gluteus maximus|quadriceps|vastus|rectus femoris|gastrocnemius|soleus|sartorius/i.test(p.n)?0.26:BULK);
+  if(kind==='m')bulk(pos,/trapezius|latissimus|rhomboid|serratus|levator scapulae|spinatus|teres|subscapularis|erector|spinalis|longissimus|iliocostalis|multifidus|quadratus lumborum|splenius|semispinalis|pectoralis minor|platysma/i.test(p.n)?0:/oblique|transversus|rectus abdominis|diaphragm|intercostal|pyramidalis/i.test(p.n)?0.04:/pectoralis major/i.test(p.n)?0.14:/deltoid|biceps|triceps|brachialis|gluteus maximus|quadriceps|vastus|rectus femoris|gastrocnemius|soleus|sartorius/i.test(p.n)?0.26:BULK);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
   g.setIndex(new THREE.BufferAttribute(I.slice(p.io,p.io+p.ic),1));g.computeVertexNormals();
   if(kind==='m')addFiber(g,pos,p.vc);
@@ -663,7 +663,7 @@ async function load(){
 // a more muscular build: every muscle bulges out from its own long axis, most in the middle of the belly and not at
 // all at its two ends, so the attachments on the bones stay where they are
 const BULK=0.2;
-function bulk(P,K){const n=P.length/3;if(n<12)return;let cx=0,cy=0,cz=0;for(let i=0;i<P.length;i+=3){cx+=P[i];cy+=P[i+1];cz+=P[i+2];}cx/=n;cy/=n;cz/=n;
+function bulk(P,K){const n=P.length/3;if(n<12||!K)return;let cx=0,cy=0,cz=0;for(let i=0;i<P.length;i+=3){cx+=P[i];cy+=P[i+1];cz+=P[i+2];}cx/=n;cy/=n;cz/=n;
  let xx=0,xy=0,xz=0,yy=0,yz=0,zz=0;for(let i=0;i<P.length;i+=3){const x=P[i]-cx,y=P[i+1]-cy,z=P[i+2]-cz;xx+=x*x;xy+=x*y;xz+=x*z;yy+=y*y;yz+=y*z;zz+=z*z;}
  let ax=1,ay=1,az=1;for(let k=0;k<30;k++){const nx=xx*ax+xy*ay+xz*az,ny=xy*ax+yy*ay+yz*az,nz=xz*ax+yz*ay+zz*az,l=Math.hypot(nx,ny,nz)||1;ax=nx/l;ay=ny/l;az=nz/l;}
  let lo=1e9,hi=-1e9;for(let i=0;i<P.length;i+=3){const t=(P[i]-cx)*ax+(P[i+1]-cy)*ay+(P[i+2]-cz)*az;if(t<lo)lo=t;if(t>hi)hi=t;}const L=hi-lo;if(L<1)return;
