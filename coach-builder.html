@@ -3488,6 +3488,29 @@ function gymProps(T,scene,cx,FY,dl,cy){const G=new T.Group();
      const cu=new T.CatmullRomCurve3([[-6.6,15.5,0],[-7.6,21,0],[-6.8,26.5,0],[-3.5,29,0],[0,29.5,0],[3.5,29,0],[6.8,26.5,0],[7.6,21,0],[6.6,15.5,0]].map(p=>new T.Vector3(p[0]*s,p[1]*s,p[2])));
      k.add(new T.Mesh(new T.TubeGeometry(cu,40,1.45*s,12,false),m));
      k.position.set(cx-560,FY,-84-i*30);k.rotation.y=0.5;G.add(k);}}
+  // ---- a lifting platform under the bench: oak centre boards and black rubber wings ----
+  {const P=new T.Group(),woodTex=cv(512,128,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,"#5a3d24");g.addColorStop(1,"#4b321d");x.fillStyle=g;x.fillRect(0,0,w,h);
+      for(let i=0;i<140;i++){x.strokeStyle=`rgba(${30+Math.random()*30},${18+Math.random()*18},8,${0.15+Math.random()*0.25})`;x.lineWidth=0.6+Math.random()*1.4;x.beginPath();const y=Math.random()*h;x.moveTo(0,y);
+        for(let k=0;k<=8;k++)x.lineTo(k*w/8,y+Math.sin(k+i)*3+Math.random()*2);x.stroke();}
+      x.fillStyle="rgba(0,0,0,.45)";for(let k=0;k<4;k++)x.fillRect(0,k*h/4,w,1.5);},1,1);woodTex.encoding=T.sRGBEncoding;
+   const wood=S({map:woodTex,roughness:0.62,metalness:0,envMapIntensity:0.3});
+   const top=mesh(new T.BoxGeometry(250,2.4,124),wood);top.position.y=1.2;P.add(top);
+   const wing=S({color:0x060607,roughness:0.95,metalness:0,envMapIntensity:0.05});for(const sd of [-1,1]){const r=mesh(new T.BoxGeometry(250,2.4,64),wing);r.position.set(0,1.2,sd*94);P.add(r);}
+   const edge=mesh(new T.BoxGeometry(254,2.2,256),S({color:0x0b0c0e,roughness:0.7,metalness:0.3}));edge.position.y=1.0;P.add(edge);
+   P.position.set(cx-30,FY,0);G.add(P);}
+  // ---- on the floor below the bench: a pair of hex dumbbells and two plates lying flat ----
+  {const pair=new T.Group();for(const sd of [-1,1]){const g=new T.Group(),hr=7.2,hl=8.6;
+      for(const e of [-1,1]){const h=lathe([[0,0],[hr-0.7,0],[hr,0.7],[hr,hl-0.7],[hr-0.7,hl],[0,hl]].map(q=>[q[0],e*(6.4+q[1])]),rub,6);h.rotation.x=Math.PI/6;g.add(h);}
+      g.add(lathe([[1.7,-6.6],[1.7,6.6]],knurl,18));g.rotation.y=Math.PI/2+sd*0.18;g.position.set(0,hr*Math.cos(Math.PI/6),sd*22);pair.add(g);}
+    pair.position.set(cx+40,FY+2.4,96);pair.rotation.y=Math.PI/2;G.add(pair);
+    const st=new T.Group();[[22.5,5.6,25,"#e0453a"],[22.5,4.4,20,"#3c7fe0"]].reduce((y,[r,t,kg,col])=>{const b=bumper(r,t,kg,col);b.rotation.z=Math.PI/2;b.position.y=y+t/2;st.add(b);return y+t+0.2;},0);
+    st.position.set(cx+50,FY+2.4,-96);st.rotation.y=0.4;G.add(st);}
+  // ---- above the bench, against the room: a plyo box and a medicine ball between the bench and the rack ----
+  {const boxTex=cv(256,256,(x,w,h)=>{x.fillStyle="#6b4a2c";x.fillRect(0,0,w,h);for(let i=0;i<90;i++){x.strokeStyle=`rgba(40,25,10,${0.1+Math.random()*0.2})`;x.beginPath();const y=Math.random()*h;x.moveTo(0,y);x.bezierCurveTo(w/3,y+6,2*w/3,y-6,w,y+Math.random()*4);x.stroke();}
+      x.fillStyle="#141414";x.beginPath();x.ellipse(w/2,h*0.26,w*0.2,h*0.07,0,0,7);x.fill();},1,1);boxTex.encoding=T.sRGBEncoding;
+    const bx=mesh(new T.BoxGeometry(50,50,60),S({map:boxTex,roughness:0.7,metalness:0}));bx.position.set(cx-470,FY+25,118);bx.rotation.y=0.25;G.add(bx);
+    const mb=mesh(new T.SphereGeometry(13,36,24),S({color:0x1c1d20,roughness:0.75,metalness:0,map:cv(128,64,(x,w,h)=>{x.fillStyle="#cfd0d4";x.fillRect(0,0,w,h);x.strokeStyle="#33363c";x.lineWidth=3;for(let k=0;k<4;k++){x.beginPath();x.moveTo(k*w/4,0);x.lineTo(k*w/4,h);x.stroke();}},1,1)}));
+    mb.position.set(cx-500,FY+13,-62);G.add(mb);}
   G.traverse(o=>{if(o.isMesh){o.castShadow=!o.material.transparent;o.receiveShadow=true;}});
   // the room: rubber tile floor and a concrete back wall, lit by ceiling spots so the light falls off into the dark
   const tileTex=cv(512,512,(x,w,h)=>{const d=x.getImageData(0,0,w,h);for(let i=0;i<w*h;i++){const v=34+Math.random()*16+(Math.random()<0.04?18:0);d.data[i*4]=v;d.data[i*4+1]=v;d.data[i*4+2]=v+3;d.data[i*4+3]=255;}x.putImageData(d,0,0);
@@ -6562,7 +6585,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797282603";
+const APPV = "1797282700";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
