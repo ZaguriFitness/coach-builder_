@@ -594,6 +594,12 @@ box.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0f0f10);
 const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,5,20000);
 const controls=new OrbitControls(camera,renderer.domElement);
+// inside the app: a swipe that starts at the very edge of the screen moves to the next/previous app screen instead of
+// turning the model (the app listens for it)
+if(window.parent!==window){let ex=null,ey=0;const E=26;
+ addEventListener('pointerdown',e=>{if(e.clientX<E||e.clientX>innerWidth-E){ex=e.clientX;ey=e.clientY;e.stopPropagation();}else ex=null;},true);
+ addEventListener('pointerup',e=>{if(ex===null)return;const dx=e.clientX-ex,dy=e.clientY-ey;ex=null;e.stopPropagation();
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)window.parent.postMessage({cbswipe:dx<0?1:-1},location.origin);},true);}
 controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=150;controls.maxDistance=6000;controls.rotateSpeed=.8;
 scene.add(new THREE.HemisphereLight(0xfff4ee,0x2a1c1c,1.25));
 const key=new THREE.DirectionalLight(0xffffff,2.3);scene.add(key);scene.add(key.target);const _kv=new THREE.Vector3();
