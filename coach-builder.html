@@ -742,6 +742,7 @@ body.npopen .panel{padding-bottom:340px}
 /* app-wide screen transitions (View Transitions): forward slides in from the left (RTL), back from the right,
    windows pop in, tabs crossfade; the bottom bar stays put */
 #tabs{view-transition-name:tabbar}
+.sunit{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;color:var(--accent);font-weight:700;border-bottom:1px dashed currentColor;line-height:1.3}.sunit i{font-style:normal;font-size:.85em;opacity:.8}
 html,body{overflow-x:clip}
 .swpeek{display:block!important;position:fixed!important;left:0;right:0;bottom:0;overflow:hidden;z-index:5;pointer-events:none;margin-inline:auto}
 #vana.swpeek{top:0!important;z-index:40}
@@ -4716,13 +4717,18 @@ function goToItem(id){ const d = curDay(), it = d && d.items.find(x => x.x === i
 const num = v => { const m = String(v||"").replace(",", ".").match(/\d+(\.\d+)?/); return m ? +m[0] : 0; };
 const e1rm = (w, r) => w > 0 && r > 0 ? w * (1 + Math.min(r, 15) / 30) : 0;            // Epley, capped at 15 reps
 const fmtD = t => new Date(t).toLocaleDateString("he-IL", {day:"numeric", month:"numeric", year:"2-digit"});
-function histOf(t, x){ const out = []; for (const L of (t && t.logs) || []) for (const it of L.items) if (it.x === x) out.push({date:L.date, sets:it.sets}); return out.sort((a,b) => a.date - b.date); }
-function setsStr(sets, tl){ return sets.map(s => tl ? `${s.r||"—"} דק' · רמה ${s.w||"—"}` : (s.w ? `${s.w}×${s.r||"—"}` : `${s.r||"—"}`)).join("  ·  "); }
+// reps or seconds: like the common workout apps, each exercise counts either reps or time. Holds (static plank, wall
+// sit, dead hang...) count seconds by default; the coach can switch any exercise in its set table
+const HOLDRX = /\b(Plank|Hold|Wall Sit|Hang|L-Sit|V-Sit|Hollow|Isometric|Superman Hold|Dead Bug Hold)\b/i, NOHOLD = /Dip|Reach|Tap|Jack|Walk|Climber|Up-Down|Row|Drag|Saw|Rotation|Twist|Knee|Leg Raise|Pull|Jump|Shuffle/i;
+function holdEx(x){ const e = BYID[x]; return !!e && !TIMELV[x] && HOLDRX.test(e.en || "") && !NOHOLD.test(e.en || ""); }
+function isSec(it){ return it && !isTL(it) && (it.u ? it.u === "s" : holdEx(it.x)); }
+function histOf(t, x){ const out = []; for (const L of (t && t.logs) || []) for (const it of L.items) if (it.x === x) out.push({date:L.date, sets:it.sets, sec:it.u ? it.u === "s" : holdEx(it.x)}); return out.sort((a,b) => a.date - b.date); }
+function setsStr(sets, tl, sec){ const u = sec ? "\u2033" : ""; return sets.map(s => tl ? `${s.r||"—"} דק' · רמה ${s.w||"—"}` : (s.w ? `${s.w}×${s.r||"—"}${u}` : `${s.r||"—"}${u}`)).join("  ·  "); }
 function prevHint(it){ const td = new Date().toDateString(), h = histOf(cur(), it.x).filter(H => new Date(H.date).toDateString() !== td), L = h[h.length-1]; if (!L) return "";
-  return `<div class="prevh"><span>פעם קודמת · ${fmtD(L.date)}</span><b dir="ltr">${esc(setsStr(L.sets, isTL(it)))}</b></div>`; }
+  return `<div class="prevh"><span>פעם קודמת · ${fmtD(L.date)}</span><b dir="ltr">${esc(setsStr(L.sets, isTL(it), isSec(it)))}</b></div>`; }
 function saveWorkout(){ const t = cur(), d = curDay(); if (!t || !d) return;
   const marked = d.items.filter(it => it.done), src = marked.length ? marked : d.items;
-  const items = src.map(it => ({x:it.x, he:(BYID[it.x]||{he:it.he||""}).he, sets:setsArr(it).map(s => ({r:String(s.r||""), w:String(s.w||"")}))})).filter(it => it.sets.length);
+  const items = src.map(it => ({x:it.x, he:(BYID[it.x]||{he:it.he||""}).he, u:isSec(it) ? "s" : "r", sets:setsArr(it).map(s => ({r:String(s.r||""), w:String(s.w||"")}))})).filter(it => it.sets.length);
   if (!items.length){ toast("אין תרגילים לשמירה"); return; }
   t.logs = t.logs || []; const today = new Date().toDateString();
   // saving again on the same day replaces that day's entry for the same workout
@@ -4730,34 +4736,36 @@ function saveWorkout(){ const t = cur(), d = curDay(); if (!t || !d) return;
   const L = {id:"l-"+uid(), date:Date.now(), day:d.id, dayName:d.name, items}; t.logs.push(L); save(activeId); renderPanel();
   if (prMoment(t, L)) return;
   toast(`האימון נשמר (${items.length} תרגילים${marked.length ? ", המסומנים" : ""})`); }
-function openHist(x, back){ const t = cur(), e = BYID[x] || {he:""}, h = histOf(t, x), tl = !!TIMELV[x];
+function openHist(x, back){ const t = cur(), e = BYID[x] || {he:""}, h = histOf(t, x), tl = !!TIMELV[x]; const sc = h.length ? h[h.length-1].sec : holdEx(x);
   if (!h.length){ openModal(`<div class="rshead"><h2 class="hname">${esc(e.he)}</h2>${back ? `<button type="button" class="xbtn" data-act="pgback" aria-label="חזרה"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>` : `<button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>`}<p class="hint">עוד אין אימונים שמורים לתרגיל הזה. לוחצים "✓ שמירת האימון" בסוף האימון, והתוצאות יישמרו כאן.</p>`); return; }
-  const pts = h.map(H => ({date:H.date, best:sessM(H.sets, tl).v, top:Math.max(0, ...H.sets.map(s => num(s.w)))}));
+  const pts = h.map(H => ({date:H.date, best:sessM(H.sets, tl, H.sec).v, top:Math.max(0, ...H.sets.map(s => num(s.w)))}));
   const bw = !tl && pts.every(p => !p.top);
   const prW = Math.max(...pts.map(p => p.top)), pr1 = Math.max(...pts.map(p => p.best));
   const W = 300, Hh = 120, mx = Math.max(1, ...pts.map(p => p.best)), mn = Math.min(...pts.map(p => p.best));
   const X = i => pts.length < 2 ? W/2 : 14 + i * (W - 28) / (pts.length - 1), Y = v => Hh - 14 - (mx === mn ? 0.5 : (v - mn) / (mx - mn)) * (Hh - 28);
   const path = pts.map((p,i) => (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(p.best).toFixed(1)).join("");
   openModal(`<div class="rshead"><h2 class="hname">${esc(e.he)}</h2>${back ? `<button type="button" class="xbtn" data-act="pgback" aria-label="חזרה"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>` : `<button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>`}
-    <div class="hstats">${tl ? `<div><small>הכי ארוך</small><b>${pr1} דק'</b></div>` : bw ? `<div><small>שיא חזרות</small><b>${pr1}</b></div>` : `<div><small>שיא משקל</small><b>${prW || "—"}${prW?" ק\"ג":""}</b></div><div><small>1RM משוער</small><b>${pr1 ? Math.round(pr1) + " ק\"ג" : "—"}</b></div>`}<div><small>אימונים</small><b>${h.length}</b></div></div>
+    <div class="hstats">${tl ? `<div><small>הכי ארוך</small><b>${pr1} דק'</b></div>` : sc ? `<div><small>הכי ארוך</small><b>${Math.max(...h.map(H => sessM(H.sets, false, true).reps))} שנ׳</b></div>${prW ? `<div><small>שיא משקל</small><b>${prW} ק"ג</b></div>` : ""}` : bw ? `<div><small>שיא חזרות</small><b>${pr1}</b></div>` : `<div><small>שיא משקל</small><b>${prW || "—"}${prW?" ק\"ג":""}</b></div><div><small>1RM משוער</small><b>${pr1 ? Math.round(pr1) + " ק\"ג" : "—"}</b></div>`}<div><small>אימונים</small><b>${h.length}</b></div></div>
     ${pts.length > 1 ? `<svg class="hchart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="התקדמות"><path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>${pts.map((p,i) => { const pr = i > 0 && p.best > Math.max(...pts.slice(0,i).map(q => q.best)) * 1.001; return `<circle cx="${X(i).toFixed(1)}" cy="${Y(p.best).toFixed(1)}" r="${pr ? 5.5 : 3.5}" fill="${pr ? "var(--pg-gold)" : "var(--accent)"}"${pr ? ' stroke="var(--surface)" stroke-width="2"' : ""}/>`; }).join("")}</svg><p class="hint" style="text-align:center;margin:0">${tl ? "זמן" : bw ? "חזרות" : "1RM משוער"} לאורך הזמן</p>` : ""}
-    <ul class="hlist">${h.slice().reverse().map(H => `<li><span>${fmtD(H.date)}</span><b dir="ltr">${esc(setsStr(H.sets, tl))}</b></li>`).join("")}</ul>`); }
+    <ul class="hlist">${h.slice().reverse().map(H => `<li><span>${fmtD(H.date)}</span><b dir="ltr">${esc(setsStr(H.sets, tl, H.sec))}</b></li>`).join("")}</ul>`); }
 // ===== progress: what improved, what held, what is stuck, and the records, all worked out from the saved workouts =====
 const DAY = 864e5, HEM = ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
 function wkStart(ts){ const d = new Date(ts); d.setHours(0,0,0,0); d.setDate(d.getDate() - d.getDay()); return d.getTime(); }
 function moStart(ts, back){ const d = new Date(ts); return new Date(d.getFullYear(), d.getMonth() - (back||0), 1).getTime(); }
 // one number for a session of an exercise (higher = better): the estimated 1RM with weights, else the most reps / minutes
-function sessM(sets, tl){
+function sessM(sets, tl, sec){
   const S = (sets || []).map(s => ({w:num(s.w), r:num(s.r)}));
   if (tl) { const v = Math.max(0, ...S.map(s => s.r)); return {v, k:"t", top:0, reps:v}; }
+  if (sec) { const top = Math.max(0, ...S.map(s => s.w)), t = Math.max(0, ...S.filter(s => s.w === top).map(s => s.r)); return {v:top * 60 + t, k:"s", top, reps:t}; }
   const top = Math.max(0, ...S.map(s => s.w));
   if (top > 0){ const reps = Math.max(0, ...S.filter(s => s.w === top).map(s => s.r)); return {v:Math.max(0, ...S.map(s => e1rm(s.w, s.r))), k:"w", top, reps}; }
   const v = Math.max(0, ...S.map(s => s.r)); return {v, k:"r", top:0, reps:v};
 }
 const kg = v => (Math.round(v * 10) / 10).toString();
-function mLabel(m){ return m.k === "w" ? `${kg(m.top)} ק"ג × ${m.reps}` : m.k === "t" ? `${m.v} דק'` : `${m.v} חזרות`; }
+function mLabel(m){ return m.k === "s" ? (m.top ? `${kg(m.top)} ק"ג × ${m.reps} שניות` : `${m.reps} שניות`) : m.k === "w" ? `${kg(m.top)} ק"ג × ${m.reps}` : m.k === "t" ? `${m.v} דק'` : `${m.v} חזרות`; }
 // "60 → 65 ק"ג" / "10 → 12 חז׳": the part that changed between two sessions
 function mChange(a, b){
+  if (a.k === "s" && b.k === "s") return a.top !== b.top ? `${kg(a.top)} ← ${kg(b.top)} ק"ג` : `${a.reps} ← ${b.reps} שנ׳`;
   if (a.k === "w" && b.k === "w") return a.top !== b.top ? `${kg(a.top)} ← ${kg(b.top)} ק"ג` : `${a.reps} ← ${b.reps} חז׳ ב־${kg(b.top)}`;
   return `${a.k === "w" ? kg(a.top) : a.v} ← ${b.k === "w" ? kg(b.top) + ' ק"ג' : b.v + (b.k === "t" ? " דק'" : " חז׳")}`; }
 function relAgo(ms){ const d = Math.round(ms / DAY); if (d < 1) return "היום"; if (d === 1) return "אתמול"; if (d < 14) return `לפני ${d} ימים`;
@@ -4765,7 +4773,7 @@ function relAgo(ms){ const d = Math.round(ms / DAY); if (d < 1) return "היום
 // every session of every exercise, oldest first, each marked when it beat all the sessions before it
 function exSeries(t){ const by = {};
   for (const L of ((t && t.logs) || []).slice().sort((a,b) => a.date - b.date)) for (const it of L.items){
-    const m = sessM(it.sets, !!TIMELV[it.x]); if (!m.v) continue;
+    const m = sessM(it.sets, !!TIMELV[it.x], it.u ? it.u === "s" : holdEx(it.x)); if (!m.v) continue;
     const S = by[it.x] || (by[it.x] = {x:it.x, he:it.he, s:[]}), best = S.s.reduce((a,q) => Math.max(a, q.m.v), 0);
     S.s.push({date:L.date, m, pr:S.s.length > 0 && m.v > best * 1.001, prev:best}); S.he = (BYID[it.x] || {}).he || it.he || S.he; }
   return by; }
@@ -4848,10 +4856,10 @@ function prMoment(t, L){ const ser = exSeries(t), hits = [];
     const prevQ = [...S.s].filter(s => s.date < L.date).reduce((a,s) => s.m.v >= (a ? a.m.v : -1) ? s : a, null);
     hits.push({x:it.x, he:S.he, m:q.m, prev:prevQ, g:(q.m.v - q.prev) / q.prev}); }
   if (!hits.length) return false; hits.sort((a,b) => b.g - a.g); const h = hits[0], p = h.prev;
-  const d = p ? (h.m.k === "w" && p.m.k === "w" && h.m.top > p.m.top ? `+${kg(h.m.top - p.m.top)} ק"ג מהשיא הקודם` : h.m.k === "w" && p.m.k === "w" && h.m.top === p.m.top ? `+${h.m.reps - p.m.reps} חזרות באותו משקל` : `+${Math.round(h.g * 100)}% מהשיא הקודם`) + ` · ${relAgo(Date.now() - p.date)}` : "";
+  const d = p ? (h.m.k === "s" && p.m.k === "s" ? (h.m.top > p.m.top ? `+${kg(h.m.top - p.m.top)} ק"ג` : `+${h.m.reps - p.m.reps} שניות`) : h.m.k === "w" && p.m.k === "w" && h.m.top > p.m.top ? `+${kg(h.m.top - p.m.top)} ק"ג מהשיא הקודם` : h.m.k === "w" && p.m.k === "w" && h.m.top === p.m.top ? `+${h.m.reps - p.m.reps} חזרות באותו משקל` : `+${Math.round(h.g * 100)}% מהשיא הקודם`) + ` · ${relAgo(Date.now() - p.date)}` : "";
   PRSHARE = `שיא אישי חדש! ${h.he}: ${mLabel(h.m)}${d ? " (" + d.split(" · ")[0] + ")" : ""} 💪`;
   openModal(`<div class="prpop"><div class="prmedal" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#5a3d08" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg></div>
-    <h2>שיא אישי חדש</h2><p class="prex">${esc(h.he)}</p><div class="prbig" dir="ltr">${h.m.k === "w" ? `${kg(h.m.top)} <small>kg × ${h.m.reps}</small>` : h.m.k === "t" ? `${h.m.v} <small>min</small>` : `${h.m.v} <small>reps</small>`}</div>
+    <h2>שיא אישי חדש</h2><p class="prex">${esc(h.he)}</p><div class="prbig" dir="ltr">${h.m.k === "s" ? (h.m.top ? `${kg(h.m.top)} <small>kg × ${h.m.reps} sec</small>` : `${h.m.reps} <small>sec</small>`) : h.m.k === "w" ? `${kg(h.m.top)} <small>kg × ${h.m.reps}</small>` : h.m.k === "t" ? `${h.m.v} <small>min</small>` : `${h.m.v} <small>reps</small>`}</div>
     ${d ? `<div class="prdelta">${esc(d)}</div>` : ""}
     ${hits.length > 1 ? `<div class="prmore">${hits.slice(1, 3).map(q => `<span>+ עוד שיא: ${esc(q.he)}</span>`).join("")}</div>` : ""}
     <div class="macts"><button type="button" class="primary" data-act="prshare">שליחה ל${esc(t.name)}</button><button type="button" class="ghost" data-act="cancel">סגירה</button></div></div>`);
@@ -4859,7 +4867,7 @@ function prMoment(t, L){ const ser = exSeries(t), hits = [];
 let PRSHARE = "";
 // marking an exercise "נעשה" when it went better than last time: a short note at the top, gone by itself
 function improveNote(it){ const t = cur(); if (!t || !it) return; const td = new Date().toDateString(), h = histOf(t, it.x).filter(H => new Date(H.date).toDateString() !== td), L = h[h.length - 1]; if (!L) return;
-  const tl = isTL(it), a = sessM(L.sets, tl), b = sessM(setsArr(it).map(s => ({r:String(s.r||""), w:String(s.w||"")})), tl); if (!a.v || !b.v || b.v <= a.v * 1.001) return;
+  const tl = isTL(it), sc = isSec(it), a = sessM(L.sets, tl, sc), b = sessM(setsArr(it).map(s => ({r:String(s.r||""), w:String(s.w||"")})), tl, sc); if (!a.v || !b.v || b.v <= a.v * 1.001) return;
   const e = BYID[it.x] || {he:it.he||""}, el = $("upnote");
   el.innerHTML = `<i aria-hidden="true">↑</i><div><b>שיפור באימון של היום</b><span>${esc(e.he)}: <bdi>${esc(mLabel(b))}</bdi> (פעם קודמת <bdi>${esc(mLabel(a))}</bdi>)</span></div>`;
   el.hidden = false; el.classList.remove("out"); clearTimeout(improveNote.t); improveNote.t = setTimeout(() => { el.classList.add("out"); setTimeout(() => { el.hidden = true; }, 350); }, 3800); }
@@ -4868,7 +4876,7 @@ const b64u = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s +
 const ub64u = s => { s = s.replace(/-/g,"+").replace(/_/g,"/"); const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 async function packProg(t){
   const own = new Set(), days = t.days.map(d => ({name:d.name, items:d.items.map(it => { const e = BYID[it.x]; if (e && e.own) own.add(it.x);
-    return {x:it.x, he:(e||{he:it.he||""}).he, g:it.g, s:it.s, r:it.r, w:it.w, sets:setsArr(it), i:it.i, rest:it.rest, n:it.n, done:it.done||undefined, plan:it.plan||undefined}; })}));
+    return {x:it.x, he:(e||{he:it.he||""}).he, g:it.g, s:it.s, r:it.r, w:it.w, sets:setsArr(it), i:it.i, rest:it.rest, n:it.n, u:it.u, done:it.done||undefined, plan:it.plan||undefined}; })}));
   const data = {v:1, from:(CLOUD.user&&CLOUD.user.displayName)||"", name:t.name, goal:t.goal, level:t.level, days, custom:CUSTOM.filter(c => own.has(c.id))};
   const z = await new Response(new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer();
   return b64u(new Uint8Array(z)); }
@@ -5023,9 +5031,9 @@ function itemRow(it,i,list){
   return `<li class="it sw${it.done?" done":""}${OPENIT.has(it)?"":" fold"}" data-i="${i}"><button type="button" class="swdel" data-act="rm" data-i="${i}" aria-label="מחק את ${esc(e.he)}">מחק</button><div class="swl"><button type="button" class="swmv" data-act="itmove" data-i="${i}">העבר</button><button type="button" class="swcp" data-act="itcopy" data-i="${i}">העתק</button></div>
     <div class="ith" data-act="itfold" data-i="${i}" role="button" aria-expanded="${OPENIT.has(it)?"true":"false"}" aria-label="סטים, חזרות ומשקל"><span class="itn" data-act="info" data-id="${esc(it.x)}" role="button" aria-label="פתיחת התרגיל ${esc(e.he)}">${i+1}</span><span class="itt"><span class="itlink"><span class="fit1">${esc(e.he)}</span></span></span><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}">${it.plan?"✓ נעשה היום":"נעשה היום?"}</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}">${it.done?"✓ עשינו היום":"עשינו היום?"}</button></div>
     <div class="sets">
-      <div class="shead"><span>סט</span><span>${isTL(it)?"זמן (דק')":"חזרות"}</span><span>${isTL(it)?"רמה":"משקל (ק\"ג)"}</span></div>
+      <div class="shead"><span>סט</span><span>${isTL(it)?"זמן (דק')":`<button type="button" class="sunit" data-act="sunit" data-i="${i}" aria-label="החלפה בין חזרות לשניות">${isSec(it)?"שניות":"חזרות"}<i aria-hidden="true">⇅</i></button>`}</span><span>${isTL(it)?"רמה":"משקל (ק\"ג)"}</span></div>
       ${setsArr(it).map((x,si) => `<div class="srow${it.sets.length>1?" sw":""}"><span class="snum">${si+1}</span>
-        <input data-sf="r" data-i="${i}" data-si="${si}" value="${esc(x.r)}" inputmode="${isTL(it)?"decimal":"text"}" aria-label="${isTL(it)?"זמן בדקות":"חזרות"} בסט ${si+1}">
+        <input data-sf="r" data-i="${i}" data-si="${si}" value="${esc(x.r)}" inputmode="${isTL(it)?"decimal":isSec(it)?"numeric":"text"}" aria-label="${isTL(it)?"זמן בדקות":isSec(it)?"שניות":"חזרות"} בסט ${si+1}">
         <input data-sf="w" data-i="${i}" data-si="${si}" value="${esc(x.w)}" inputmode="decimal" placeholder="—" aria-label="${isTL(it)?"רמה":"משקל"} בסט ${si+1}">
         ${it.sets.length>1?`<button type="button" class="swdel" data-act="sdel" data-i="${i}" data-si="${si}" aria-label="מחק סט ${si+1}">מחק</button>`:""}</div>`).join("")}
       <button type="button" class="sadd" data-act="sadd" data-i="${i}">+ הוסף סט</button>
@@ -6437,6 +6445,7 @@ document.addEventListener("click", ev => {
     case "itfold": { const it = curDay().items[+b.dataset.i]; if (!it) break; if (OPENIT.has(it)) OPENIT.delete(it); else OPENIT.add(it);
       const li = b.closest(".it"); li.classList.toggle("fold", !OPENIT.has(it)); li.querySelector(".ith").setAttribute("aria-expanded", OPENIT.has(it)); break; }
     case "tmpick": case "tmgo": case "tmreset": case "tmback": tmAct(a); break;
+    case "sunit": { const it = curDay().items[+b.dataset.i]; if (!it) break; it.u = isSec(it) ? "r" : "s"; save(activeId); renderPanel(); break; }
     case "sadd": { const it = curDay().items[+b.dataset.i]; if (!it) break; const S = setsArr(it), last = S[S.length-1] || {r:"", w:""};
       if (S.length < 20) S.push({r:last.r, w:last.w}); syncSets(it); save(activeId); renderPanel(); break; }
     case "sdel": { const it = curDay().items[+b.dataset.i]; if (!it) break; const S = setsArr(it);
@@ -6585,7 +6594,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797342135";
+const APPV = "1797342695";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
