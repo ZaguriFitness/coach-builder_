@@ -6605,12 +6605,12 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797350003";
+const APPV = "1797350085";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
   let tried = ""; try { tried = sessionStorage.getItem("cb-upd") || ""; } catch(e){}
-  if (tried === m[1]) return; try { sessionStorage.setItem("cb-upd", m[1]); } catch(e){}
+  if (tried === m[1]) return; try { sessionStorage.setItem("cb-upd", m[1]); } catch(e){} keepState();
   location.replace(location.pathname + "?v=" + m[1] + location.hash); } catch(e){} }
 checkUpdate(); document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
 // the opening screen: a bench press seen from the feet. Pushing the bar up (a swipe up from the bar) opens the app.
@@ -6646,11 +6646,29 @@ function openSplash(){
   TD.hero(host, innerHeight).then(c => { if (!c){ finish(); return; } ctl = c; clearTimeout(bail); if (done){ c.stop(); return; } place(); host.classList.add("on"); })
     .catch(() => finish());
 }
+// leaving the app (home button, another app) and coming back returns to the same screen: the opening screen shows
+// only when the app is opened anew. If the phone or an update reloads the page meanwhile, the screen is put back.
+function keepState(){ try { const pb = document.querySelector("#panel .pbody");
+  sessionStorage.setItem("cb-state", JSON.stringify({t:Date.now(), v:VIEW, a:activeId, d:activeDay, p:$("panel").classList.contains("open"),
+    g:F.g, sub:F.sub, m:F.m || null, ck:CARE.k, sy:scrollY, ps:pb ? pb.scrollTop : 0})); } catch(e){} }
+document.addEventListener("visibilitychange", () => { if (document.hidden) keepState(); });
+addEventListener("pagehide", keepState);
+{ let s = null; try { s = JSON.parse(sessionStorage.getItem("cb-state") || "null"); } catch(e){}
+  if (s && Date.now() - s.t < 12 * 3600e3){
+    try { sessionStorage.setItem("cb-skip1", "1"); } catch(e){}
+    try {
+      if (s.a){ activeId = s.a; activeDay = s.d || 0; }
+      if (s.g && GROUPS.some(x => x.k === s.g)){ F.g = s.g; F.sub = s.sub || "all"; }
+      if (s.m && MUSMAP[s.m]) F.m = s.m;
+      if (s.ck) CARE.k = s.ck;
+      renderAll(); setView(["lib","tr","care","ana"].includes(s.v) ? s.v : "lib");
+      // the trainees load a moment later (from the device or the cloud): open the program once they are there
+      const t0 = Date.now(), put = () => { if (!ready && Date.now() - t0 < 10000) return setTimeout(put, 120);
+        if (s.p && cur()){ renderAll(); setView(VIEW); $("panel").classList.add("open"); }
+        requestAnimationFrame(() => { window.scrollTo(0, s.sy || 0); const pb = document.querySelector("#panel .pbody"); if (pb) pb.scrollTop = s.ps || 0; }); };
+      put();
+    } catch(e){} } }
 openSplash();
-{ let away = 0;
-  const back = () => { if (away && Date.now() - away > 30000 && !splashOn && !document.querySelector("input:focus,textarea:focus")) openSplash(); away = 0; };
-  document.addEventListener("visibilitychange", () => { if (document.hidden) away = Date.now(); else back(); });
-  addEventListener("pageshow", ev => { if (ev.persisted && !splashOn) openSplash(); }); }
 // opened from the 3D atlas: #mus=<muscle> shows the exercises for that muscle
 { const mh = (location.hash.match(/mus=([a-z_]+)/)||[])[1]; if (mh && MUSMAP[mh]){ history.replaceState(null, "", location.pathname + location.search); openMuscle(mh, true); } }
 </script>
