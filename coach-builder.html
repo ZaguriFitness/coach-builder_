@@ -5621,18 +5621,18 @@ const DOC_COLS = [ // right → left
   {k:"n",  t:"הערות", w:0.30},
 ];
 const planFull = t => t.days.length === 1 ? "פול באדי (אימון גוף מלא)" : "אימון מפוצל " + LET.slice(0, t.days.length);
-function docRows(t){
+function docRows(t, only){
   // per workout: body-area sections in the program order, only areas that have exercises, one row per exercise
   // (no empty rows); workouts with no exercises are left out
   const days = t.days.map(d => {
     sortDay(d);
     const secs = [];
     for (const G of GROUPS){
-      const items = d.items.filter(it => areaOf(it) === G.k);
+      const items = d.items.filter(it => areaOf(it) === G.k && (!only || it.done));
       if (items.length) secs.push({title:G.he, items});
     }
     // exercises outside the body areas (shown as "אחר" in the program) go into the document too
-    const other = d.items.filter(it => !GROUPS.some(G => G.k === areaOf(it)));
+    const other = d.items.filter(it => !GROUPS.some(G => G.k === areaOf(it)) && (!only || it.done));
     if (other.length) secs.push({title:"אחר", items:other});
     return {name:d.name, secs};
   }).filter(d => d.secs.length);
@@ -5667,12 +5667,12 @@ function wrapLines(ctx, text, maxW){
   }
   return out;
 }
-async function buildProgramCanvas(t, doneOn){
+async function buildProgramCanvas(t, doneOn, only){
   try { await document.fonts.ready; await Promise.all(['700 30px "Rubik"','400 22px "Rubik"','700 22px "Rubik"'].map(f => document.fonts.load(f))); } catch(e){}
   const FB = '"Rubik", system-ui, sans-serif', FD = '"Rubik", system-ui, sans-serif';
   const {W, pad} = DOC, tw = W - pad*2, colX = [];
   let x = W - pad; for (const c of DOC_COLS){ const w = Math.round(c.w * tw); colX.push({...c, right:x, w}); x -= w; }
-  const days = docRows(t), cv = document.createElement("canvas"), ctx = cv.getContext("2d");
+  const days = docRows(t, only), cv = document.createElement("canvas"), ctx = cv.getContext("2d");
   const CP = 12, LH = 30, HEADH = 64, SECH = 48;
   // measure pass
   const measure = () => {
@@ -5698,12 +5698,12 @@ async function buildProgramCanvas(t, doneOn){
   ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, W, H);
   // header
   ctx.fillStyle = DOC.accent; ctx.fillRect(0, 0, W, 10);
-  ctx.textAlign = "right"; ctx.fillStyle = DOC.ink; ctx.font = "700 50px " + FD; ctx.fillText("תוכנית אימונים", W - pad, pad);
+  ctx.textAlign = "right"; ctx.fillStyle = DOC.ink; ctx.font = "700 50px " + FD; ctx.fillText(only ? "האימון שעשינו" : "תוכנית אימונים", W - pad, pad);
   ctx.font = "700 26px " + FB; ctx.fillStyle = DOC.muted;
   const lab = (label, val, y) => { ctx.font = "700 26px " + FB; ctx.fillStyle = DOC.muted; ctx.fillText(label, W - pad, y); const lw = ctx.measureText(label + " ").width; ctx.font = "700 26px " + FB; ctx.fillStyle = DOC.ink; ctx.fillText(val, W - pad - lw, y); };
   lab("שם המתאמן/ת:", t.name, pad + 74);
   lab("סוג התוכנית:", planFull(t), pad + 110);
-  if (t.days.some(x => x.items.some(it => it.done))){   // legend: highlighted rows = done on the date the coach picked when sending
+  if (!only && t.days.some(x => x.items.some(it => it.done))){   // legend: highlighted rows = done on the date the coach picked when sending
     const lt = "בוצע ב-" + dayFromIso(doneOn).toLocaleDateString("he-IL"); ctx.font = "600 22px " + FB; const lw = ctx.measureText(lt).width;
     ctx.fillStyle = "#FFF9E0"; ctx.fillRect(pad, pad + 108, 34, 26); ctx.fillStyle = "#F7D35C"; ctx.fillRect(pad + 30, pad + 108, 4, 26);
     ctx.fillStyle = DOC.ink; ctx.textAlign = "left"; ctx.fillText(lt, pad + 44, pad + 110); ctx.textAlign = "right"; }
@@ -5730,7 +5730,7 @@ async function buildProgramCanvas(t, doneOn){
       y += SECH;
       s.items.forEach((it, idx) => {
         const lines = rowLines(it), h = Math.max(...lines.map(l => l.length)) * LH + CP*2;
-        if (it && it.done){ ctx.fillStyle = "#FFF9E0"; ctx.fillRect(pad, y, tw, h); ctx.fillStyle = "#F7D35C"; ctx.fillRect(W - pad - 4, y, 4, h); }
+        if (it && it.done && !only){ ctx.fillStyle = "#FFF9E0"; ctx.fillRect(pad, y, tw, h); ctx.fillStyle = "#F7D35C"; ctx.fillRect(W - pad - 4, y, 4, h); }
         ctx.strokeStyle = DOC.line; ctx.lineWidth = 1.5; ctx.beginPath();
         for (const c of colX.slice(1)){ ctx.moveTo(c.right, y); ctx.lineTo(c.right, y + h); }
         ctx.moveTo(pad, y); ctx.lineTo(pad, y + h); ctx.moveTo(W - pad, y); ctx.lineTo(W - pad, y + h); ctx.stroke();
@@ -5773,12 +5773,16 @@ let docCanvas = null, docDl = null, docFiles = null;
 // the workout date printed on the document: today unless the coach picks another day before sending
 const isoDay = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const dayFromIso = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? new Date(+m[1], +m[2]-1, +m[3]) : new Date(); };
-async function openSend(doneOn){
+// what to send: the whole program (today's exercises highlighted) or only what was done today, as a program of its own
+let SENDONLY = false;
+async function openSend(doneOn, only){
   const t = cur(); if (!t) return;
   doneOn = doneOn || isoDay(new Date());
   const hasDone = t.days.some(x => x.items.some(it => it.done));
+  if (only !== undefined) SENDONLY = only; else if (!$("sddate")) SENDONLY = false;
+  if (!hasDone) SENDONLY = false; only = SENDONLY;
   if (!$("sddate")) openModal(`<h2>שליחת התוכנית</h2><p class="hint">מכין את המסמך…</p>`, true);
-  docCanvas = await buildProgramCanvas(t, doneOn);
+  docCanvas = await buildProgramCanvas(t, doneOn, only);
   if ($("modal").hidden) return;
   const url = docCanvas.toDataURL("image/png");
   const safe = t.name.replace(/[\\/:*?"<>|]/g, "").trim() || "מתאמן";
@@ -5787,20 +5791,22 @@ async function openSend(doneOn){
   if (!docDl){
     const png = await toBlob(docCanvas, "image/png");
     const jb = new Uint8Array(await (await toBlob(docCanvas, "image/jpeg", 0.92)).arrayBuffer());
-    docFiles = {png: new File([png], `תוכנית אימונים - ${safe}.png`, {type:"image/png"}),
-      pdf: new File([jpegToPdf(jb, docCanvas.width, docCanvas.height)], `תוכנית אימונים - ${safe}.pdf`, {type:"application/pdf"})};
+    const fn = only ? `אימון ${dayFromIso(doneOn).toLocaleDateString("he-IL").replace(/\./g, "-")} - ${safe}` : `תוכנית אימונים - ${safe}`;
+    docFiles = {png: new File([png], `${fn}.png`, {type:"image/png"}),
+      pdf: new File([jpegToPdf(jb, docCanvas.width, docCanvas.height)], `${fn}.pdf`, {type:"application/pdf"})};
     if ($("modal").hidden) return;
   }
   const canShare = !!(docFiles && navigator.canShare && navigator.canShare({files:[docFiles.png]}));
-  $("mbox").innerHTML = `<div class="dhead"><div><h2>שליחת התוכנית</h2><div class="pmeta">${esc(t.name)} · ${esc(planFull(t))}</div></div></div>
+  $("mbox").innerHTML = `<div class="dhead"><div><h2>${only ? "שליחת האימון" : "שליחת התוכנית"}</h2><div class="pmeta">${esc(t.name)} · ${esc(planFull(t))}</div></div></div>
     <div class="dbody">
+      ${hasDone ? `<div class="pgtabs" role="group" aria-label="מה לשלוח"><button type="button" class="pgtab" data-act="sendwhat" data-o="0" aria-pressed="${!only}">כל התוכנית</button><button type="button" class="pgtab" data-act="sendwhat" data-o="1" aria-pressed="${only}">רק מה שעשינו היום</button></div>` : ""}
       <label class="sddate">${hasDone ? "תאריך ביצוע האימון" : "מתי האימון יתקיים?"}<input type="date" id="sddate" value="${doneOn}"${hasDone ? ` max="${isoDay(new Date())}"` : ""}></label>
       <img class="docprev" src="${url}" alt="תוכנית האימונים של ${esc(t.name)}">
       
     </div>
     <div class="dfoot">
       <button type="button" class="ghost" data-act="cancel">סגור</button>
-      <button type="button" class="ghost" data-act="sharelink">🔗 קישור לאפליקציה</button>
+      ${only ? "" : `<button type="button" class="ghost" data-act="sharelink">🔗 קישור לאפליקציה</button>`}
       ${docDl ? `<button type="button" class="ghost" data-act="savepdf" data-n="${esc(safe)}">שמור PDF</button><button type="button" class="primary" data-act="savepng" data-n="${esc(safe)}">שמור תמונה</button>`
         : canShare ? `<button type="button" class="ghost" data-act="sharepdf">שליחה כ-PDF</button><button type="button" class="primary" data-act="sharepng">שליחה כתמונה</button>`
         : `<button type="button" class="ghost" data-act="dlpdf">שמור PDF</button><button type="button" class="primary" data-act="dlpng">שמור תמונה</button>`}
@@ -6462,6 +6468,7 @@ document.addEventListener("click", ev => {
     case "cleardone": { const tt = cur(); if (tt){ tt.days.forEach(x => x.items.forEach(it => { delete it.done; delete it.plan; })); save(activeId); renderPanel(); toast("הסימונים נוקו"); } break; }
     case "harder": swap(+b.dataset.i, 1); break;
     case "send": openSend(); break;
+    case "sendwhat": { const dd = $("sddate"); openSend(dd && dd.value || undefined, b.dataset.o === "1"); break; }
     case "savepng": saveDoc("png", b.dataset.n); break;
     case "savepdf": saveDoc("pdf", b.dataset.n); break;
     case "sharepng": shareDoc("png"); break;
@@ -6609,7 +6616,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797353297";
+const APPV = "1797355903";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
