@@ -633,7 +633,8 @@ li:has(> .ex.sw){overflow-x:clip}
 .npad .npok{background:var(--grad);color:#fff;border-color:transparent}
 .npad .npsm{font-size:17px}
 input.npon{outline:3px solid var(--k2);outline-offset:1px}
-body.npopen .panel{padding-bottom:340px}
+body.npopen .panel{padding-bottom:262px}body.npopen .pfoot{display:none}
+.npad{gap:6px;padding:8px 10px}.npad button{min-height:46px;font-size:22px;border-radius:12px}.npad .npv{padding:0 6px 2px}.npad .npv b{font-size:22px;min-height:26px}.npad .npv small{font-size:13px}
 .sadd{justify-self:start;border:1px dashed color-mix(in srgb,var(--v2) 60%,transparent);background:transparent;color:var(--accent);border-radius:999px;padding:7px 14px;font-weight:700;margin-top:2px}
 .fields2{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 .srow input{border:1px solid var(--glass-b);background:var(--glass);color:var(--ink);font-variant-numeric:tabular-nums}
@@ -6574,7 +6575,10 @@ renderAll();
   const mark = () => { document.querySelectorAll("input.npon").forEach(x => x.classList.remove("npon")); const el = fld(); if (el) el.classList.add("npon");
     $("npval").textContent = el ? (el.value || "—") : ""; $("nplbl").textContent = `סט ${NP.si+1} · ${(el && el.getAttribute("aria-label")||"").split(" בסט")[0]}`; };
   const open = el => { if (!pad) build(); Object.assign(NP, {i:+el.dataset.i, si:+el.dataset.si, f:el.dataset.sf, fresh:true}); pad.hidden = false; document.body.classList.add("npopen"); mark();
-    setTimeout(() => { const e = fld(); if (e){ const r = e.getBoundingClientRect(), top = pad.getBoundingClientRect().top; if (r.bottom > top - 10) window.scrollBy({top: r.bottom - top + 30, behavior:"smooth"}); } }, 30); };
+    const a = document.activeElement; if (a && a !== document.body && a.matches && a.matches("input,textarea")) a.blur();
+    requestAnimationFrame(() => { const e = fld(); if (!e) return; const r = e.getBoundingClientRect(), top = pad.getBoundingClientRect().top, sc = e.closest(".pbody");
+      const hd = sc ? sc.getBoundingClientRect().top : 0, dy = r.bottom > top - 8 ? r.bottom - top + 16 : r.top < hd + 4 ? r.top - hd - 12 : 0;
+      if (dy){ if (sc) sc.scrollTop += dy; else window.scrollBy(0, dy); } }); };
   const close = () => { if (!pad || pad.hidden) return; pad.hidden = true; document.body.classList.remove("npopen"); document.querySelectorAll("input.npon").forEach(x => x.classList.remove("npon")); };
   const put = v => { const el = fld(); if (!el) return close(); el.value = v; el.dispatchEvent(new Event("input", {bubbles:true})); mark(); };
   const key = k => { const el = fld(); if (!el) return close(); let v = NP.fresh ? "" : el.value;
@@ -6590,12 +6594,18 @@ renderAll();
     if (!el.dataset.im) el.dataset.im = el.getAttribute("inputmode") || "text";
     el.inputMode = "none"; }, true);
   document.addEventListener("click", ev => { const el = ev.target.closest && ev.target.closest("#panel input[data-sf]"); if (!el || el.inputMode !== "none") return; open(el); }, true);
+  let tx = 0, ty = 0, tt = 0;
+  document.addEventListener("touchstart", ev => { const t = ev.touches[0]; tx = t.clientX; ty = t.clientY; tt = Date.now(); }, {capture:true, passive:true});
+  document.addEventListener("touchend", ev => { const el = ev.target.closest && ev.target.closest("#panel input[data-sf]"); if (!el || ev.touches.length) return;
+    const t = ev.changedTouches[0]; if (Math.hypot(t.clientX - tx, t.clientY - ty) > 12 || Date.now() - tt > 800) return;
+    if (document.activeElement === el && el.inputMode !== "none") return;   // typing with the keyboard (⌨): leave it
+    ev.preventDefault(); if (!el.dataset.im) el.dataset.im = el.getAttribute("inputmode") || "text"; el.inputMode = "none"; open(el); }, {capture:true, passive:false});
   // the program re-drawn: keep the mark on the field being edited
   new MutationObserver(() => { if (pad && !pad.hidden){ const el = fld(); if (el && !el.classList.contains("npon")) el.classList.add("npon"); } }).observe($("panel"), {childList:true, subtree:true});
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797343529";
+const APPV = "1797350003";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
