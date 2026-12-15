@@ -4434,7 +4434,7 @@ function renderTrainees(){
   const ids = sortedIds();
   el.innerHTML = ids.length ? ids.map(id => {
     const t = T[id];
-    return `<div class="sw swt"><button type="button" class="tcard" data-act="pick" data-id="${id}" aria-pressed="${id===activeId}"><span><b>${esc(t.name)}</b></span></button><button type="button" class="swdel" data-act="askdelT" data-id="${id}" aria-label="מחק את ${esc(t.name)}">מחק</button></div>`;
+    return `<div class="sw swt"><button type="button" class="tcard" data-act="pick" data-id="${id}" aria-pressed="${id===activeId}"><span><b>${esc(t.name)}</b>${t.bw ? `<small class="tbw">${t.bw} ק"ג</small>` : ""}</span></button><button type="button" class="swdel" data-act="askdelT" data-id="${id}" aria-label="מחק את ${esc(t.name)}">מחק</button></div>`;
   }).join("") : `<p class="tempty">עוד אין מתאמנים. לחצו "+ מתאמן חדש" כדי להתחיל.</p>`;
   renderTabs();
   renderCloud();
@@ -5537,6 +5537,7 @@ function openTrainee(edit){
   openModal(`<h2>${t?"פרטי מתאמן":"מתאמן חדש"}</h2>
     <form id="tform" class="mbox" style="padding:0;border:0;max-height:none;overflow:visible">
       <label>שם<input id="t-name" required value="${esc(t?t.name:"")}"></label>
+      <label>משקל גוף (ק"ג)<input id="t-bw" type="text" inputmode="decimal" autocomplete="off" value="${esc(t&&t.bw?String(t.bw):"")}"></label>
       <div class="glab" id="t-goal-l">מטרות</div>
       <div class="goals" id="t-goal" role="group" aria-labelledby="t-goal-l">${GOALS.map(g=>`<button type="button" class="chip" aria-pressed="${goalsOf(t).includes(g)}">${g}</button>`).join("")}</div>
       <label>רמה<select id="t-level">${[1,2,3].map(l=>`<option value="${l}" ${t&&+t.level===l?"selected":""}>${LVL[l]}</option>`).join("")}</select></label>
@@ -5551,13 +5552,16 @@ function openTrainee(edit){
   $("tform").addEventListener("submit", ev => {
     ev.preventDefault();
     const name = $("t-name").value.trim(); if (!name) return;
+    const bwv = parseFloat(($("t-bw").value || "").replace(",", ".")), bw = bwv > 0 && bwv < 400 ? Math.round(bwv * 10) / 10 : null;
+    // each new body weight is also kept with its date, so it can be followed over time
+    const bwLog = (tt, w) => { if (!w || tt.bw === w) return; tt.bwLog = (tt.bwLog || []).concat({d:new Date().toISOString().slice(0,10), w}); };
     if (t){
-      Object.assign(t, {name, goal:goalVal(), level:+$("t-level").value, notes:$("t-notes").value.trim()});
+      bwLog(t, bw); Object.assign(t, {name, goal:goalVal(), level:+$("t-level").value, notes:$("t-notes").value.trim(), bw});
       const np = +$("t-plan").value; if (np && np !== t.days.length) setPlan(np);
       save(activeId);
     } else {
       const id = uid();
-      T[id] = {name, goal:goalVal(), level:+$("t-level").value, notes:$("t-notes").value.trim(), created:Date.now(),
+      T[id] = {name, goal:goalVal(), level:+$("t-level").value, notes:$("t-notes").value.trim(), bw, bwLog:bw ? [{d:new Date().toISOString().slice(0,10), w:bw}] : [], created:Date.now(),
         days: planNames(+$("t-plan").value).map(n => ({id:uid(), name:n, items:[]}))};
       activeId = id; activeDay = 0; setView("lib"); setTimeout(() => $("panel").classList.add("open"), 0);
       if (pendingAdd && BYID[pendingAdd]) T[id].days[0].items.push(makeItem(BYID[pendingAdd]));
@@ -6605,7 +6609,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797350085";
+const APPV = "1797353297";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
