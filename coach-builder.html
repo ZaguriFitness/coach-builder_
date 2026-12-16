@@ -4434,7 +4434,7 @@ function renderTrainees(){
   const ids = sortedIds();
   el.innerHTML = ids.length ? ids.map(id => {
     const t = T[id];
-    return `<div class="sw swt"><button type="button" class="tcard" data-act="pick" data-id="${id}" aria-pressed="${id===activeId}"><span><b>${esc(t.name)}</b>${t.bw ? `<small class="tbw">${t.bw} ק"ג</small>` : ""}</span></button><button type="button" class="swdel" data-act="askdelT" data-id="${id}" aria-label="מחק את ${esc(t.name)}">מחק</button></div>`;
+    return `<div class="swt"><button type="button" class="tcard" data-act="pick" data-id="${id}" aria-pressed="${id===activeId}"><span><b>${esc(t.name)}</b>${t.bw ? `<small class="tbw">${t.bw} ק"ג</small>` : ""}</span></button></div>`;
   }).join("") : `<p class="tempty">עוד אין מתאמנים. לחצו "+ מתאמן חדש" כדי להתחיל.</p>`;
   renderTabs();
   renderCloud();
@@ -5565,6 +5565,7 @@ function openTrainee(edit){
       <label>הערות (פציעות, ציוד זמין, העדפות)<textarea id="t-notes">${esc(t?t.notes:"")}</textarea></label>
       
       <div class="macts"><button class="primary" type="submit">${t?"שמור":"צור מתאמן"}</button><button class="ghost" type="button" data-act="cancel">ביטול</button></div>
+      ${t ? `<button type="button" class="danger tdel" data-act="askdelT" data-id="${esc(activeId)}">מחיקת ${esc(t.name)}</button>` : ""}
     </form>`);
   $("t-goal").addEventListener("click", ev => { const b = ev.target.closest(".chip"); if (b) b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"); });
   const goalVal = () => [...$("t-goal").querySelectorAll('.chip[aria-pressed="true"]')].map(b => b.textContent).join(", ");
@@ -6635,7 +6636,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797430562";
+const APPV = "1797430666";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version

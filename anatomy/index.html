@@ -773,7 +773,8 @@ function showCard(m){const u=m.userData,[k,he,l,grp,act]=u.info;const c=k?M[k]:n
  else h+=`<h3>פעולות <i class="he2">Actions</i></h3><p style="font-size:14px;margin:4px 0">${act||'—'}</p>`;
  $('sBody').innerHTML=h;$('sBody').scrollTop=0;$('sheet').className='open';setSheetVar();
 }
-function setSheetVar(){requestAnimationFrame(()=>{const s=$('sheet');let off=0;if(innerWidth<900){if(s.classList.contains('open'))off=Math.min(s.offsetHeight,innerHeight*.52);else if(s.classList.contains('mini'))off=92;}camera.setViewOffset(innerWidth,innerHeight,0,off/2,innerWidth,innerHeight);camera.updateProjectionMatrix();});}
+// the info sheet slides up over the model; the model itself stays where it is (no jump when a muscle is tapped)
+function setSheetVar(){requestAnimationFrame(()=>{camera.clearViewOffset();camera.updateProjectionMatrix();});}
 $('sBody').addEventListener('click',e=>{const g=e.target.dataset.go;if(g&&byKey[g]){const t=byKey[g].find(x=>x.userData.side===(st.sel&&st.sel.userData.side))||byKey[g][0];select(t,true);}
  const lb=e.target.dataset.lab;if(lb){page('lab');setLab(lb);}});
 $('sClose').onclick=e=>{e.stopPropagation();deselect();};
