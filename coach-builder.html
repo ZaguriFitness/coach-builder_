@@ -1098,6 +1098,8 @@ input.npon{outline-color:var(--o1)}
 :root[data-theme="dark"]{--rf-top:rgba(37,37,42,.44);--rf-bot:rgba(20,20,23,.38);--rf-pill:rgba(30,30,34,.5);--rf-dot:rgba(52,52,58,.7)}
 .subtile,.ex,.tcard,.it,.ghb,.plan,.chbtn,.rxbox div{border:0!important;background:linear-gradient(180deg,var(--rf-top),var(--rf-bot))!important;border-radius:22px;
   box-shadow:inset 0 1px 0 var(--rf-hi),inset 0 -3px 8px var(--rf-lo),var(--rf-drop)}
+/* the coach asked: trainee name cards a little less rounded */
+.tcard{border-radius:15px}
 .ex.on{box-shadow:inset 0 0 0 2px var(--accent),inset 0 1px 0 var(--rf-hi),var(--rf-drop)}
 .ghb::before{display:none}
 .ghb{padding:16px 18px}
@@ -6736,7 +6738,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797539543";
+const APPV = "1797540275";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
