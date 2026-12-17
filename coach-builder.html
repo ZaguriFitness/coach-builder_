@@ -6384,7 +6384,7 @@ const mainEl = () => document.querySelector("#layout > main"), pbodyEl = () => d
 let nameTap = null, nameTapPass = false;
 document.addEventListener("click", ev => {
   if (nameTapPass) return;
-  const nm = ev.target.closest && ev.target.closest(".exn, .itt, #mbox .dhead h2"); if (!nm) return;
+  const nm = ev.target.closest && !ev.target.closest(".itbtns") && ev.target.closest(".exn, .itt, #mbox .dhead h2"); if (!nm) return;
   const row = nm.closest(".exb, .ith, .dhead"), act = nm.closest("[data-act]");
   const id = row && (row.classList.contains("dhead") ? INFOID : row.classList.contains("exb") ? row.dataset.id : (row.querySelector(".itn") || {}).dataset?.id);
   if (!id || !act) return;
@@ -6655,7 +6655,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797536115";
+const APPV = "1797536163";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
