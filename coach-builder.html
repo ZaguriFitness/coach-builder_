@@ -1313,7 +1313,7 @@ const ROW_BK=rowPair([135,163],87,37,[118,112],{extra:{}});
 const ROW_ST=rowPair([165,200],123,73,[105,132]);
 const ROW_FE=rowPair([170,165],123,73,[100,118],{pr:[box(150,168.5,40)]});
 // rings: the start hangs with the arms long and straight (the model's arm is longer than the drawing's 54)
-const RROW=(base,R,opt)=>rowPair(base,123,73,R,X(opt,{ring:true,d0:58}));
+const RROW=(base,R,opt)=>rowPair(base,123,73,R,X(opt,{ring:true,d0:56}));
 
 // ---------- core with rings / misc ----------
 const RPL=pushups([20,186],200,22,{fring:true})[0];
@@ -6736,7 +6736,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797538510";
+const APPV = "1797538517";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
