@@ -2894,8 +2894,22 @@ function fixArmWeights(M){if(M.geo._armfix) return;M.geo._armfix=1;const B=n=>M.
     const d=[e[0]-a[0],e[1]-a[1],e[2]-a[2]],L2=d[0]*d[0]+d[1]*d[1]+d[2]*d[2];
     for(let i=0;i<P.count;i++){let ju=-1,mv=0;for(let j=0;j<4;j++){if(SI[i*4+j]===u) ju=j;}if(ju<0) continue;
       const tt=((P.getX(i)-a[0])*d[0]+(P.getY(i)-a[1])*d[1]+(P.getZ(i)-a[2])*d[2])/L2;if(tt>0.6) continue;
-      for(let j=0;j<4;j++) if(SI[i*4+j]===f||SI[i*4+j]===h){mv+=SW[i*4+j];SW[i*4+j]=0;}SW[i*4+ju]+=mv;}}
-  M.geo.attributes.skinWeight.needsUpdate=true;}
+      for(let j=0;j<4;j++) if(SI[i*4+j]===f||SI[i*4+j]===h){mv+=SW[i*4+j];SW[i*4+j]=0;}SW[i*4+ju]+=mv;}
+    // the side of the back (lats) below the armpit, away from the arm itself, does not follow the raised upper arm,
+    // or the back flares out into a huge wing when the arms go up (face pull, overhead work)
+    const c=I("chest");if(c>=0) for(let i=0;i<P.count;i++){let ju=-1;for(let j=0;j<4;j++){if(SI[i*4+j]===u) ju=j;}if(ju<0||SW[i*4+ju]<0.01) continue;
+      const x=P.getX(i)-a[0],y=P.getY(i)-a[1],z=P.getZ(i)-a[2],tt=(x*d[0]+y*d[1]+z*d[2])/L2;if(tt>0.5) continue;
+      const px=x-d[0]*tt,py=y-d[1]*tt,pz=z-d[2]*tt,r=Math.hypot(px,py,pz),dy=-y;
+      const sm=(e0,e1,v)=>{const t=Math.min(1,Math.max(0,(v-e0)/(e1-e0)));return t*t*(3-2*t);};
+      const k=0.9*sm(3,14,r)*sm(-3,10,dy)*sm(2,-7,z);if(k<0.01) continue;
+      const mv=SW[i*4+ju]*k;SW[i*4+ju]-=mv;let jc=-1;for(let j=0;j<4;j++) if(SI[i*4+j]===c) jc=j;
+      if(jc<0){let lo=0;for(let j=1;j<4;j++) if(SW[i*4+j]<SW[i*4+lo]) lo=j;if(lo===ju){SW[i*4+ju]+=mv;continue;}SW[i*4+ju]+=SW[i*4+lo];SI[i*4+lo]=c;SW[i*4+lo]=0;jc=lo;}
+      SW[i*4+jc]+=mv;}
+    // and the lats lower down hang on the chest, not the collarbone, so a shrug does not lift them out sideways
+    const cl=I("clav"+s);if(c>=0&&cl>=0) for(let i=0;i<P.count;i++){const y=a[1]-P.getY(i),z=P.getZ(i)-a[2];if(y<6||z>-1) continue;
+      let jl=-1,jc=-1;for(let j=0;j<4;j++){if(SI[i*4+j]===cl) jl=j;if(SI[i*4+j]===c) jc=j;}if(jl<0||jc<0) continue;
+      const t=Math.min(1,(y-6)/10)*Math.min(1,-z/4)*0.8,mv=SW[i*4+jl]*t;SW[i*4+jl]-=mv;SW[i*4+jc]+=mv;}}
+  M.geo.attributes.skinWeight.needsUpdate=true;M.geo.attributes.skinIndex.needsUpdate=true;}
 function makeModel(M,act,drawn){fixArmWeights(M);
   const T=window.THREE, bones={}, list=[];
   for(const bd of M.meta.bones){const bn=new T.Bone();bn.name=bd.name;bones[bd.name]=bn;list.push(bn);
@@ -6655,7 +6669,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797536163";
+const APPV = "1797536456";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
