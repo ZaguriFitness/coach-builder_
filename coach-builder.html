@@ -892,8 +892,11 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
 .spbrand img{width:64px;height:64px;border-radius:18px;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 14px 34px -10px rgba(47,108,255,.75),0 0 46px -8px rgba(47,108,255,.55)}
 .spbrand b{font-family:"Rubik",system-ui,sans-serif;font-weight:800;font-size:2.15rem;letter-spacing:.01em;line-height:1;
   background:linear-gradient(180deg,#fff 30%,#c9cfdc);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(0,0,0,.8))}
-.spvig{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(2,4,9,.7),transparent 30%),radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.7) 100%)}
+.spvig{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(2,4,9,.7),transparent 30%),linear-gradient(0deg,#030304 0,rgba(3,3,4,.85) 6%,transparent 22%),radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.7) 100%)}
 #sphost{transform-origin:50% 55%}
+/* the opening backdrop, as in Calisthenics: deep night with a blue glow behind the figure, the logo faint in the dark */
+#splash{background:radial-gradient(90% 55% at 50% 40%,rgba(47,108,255,.17),transparent 62%),radial-gradient(70% 38% at 50% 86%,rgba(255,236,214,.06),transparent 70%),linear-gradient(180deg,#0b0d14 0%,#05060a 55%,#030304 100%)}
+.spwm{position:absolute;inset:0;pointer-events:none;background:url(icons/bg-f.webp) center 60%/cover no-repeat;opacity:.08;mix-blend-mode:screen}
 @keyframes spUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){.spchev i{animation:none;opacity:.9}}
 /* progress */
@@ -992,7 +995,7 @@ body::before{opacity:.12}
 <script>try { var sk = localStorage.getItem("cb-skin"); if (sk) document.documentElement.dataset.skin = sk; } catch(e){}</script>
 </head>
 <body>
-<div id="splash" role="button" tabindex="0" aria-label="כניסה לאפליקציה: גררו את המוט למעלה"><div id="sphost"></div><div class="spvig" aria-hidden="true"></div><div class="spbrand" aria-hidden="true"><img src="icons/icon-192.png" alt=""><b dir="ltr">CoachBuilder</b></div><div class="spchev" aria-hidden="true"><i></i><i></i><i></i></div></div>
+<div id="splash" role="button" tabindex="0" aria-label="כניסה לאפליקציה: גררו את המוט למעלה"><div class="spwm" aria-hidden="true"></div><div id="sphost"></div><div class="spvig" aria-hidden="true"></div><div class="spbrand" aria-hidden="true"><img src="icons/icon-192.png" alt=""><b dir="ltr">CoachBuilder</b></div><div class="spchev" aria-hidden="true"><i></i><i></i><i></i></div></div>
 
 <div class="app" dir="rtl">
   <header class="apphead homeonly">
@@ -3809,8 +3812,8 @@ function build(host,frames,opt){opt=opt||{};
     // the opening screen stands on a gym floor: rubber tiles fading into the dark, a soft shadow under the bench
   if(opt.drawn&&!opt.nofloor){const c=document.createElement("canvas");c.width=c.height=1024;const x=c.getContext("2d"),gr=x.createRadialGradient(512,512,60,512,512,512);
     gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(0.35,"rgba(255,255,255,0.75)");gr.addColorStop(0.75,"rgba(255,255,255,0.2)");gr.addColorStop(1,"rgba(255,255,255,0)");
-    x.fillStyle="#1a1c21";x.fillRect(0,0,1024,1024);for(let i=0;i<14000;i++){x.fillStyle=`rgba(${Math.random()<0.5?0:255},${Math.random()<0.5?0:255},255,0.05)`;x.fillRect(Math.random()*1024,Math.random()*1024,2,2);}
-    x.strokeStyle="rgba(0,0,0,0.6)";x.lineWidth=3;for(let p=0;p<=1024;p+=128){x.beginPath();x.moveTo(p,0);x.lineTo(p,1024);x.stroke();x.beginPath();x.moveTo(0,p);x.lineTo(1024,p);x.stroke();}
+    x.fillStyle=opt.studio?"#121318":"#1a1c21";x.fillRect(0,0,1024,1024);for(let i=0;i<14000;i++){x.fillStyle=`rgba(${Math.random()<0.5?0:255},${Math.random()<0.5?0:255},255,0.05)`;x.fillRect(Math.random()*1024,Math.random()*1024,2,2);}
+    if(!opt.studio){x.strokeStyle="rgba(0,0,0,0.6)";x.lineWidth=3;}else x.strokeStyle="transparent";for(let p=0;p<=1024;p+=128){x.beginPath();x.moveTo(p,0);x.lineTo(p,1024);x.stroke();x.beginPath();x.moveTo(0,p);x.lineTo(1024,p);x.stroke();}
     const sh=x.createRadialGradient(512,512,10,512,512,190);sh.addColorStop(0,"rgba(0,0,0,0.75)");sh.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=sh;x.save();x.translate(512,512);x.scale(1.25,0.75);x.translate(-512,-512);x.fillRect(0,0,1024,1024);x.restore();
     x.globalCompositeOperation="destination-in";x.fillStyle=gr;x.fillRect(0,0,1024,1024);
     const tx=new T.CanvasTexture(c);tx.anisotropy=8;if(opt.model) tx.encoding=T.sRGBEncoding;eqTex.push(tx);const k0=keys[0],cx=k0&&k0.pelv?k0.pelv[0]:60;
@@ -4118,7 +4121,7 @@ async function hero(host,h){
   // feet planted wide, knees out, shins upright
   const f3=ILLV.frames3d(fr,false).map(f=>{if(!f.K) return f;const K={...f.K},w=(n,z)=>{if(K[n]) K[n]=[K[n][0],K[n][1],z];};
     const FZ=[17,18];w("knL",FZ[0]);w("knR",-FZ[0]);w("ftL",FZ[1]);w("ftR",-FZ[1]);return {...f,K};});
-  return build(host,f3,{model:M,act:M?muscleAct(mus,M.meta.groups):null,eq:e.eq,en:e.en,x3d:fr.x3d,h,fov:46,drawn:true,gym:true});
+  return build(host,f3,{model:M,act:M?muscleAct(mus,M.meta.groups):null,eq:e.eq,en:e.en,x3d:fr.x3d,h,fov:46,drawn:true,studio:true});
 }
 return {mount, stop, hero, dbg:{load,loadModel,makeModel,poseModel,to3d,modelCfg,lerpKeys,build,muscleAct,get cur(){return cur;}}};
 })();
@@ -6647,7 +6650,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797519957";
+const APPV = "1797530068";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
