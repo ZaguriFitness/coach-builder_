@@ -157,7 +157,7 @@ const JDESC = {
   head:"גוררים להטיה, ובמחוון — סיבוב הראש",
   neck:"גוררים — כל פלג הגוף העליון מתכופף מהאגן",
   pelv:"גוררים — האגן זז, כפות הרגליים נשארות על הרצפה",
-  sh:"גוררים — הכתף עולה/יורדת (משיכת כתפיים)"};
+  sh:"גוררים — הכתף עולה/יורדת וזזה קדימה/אחורה, הזרוע באה איתה"};
 
 // ---------------------------------------------------------------- state
 const S = {
@@ -489,8 +489,8 @@ function solve(f0, n, P){
   else if (b === "ft"){ const r = twoBone(f0["hp"+s], f0["kn"+s], f0["ft"+s], P); o["kn"+s] = r.m; o["ft"+s] = r.e; }
   else if (b === "el") o["el"+s] = swivel(f0["sh"+s], f0["el"+s], f0["wr"+s], P);
   else if (b === "kn") o["kn"+s] = swivel(f0["hp"+s], f0["kn"+s], f0["ft"+s], P);
-  else if (b === "sh"){ // shrug: the shoulder moves a little (up to 6) and the arm comes along
-    let d = sub(P, f0["sh"+s]); if (len(d) > 6) d = mul(nrm(d), 6);
+  else if (b === "sh"){ // the shoulder blade: up / down / forward / back (up to 12) and the arm comes along
+    let d = sub(P, f0["sh"+s]); if (len(d) > 12) d = mul(nrm(d), 12);
     for (const j of ["sh", "el", "wr"]) o[j+s] = add(f0[j+s], d);
     if (S.handsStay){ const r = twoBone(o["sh"+s], o["el"+s], f0["wr"+s], f0["wr"+s]); o["el"+s] = r.m; o["wr"+s] = f0["wr"+s]; } }
   else if (n === "head"){ // nod / tilt about the neck, kept within 75° of the trunk's line
