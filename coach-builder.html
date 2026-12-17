@@ -1009,7 +1009,7 @@ body::before{opacity:.12}
     <a class="homelink" href="#" data-act="gohome" aria-label="CoachBuilder, למסך הראשי"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><defs><radialGradient id="lgGlow" cx=".5" cy=".46" r=".55"><stop offset="0" style="stop-color:var(--k4)" stop-opacity=".38"/><stop offset="1" style="stop-color:var(--k4)" stop-opacity="0"/></radialGradient><linearGradient id="lgTile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22252c"/><stop offset="1" stop-color="#0c0d10"/></linearGradient></defs>
       <rect width="48" height="48" rx="12" fill="url(#lgTile)"/><rect width="48" height="48" rx="12" fill="url(#lgGlow)"/><rect x=".75" y=".75" width="46.5" height="46.5" rx="11.25" fill="none" style="stroke:var(--k4)" stroke-opacity=".55" stroke-width="1.5"/>
       <circle cx="24" cy="26" r="18.5" fill="none" style="stroke:var(--k4)" stroke-opacity=".7" stroke-width="1.1"/><rect x="8" y="8" width="32" height="32" fill="none" style="stroke:var(--k4)" stroke-width="1.4"/>
-      <image href="icons/logo-fig.webp?v=2" x="7" y="7" width="34" height="34"/></svg>
+      <image href="icons/logo-fig.webp?v=3" x="7" y="7" width="34" height="34"/></svg>
     <div class="htxt"><h1 dir="ltr">CoachBuilder</h1></div></a>
     <button type="button" class="skinbtn" data-act="skins" aria-label="צבעים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.9.7-1.5 1.6-1.5H16a5 5 0 0 0 5-5c0-4.3-4-7.8-9-7.8z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg></button>
     <div class="hcloud" id="cloud"></div>
@@ -2698,6 +2698,7 @@ function lerpKeys0(a,b,t){const o={};
         if(step) o._st=(o._st||[]).concat(m);
         // landing / lifting off: the contact holds until the hand or foot really leaves and starts only when it arrives
         else if(!p!==!q) o._lf=(o._lf||[]).concat([[m,!!q]]);}continue;}
+    if(n==="_hy"){o._hy=(x||0)+((y||0)-(x||0))*t;continue;}
     if(!x||!y||!Array.isArray(x)){o[n]=x;continue;}o[n]=x.map((q,i)=>q+(y[i]-q)*t);}
   // limbs turn about their joints between keys (direction and length interpolated around the shoulder / hip),
   // so a hand swinging from overhead down to the floor goes around the shoulder instead of straight through it
@@ -3185,6 +3186,7 @@ function poseModel(Mo,k,cfg){
   // head: the drawings push the head 4 units forward to show the facing; take that out so the model does not nod
   const hd=v(k.head).sub(v(k.neck)).addScaledVector(fwd,-cfg.hoff).normalize();
   const Qh=new T.Quaternion().setFromRotationMatrix(frame(hd,lat).multiply(frame(new T.Vector3(0,1,0),new T.Vector3(1,0,0)).transpose()));
+  if(k._hy) Qh.premultiply(new T.Quaternion().setFromAxisAngle(hd,k._hy*Math.PI/180));
   const W={root:Qr,spine:slerp(Qr,Qt,0.5),chest:Qt,neck:slerp(Qt,Qh,0.5),head:Qh};
   const rests={};for(const s of ["L","R"]) LIMBS.forEach((L,li)=>rests[L[0]+s]=limbRest(R,s,L));
   // shoulder blades follow the arm a little (scapulohumeral rhythm), capped so the shoulder does not hunch
@@ -3567,12 +3569,12 @@ function gymProps(T,scene,cx,FY,dl,cy){const G=new T.Group();
   scene.fog=new T.Fog(0x05060a,900,1700);scene.background=new T.Color(0x05060a);
   scene.add(G);}
 function build(host,frames,opt){opt=opt||{};
-  const T=window.THREE, W=()=>host.clientWidth||300, HGT=opt.h||290;
+  const T=window.THREE, W=()=>host.clientWidth||300, HG=()=>opt.fill?(host.clientHeight||290):(opt.h||290);
   const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
-  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.setSize(W(),HGT);
+  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.setSize(W(),HG());
   if(opt.model){renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=opt.drawn?0.85:1.15;}
   const cv=renderer.domElement;cv.className="tdcv";host.prepend(cv);
-  const scene=new T.Scene(), cam=new T.PerspectiveCamera(opt.fov||35,W()/HGT,1,4000);let shadowsOn=false;
+  const scene=new T.Scene(), cam=new T.PerspectiveCamera(opt.fov||35,W()/HG(),1,4000);let shadowsOn=false;
   const hemi=new T.HemisphereLight(0xffffff,0x667070,0.95);scene.add(hemi);
   const dl=new T.DirectionalLight(0xffffff,0.75);dl.position.set(180,320,260);scene.add(dl);
   if(opt.drawn){   // a soft studio around the model for the polish, and cool rim lights that draw its outline
@@ -3698,6 +3700,16 @@ function build(host,frames,opt){opt=opt||{};
     return [A1,s1.clone().addScaledVector(wrap,r*0.4),s1.clone().addScaledVector(wrap,r).addScaledVector(lat,-b.hw*0.25),b.c.clone().addScaledVector(wrap,r*1.25),
       s2.clone().addScaledVector(wrap,r).addScaledVector(lat,b.hw*0.25),s2.clone().addScaledVector(wrap,r*0.4),A2];};
   const keys=frames.map(to3d);
+  // fixes saved in the animation editor: joint moves per key (k) and in-between moves (m); _hy = head turn (deg)
+  const keys0=keys.map(k=>JSON.parse(JSON.stringify(k)));
+  const applyFix=()=>{const F=opt.fix&&opt.fix.k;if(!F) return;let hy=false;
+    for(const i in F){const k=keys[+i];if(!k) continue;for(const n in F[i]){const d=F[i][n];
+      if(n==="_hy"){k._hy=d;hy=true;continue;}const p=k[n];if(!p||!Array.isArray(p)) continue;
+      // a hand / foot resting on something carries its contact point along
+      if(k._c&&/^(wr|ft)[LR]$/.test(n)) for(const m in k._c){const c=k._c[m];if(c&&c.p&&Math.hypot(c.p[0]-p[0],c.p[1]-p[1],c.p[2]-p[2])<16) c.p=c.p.map((z,j)=>z+d[j]);}
+      k[n]=[p[0]+d[0],p[1]+d[1],p[2]+d[2]];}}
+    if(hy||(opt.fix.m&&JSON.stringify(opt.fix.m).includes("_hy"))) keys.forEach(k=>{if(k._hy==null) k._hy=0;});};
+  applyFix();
   const cyl=new T.CylinderGeometry(1,1,1,14), sph=new T.SphereGeometry(1,16,12), tor=new T.TorusGeometry(6.5,1.6,10,24);
   const V=p=>new T.Vector3(p[0],p[1],p[2]);
   function place(m,a,b,r){const d=new T.Vector3().subVectors(b,a),len=d.length()||0.001;
@@ -4090,15 +4102,32 @@ function build(host,frames,opt){opt=opt||{};
     const a=keys[x.a], b=keys[x.b];
     if(tt<x.hold) return a;
     const u=Math.min(1,(tt-x.hold)/x.move), e=opt.neg&&x.b!==0?u:(u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2);
-    return lerpK(a,b,e);
+    return midFix(lerpK(a,b,e),x,e);
   }
+  // an in-between fix rises from nothing at the keys to its full size at the moment it was made (u, on the a<b move)
+  function midFix(o,x,e){const F=opt.fix&&opt.fix.m;if(!F) return o;const L=F[Math.min(x.a,x.b)+"-"+Math.max(x.a,x.b)];if(!L||!L.length) return o;
+    const u=x.a<x.b?e:1-e;
+    for(const m of L){const w=u<=m.u?Math.pow(Math.sin(Math.PI/2*u/m.u),2):Math.pow(Math.sin(Math.PI/2*(1-u)/(1-m.u)),2);if(!(w>1e-4)) continue;
+      for(const n in m.d){const d=m.d[n];if(n==="_hy"){o._hy=(o._hy||0)+d*w;continue;}const p=o[n];if(p&&Array.isArray(p)) o[n]=[p[0]+d[0]*w,p[1]+d[1]*w,p[2]+d[2]*w];}}
+    return o;}
+  // where a moment is on the timeline: the move it is in (a→b), holding at a or not, and how far along (eased)
+  function where(sec){if(keys.length<2) return {a:0,b:0,hold:true,e:0};
+    let tt=sec%TOTAL,x=TL[0],t0=0;for(const s of TL){x=s;if(tt<s.hold+s.move) break;tt-=s.hold+s.move;t0+=s.hold+s.move;}
+    if(tt<x.hold) return {a:x.a,b:x.b,hold:true,e:0,t0};const u=Math.min(1,(tt-x.hold)/x.move);
+    return {a:x.a,b:x.b,hold:false,e:opt.neg&&x.b!==0?u:(u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2),t0};}
   function loop(){if(!alive) return;cancelAnimationFrame(raf);
     const sec=(performance.now()-t0)/1000;tPaused=sec*1000;if(Mo)Mo.uTime.value=sec;pose(frameAt(sec));renderer.render(scene,cam);
     if(playing) raf=requestAnimationFrame(loop);}
   pose(keys[0]);if(shadowsOn) scene.traverse(o=>{if(o.isMesh&&!(o.material&&o.material.isShadowMaterial)&&!(o.material&&o.material.transparent)){o.castShadow=true;o.receiveShadow=!o.isSkinnedMesh;}});
   renderer.render(scene,cam);if(playing) loop();
-  const ro=new ResizeObserver(()=>{renderer.setSize(W(),HGT);cam.aspect=W()/HGT;cam.updateProjectionMatrix();renderer.render(scene,cam);});ro.observe(host);
+  const ro=new ResizeObserver(()=>{renderer.setSize(W(),HG());cam.aspect=W()/HG();cam.updateProjectionMatrix();renderer.render(scene,cam);});ro.observe(host);
   return {stop(){alive=false;cancelAnimationFrame(raf);ro.disconnect();if(Mo)Mo.dispose();renderer.dispose();cyl.dispose();sph.dispose();tor.dispose();eqGeo.forEach(g=>g.dispose());eqTex.forEach(x=>x.dispose());cv.remove();},
+    // for the animation editor
+    ed:{keys,keys0,TL,TOTAL,frameAt,where,scene,cam,renderer,cv,host,get Mo(){return Mo;},
+      show(sec){playing=false;cancelAnimationFrame(raf);const f=frameAt(sec);if(Mo)Mo.uTime.value=sec;pose(f);renderer.render(scene,cam);return f;},
+      render(){renderer.render(scene,cam);},cam3(){return {az,el,dist,ctr};},setCam(a,e,d){if(a!=null) az=a;if(e!=null) el=e;if(d!=null) dist=d;camUpdate();},
+      setFix(f){opt.fix=f;keys.splice(0,keys.length,...keys0.map(k=>JSON.parse(JSON.stringify(k))));applyFix();
+        if(Mo&&opt.model){mCfg=modelCfg(frames,keys,opt.model);if(/^(bb|db|kb)$/.test(opt.eq||"")) mCfg.grip=true;if(opt.eq==="bb") mCfg.bar=true;}}},
     // for tests: show one moment of the timeline from a chosen angle
     shot(sec,a,e){playing=false;cancelAnimationFrame(raf);if(a!=null){az=a;el=e;camUpdate();}pose(frameAt(sec));renderer.render(scene,cam);return cv.toDataURL("image/png");},
     // for tests: the model's elbow angles (degrees, 180 = straight) at one moment
@@ -4113,7 +4142,7 @@ function build(host,frames,opt){opt=opt||{};
     mix(u,a,e,dm){playing=false;cancelAnimationFrame(raf);if(a!=null){az=a;el=e;if(dm) dist=size*2.25*dm;camUpdate();}
       const k=keys.length>1?lerpK(keys[0],keys[1],u):keys[0];pose(k);renderer.render(scene,cam);
       if(!k.wrL||!k.wrR) return null;const w=V(k.wrL).add(V(k.wrR)).multiplyScalar(0.5).project(cam);
-      return {x:(w.x+1)/2*W(),y:(1-w.y)/2*HGT};},
+      return {x:(w.x+1)/2*W(),y:(1-w.y)/2*HG()};},
     size(w,h){renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();},
     total:TOTAL,peak:PEAK,az0:az};
 }
@@ -4128,7 +4157,8 @@ async function mount(host,fr,ring,info){
   let M=null;try{M=await loadModel();}catch(e){M=null;}
   if(!host.isConnected) return;
   const en=info.en||"";
-  try{cur=build(host,ILLV.frames3d(fr,ring),{model:M,act:M?muscleAct(info.mus,M.meta.groups):null,neg:/Negative/i.test(en),eq:info.eq,en,x3d:fr.x3d});
+  try{cur=build(host,ILLV.frames3d(fr,ring),{model:M,act:M?muscleAct(info.mus,M.meta.groups):null,neg:/Negative/i.test(en),eq:info.eq,en,x3d:fr.x3d,
+      fix:info.fix!==undefined?info.fix:(info.id&&window.animFix?animFix(info.id):null),fill:info.fill,fov:info.fov});
     host.querySelector(".tdmsg").innerHTML="";}
   catch(e){fallback(host,fr,ring,"התלת-ממד לא נתמך במכשיר הזה");}
 }
@@ -4324,6 +4354,19 @@ function loadLocal(){
   try{ d = JSON.parse(localStorage.getItem(LS) || "{}") || {}; }catch(e){}
   Object.assign(T, d.trainees || {}); CUSTOM = d.custom || []; NAMES = d.names || {}; CATS = d.cats || {}; rebuild();
 }
+// ===================== animation fixes (made in the animation editor: coach-builder.html?anim) =====================
+// id -> {k: per-key joint moves, m: in-between moves, t: when saved}. Baked ones come from anim-fix.json; the
+// coach's own are kept on the device and in the cloud. The newest copy of each exercise wins.
+let ANIMFIX = {};
+const ANIM = /[?&]anim\b/.test(location.search);
+function animFix(id){ const f = ANIMFIX[id]; return f && (f.k || f.m) ? f : null; }
+function animMerge(src){ let ch = false; for (const [id,f] of Object.entries(src || {})) if (f && (!ANIMFIX[id] || (f.t || 0) > (ANIMFIX[id].t || 0))){ ANIMFIX[id] = f; ch = true; } return ch; }
+function animSave(id, f){ ANIMFIX[id] = Object.assign({}, f, {t: Date.now()});
+  const mine = {}; try { Object.assign(mine, JSON.parse(localStorage.getItem("cb-animfix") || "{}")); } catch(e){}
+  mine[id] = ANIMFIX[id]; try { localStorage.setItem("cb-animfix", JSON.stringify(mine)); } catch(e){}
+  return db ? db.doc("custom/animfix").set({json: JSON.stringify(mine)}).then(() => "cloud", () => "local") : Promise.resolve("local"); }
+try { animMerge(JSON.parse(localStorage.getItem("cb-animfix") || "{}")); } catch(e){}
+fetch("anim-fix.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : {}).then(animMerge).catch(() => {});
 function saveLocal(){ try{ localStorage.setItem(LS, JSON.stringify({trainees:T, custom:CUSTOM, names:NAMES, cats:CATS})); }catch(e){} }
 function save(id){
   if (!db){ saveLocal(); return; }
@@ -4356,6 +4399,9 @@ function attachDb(d){
     }
     ready = true; pickActive(); typing() ? renderQuiet() : renderAll(); importFromHash();
   }, () => { ready = true; renderAll(); toast("לא הצלחתי לטעון את המתאמנים"); });
+  db.doc("custom/animfix").onSnapshot(s => { if (!s.exists) return; try { const src = JSON.parse(s.data().json || "{}"); if (animMerge(src)){
+      const mine = {}; try { Object.assign(mine, JSON.parse(localStorage.getItem("cb-animfix") || "{}")); } catch(e){} Object.assign(mine, src);
+      localStorage.setItem("cb-animfix", JSON.stringify(mine)); if (window.AE_onCloud) AE_onCloud(); } } catch(e){} }, () => {});
   db.doc("custom/exercises").onSnapshot(s => {
     CUSTOM = s.exists ? (s.data().list || []).map(x => ({...x})) : [];
     NAMES = s.exists ? {...(s.data().names || {})} : {};
@@ -4605,7 +4651,7 @@ function inDay(id){ const d = curDay(); return d ? d.items.some(it => it.x === i
 function card(e){
   const on = inDay(e.id);
   return `<li><div class="ex${on?" on":""}${e.own?" sw":""}">${e.own?`<button type="button" class="swdel" data-act="askdelown" data-id="${esc(e.id)}" aria-label="מחק את ${esc(e.he)}">מחק</button>`:""}<button type="button" class="exb${e.own?"":" hasth"}" data-act="info" data-id="${esc(e.id)}">
-    ${e.own?"":`<img class="exth" src="ex/${esc(e.id)}.webp?v=2" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('hasth');this.remove()">`}<span class="exx"><span class="exl"><span class="exn fit1">${esc(e.he)}</span>${e.en?`<bdi class="exe exi" dir="ltr">${esc(e.en)}</bdi>`:""}</span>
+    ${e.own?"":`<img class="exth" src="ex/${esc(e.id)}.webp?v=3" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('hasth');this.remove()">`}<span class="exx"><span class="exl"><span class="exn fit1">${esc(e.he)}</span>${e.en?`<bdi class="exe exi" dir="ltr">${esc(e.en)}</bdi>`:""}</span>
     ${e.cue?`<span class="exc">${esc(e.cue)}</span>`:""}
     <span class="exm">${e.own?`<span class="tag own">שלי</span>`:""}<span class="more">הסבר והדמיה ›</span></span></span></button>
     <button type="button" class="plus" data-act="toggle" data-id="${esc(e.id)}" aria-pressed="${on}" aria-label="${on?"הסר מהתוכנית":"הוסף לתוכנית"}: ${esc(e.he)}">${on?"✓":"+"}</button></div></li>`;
@@ -5062,7 +5108,7 @@ function itemRow(it,i,list){
   const n = list.length, r = rank(it);
   const e = BYID[it.x] || {he:it.he||"תרגיל שנמחק", en:"", lvl:1};
   return `<li class="it sw${it.done?" done":""}${OPENIT.has(it)?"":" fold"}" data-i="${i}"><button type="button" class="swdel" data-act="rm" data-i="${i}" aria-label="מחק את ${esc(e.he)}">מחק</button><div class="swl"><button type="button" class="swmv" data-act="itmove" data-i="${i}">העבר</button><button type="button" class="swcp" data-act="itcopy" data-i="${i}">העתק</button></div>
-    <div class="ith" data-act="itfold" data-i="${i}" role="button" aria-expanded="${OPENIT.has(it)?"true":"false"}" aria-label="סטים, חזרות ומשקל"><span class="itn" data-act="info" data-id="${esc(it.x)}" role="button" aria-label="פתיחת התרגיל ${esc(e.he)}">${i+1}</span><span class="itt"><span class="itlink"><span class="fit1">${esc(e.he)}</span></span><span class="itbtns"><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}" aria-label="נעשה היום">${it.plan?"✓ ":""}היום</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}" aria-label="עשינו היום">${it.done?"✓ ":""}בוצע</button></span></span>${e.own||!e.id?`<span class="itth"></span>`:`<img class="itth" draggable="false" data-act="info" data-id="${esc(it.x)}" src="ex/${esc(e.id)}.webp?v=2" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'itth'}))">`}</div>
+    <div class="ith" data-act="itfold" data-i="${i}" role="button" aria-expanded="${OPENIT.has(it)?"true":"false"}" aria-label="סטים, חזרות ומשקל"><span class="itn" data-act="info" data-id="${esc(it.x)}" role="button" aria-label="פתיחת התרגיל ${esc(e.he)}">${i+1}</span><span class="itt"><span class="itlink"><span class="fit1">${esc(e.he)}</span></span><span class="itbtns"><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}" aria-label="נעשה היום">${it.plan?"✓ ":""}היום</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}" aria-label="עשינו היום">${it.done?"✓ ":""}בוצע</button></span></span>${e.own||!e.id?`<span class="itth"></span>`:`<img class="itth" draggable="false" data-act="info" data-id="${esc(it.x)}" src="ex/${esc(e.id)}.webp?v=3" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'itth'}))">`}</div>
     <div class="sets">
       <div class="shead"><span>סט</span><span>${isTL(it)?"זמן (דק')":`<button type="button" class="sunit" data-act="sunit" data-i="${i}" aria-label="החלפה בין חזרות לשניות">${isSec(it)?"שניות":"חזרות"}<i aria-hidden="true">⇅</i></button>`}</span><span>${isTL(it)?"רמה":"משקל (ק\"ג)"}</span></div>
       ${setsArr(it).map((x,si) => `<div class="srow${it.sets.length>1?" sw":""}"><span class="snum">${si+1}</span>
@@ -5527,7 +5573,7 @@ function openInfo(id){
         ${alt.length?`<div class="altrow"><span class="ft">ציוד אחר</span>${alt.map(chip).join("")}</div>`:""}</div></div>`:""}
     </div>
     <div class="dfoot"><span class="tgt" id="dtgt">${esc(b.tgt)}</span><button type="button" class="ghost" data-act="recat" data-id="${esc(id)}">⇄ קטגוריה</button>${e.own?`<button type="button" class="danger" data-act="delown" data-id="${esc(id)}">מחק תרגיל</button>`:""}<button type="button" class="primary${b.on?" on":""}" id="dbtn" data-act="dadd" data-id="${esc(id)}">${b.txt}</button></div>`, true);
-  if (fr){ const host = $("tdhost"); if (host) TD.mount(host, fr, false, {mus, en:e.en, eq:e.eq}); }
+  if (fr){ const host = $("tdhost"); if (host) TD.mount(host, fr, false, {mus, en:e.en, eq:e.eq, id:e.id}); }
   if (e.own){ const c = CUSTOM.find(c => c.id === id); if (c && c.nb) nbThumbs($("d-nbth"), c.nb);
     // the coach's own text, kept as it is typed
     let tmo = 0;
@@ -6669,8 +6715,8 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797536456";
-async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
+const APPV = "1797537856";
+async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
   let tried = ""; try { tried = sessionStorage.getItem("cb-upd") || ""; } catch(e){}
@@ -6685,7 +6731,7 @@ function openSplash(){
   let sp = $("splash");
   if (!sp){ if (!SPLASH_HTML) return; document.body.insertAdjacentHTML("afterbegin", SPLASH_HTML); sp = $("splash"); }
   // coming back from the anatomy page goes straight to the home screen (once)
-  let skip = false; try { skip = sessionStorage.getItem("cb-nosplash") === "1" || sessionStorage.getItem("cb-skip1") === "1"; sessionStorage.removeItem("cb-skip1"); } catch(e){}
+  let skip = ANIM; try { skip = skip || sessionStorage.getItem("cb-nosplash") === "1" || sessionStorage.getItem("cb-skip1") === "1"; sessionStorage.removeItem("cb-skip1"); } catch(e){}
   if (skip){ sp.remove(); return; }
   splashOn = true;
   const host = $("sphost"), chev = sp.querySelector(".spchev"), CAM = [1.57, 0.4, 1.25];
@@ -6735,6 +6781,8 @@ addEventListener("pagehide", keepState);
       put();
     } catch(e){} } }
 openSplash();
+// the animation editor (a separate tool on its own address): loaded only there
+if (ANIM){ const sc = document.createElement("script"); sc.src = "animator.js?v=" + APPV; document.body.appendChild(sc); }
 // opened from the 3D atlas: #mus=<muscle> shows the exercises for that muscle
 { const mh = (location.hash.match(/mus=([a-z_]+)/)||[])[1]; if (mh && MUSMAP[mh]){ history.replaceState(null, "", location.pathname + location.search); openMuscle(mh, true); } }
 </script>
