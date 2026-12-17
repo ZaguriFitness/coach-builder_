@@ -403,6 +403,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .exb .more{color:var(--accent);font-weight:600}
 .tag{border:1px solid var(--glass-b);background:var(--glass);border-radius:999px;padding:1px 9px}
 .tag.own{border-color:var(--v2);color:var(--accent)}
+/* own exercise that looks like a library one */
+.tag.dup{border-color:#D97706;color:#D97706}
+.dupbox{border:1px solid #D97706;border-radius:14px;padding:10px 12px;margin:6px 0}
+.dupbox h3{margin:0 0 8px;font-size:14px;color:#D97706}
+.duprow{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:6px 0}
+.duprow .ghost{flex:none;font-size:13px;padding:6px 10px}
 .dots i{background:color-mix(in srgb,var(--muted) 30%,transparent)}
 .dots i.on{background:var(--v2)}
 .plus{border:2px solid color-mix(in srgb,var(--v2) 70%,transparent);color:var(--accent);font-weight:500}
@@ -1747,7 +1753,8 @@ ZP.calf=e=>{const n=e.en;
   // donkey calf raise: hinged ~90°, hands on a support, heels rise
   if(/donkey/i.test(n)){const S=[box(150,126,30)];return [X(CALF(0),{t:-4,A:[150,126],pr:S}),X(CALF(9),{t:-4,A:[150,117],pr:S,label:"עקבים למעלה"})];}
   if(/leg press/i.test(n)){const f=ZP.legpress(e)[1];return [f,X(f,{L:[128,126],label:"דחיפה עם כרית כף הרגל"})];}
-  const fr=[CALF(0),CALF(9)].map(f=>zp(f,zHeld(e.eq)));
+  // seen from the side, so the heels clearly come up (from the front the feet hide it)
+  const fr=[CALF(0,{az:0.25}),CALF(9,{az:0.25})].map(f=>zp(f,zHeld(e.eq)));
   return /bosu/i.test(n)?zBosu(fr):fr;
 };
 ZP.sidelie=e=>ZRAW_SIDELIE(/adduction/i.test(e.en));
@@ -2655,7 +2662,7 @@ function frames3d(ex,r){
     if(fr.v==="front") return {kind:"front",J:frontJ(fr),g:false};
     const J=sideJ(fr);
     const pr=(fr.pr||[]).map(q=>{const o=Object.assign({},q);for(const k of ["at","from","to","via"]) if(o[k]!=null){if(typeof o[k]==="string") o[k+"Ref"]=o[k];o[k]=pt(J,o[k]);}return o;});
-    return {kind:"side",J,pr,g:!!fr.g,rotY:fr.rotY||0,pivot:fr.pivot,wz:fr.wz,rack:fr.rack,az:fr.az,el:fr.el};
+    return {kind:"side",J,pr,g:!!fr.g,rotY:fr.rotY||0,pivot:fr.pivot,wz:fr.wz,rack:fr.rack,az:fr.az,el:fr.el,toe:!!fr.toe,fout:fr.fout};
   });
 }
 return {has:(ex,r)=>!!pick(ex,r), frames3d, GY, zframes, zpat, ILL};
@@ -2695,7 +2702,11 @@ function lerpKeys0(a,b,t){const o={};
     if(n==="_c"){o._c={};for(const m of ["hL","hR","fL","fR"]){const p=x[m],q=y[m];
         // the same support in both keys: its contact point moves with the hand / foot (rings, walking hands)
         const step=p&&q&&(p.t!==q.t||((p.t==="flat"||p.t==="wall")&&Math.hypot(p.p[0]-q.p[0],p.p[1]-q.p[1],p.p[2]-q.p[2])>6));
-        if(p&&q&&!step) o._c[m]=Object.assign({},p,{p:p.p.map((z,i)=>z+(q.p[i]-z)*t)});
+        if(p&&q&&!step) o._c[m]=Object.assign({},p,{p:p.p.map((z,i)=>z+(q.p[i]-z)*t),toe:(p.toe||0)+((q.toe||0)-(p.toe||0))*t});
+        // a walking hand (floor to floor): it stays flat and only just clears the floor on its way to the new spot,
+        // the wrist barely moving, instead of letting go and swinging free
+        else if(p&&q&&m[0]==="h"&&p.t==="flat"&&q.t==="flat"){const e=t*t*(3-2*t);
+          o._c[m]=Object.assign({},q,{p:p.p.map((z,i)=>z+(q.p[i]-z)*e+(i===1?4*Math.sin(Math.PI*t):0))});continue;}
         else o._c[m]=(t<0.5?(p||q):(q||p))||null;
         // a step (foot from the floor onto the wall, a walking hand): let go, move free, then land
         if(step) o._st=(o._st||[]).concat(m);
@@ -2703,6 +2714,12 @@ function lerpKeys0(a,b,t){const o={};
         else if(!p!==!q) o._lf=(o._lf||[]).concat([[m,!!q]]);}continue;}
     if(n==="_hy"){o._hy=(x||0)+((y||0)-(x||0))*t;continue;}
     if(!x||!y||!Array.isArray(x)){o[n]=x;continue;}o[n]=x.map((q,i)=>q+(y[i]-q)*t);}
+  // the body turning over (skin the cat, inverting under the bar): the hips go around the shoulders instead of
+  // straight through them, which would collapse the trunk and flip it in one frame
+  if(a.neck&&b.neck&&a.pelv&&b.pelv){const va=sub3(a.pelv,a.neck),vb=sub3(b.pelv,b.neck),la=Math.hypot(...va),lb=Math.hypot(...vb);
+    if(la>1e-6&&lb>1e-6&&dot3(va,vb)/(la*lb)<0.5){const d=slerpDir(va.map(x=>x/la),vb.map(x=>x/lb),t),l=la+(lb-la)*t,P=[o.neck[0]+d[0]*l,o.neck[1]+d[1]*l,o.neck[2]+d[2]*l];
+      for(const n of ["hpL","hpR"]) if(a[n]&&b[n]){const ra=sub3(a[n],a.pelv),rb=sub3(b[n],b.pelv);o[n]=[P[0]+ra[0]+(rb[0]-ra[0])*t,P[1]+ra[1]+(rb[1]-ra[1])*t,P[2]+ra[2]+(rb[2]-ra[2])*t];}
+      o.pelv=P;}}
   // limbs turn about their joints between keys (direction and length interpolated around the shoulder / hip),
   // so a hand swinging from overhead down to the floor goes around the shoulder instead of straight through it
   for(const D of ["L","R"]) for(const [r0,m0,e0] of [["sh","el","wr"],["hp","kn","ft"]]){const R=r0+D;
@@ -2783,14 +2800,19 @@ function to3dPts(fr){
 }
 // ---------- anatomy model: skinned mesh driven by the same keypoints as the mannequin; active muscles glow red ----------
 let modelP=null;
+// grip tuning, as in the Calisthenics app
+const FING_K=1.4, FING_M=1.6;
+const GRIPT={off:2.4,k:FING_K,m:FING_M,barN:4.4,ringN:3.2,ringF:2.2};   // grip tuning (tests can change it)
+window.GRIPT=GRIPT;   // finger curl in a grip at the knuckles / middle joints (radians, on top of the relaxed curl)
+const BAR_R=1.7, BAR_N=4.4, BAR_F=0.4, BAR_SUP=1.6, BAR_HEEL=4.0;   // on top of a bar: the palm sits lower and the bar under the heel of the hand   // bar radius (a real ~3.5 cm bar); bar centre vs the palm point (palm normal, fingers)
 const MS=0.9;                      // model is in cm; 0.9 makes its torso and legs match the drawing units
 function loadModel(){
   if(modelP) return modelP;
   const T=window.THREE, base="model/";
   const img=src=>new Promise((res,rej)=>{const t=new T.TextureLoader().load(base+src,res,undefined,rej);});
-  modelP=Promise.all([fetch(base+"anatomy.json").then(r=>{if(!r.ok)throw 0;return r.json();}),
-      fetch(base+"anatomy.bin").then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}),
-      img("anatomy_real.jpg"),img("anatomy_normal.jpg"),img("anatomy_groups.png")])
+  modelP=Promise.all([fetch(base+"anatomy.json?v=5").then(r=>{if(!r.ok)throw 0;return r.json();}),
+      fetch(base+"anatomy.bin?v=5").then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}),
+      img("anatomy_color.jpg"),img("anatomy_normal.jpg"),img("anatomy_groups.png?v=7")])
     .then(([meta,buf,col,nor,grp])=>{
       const n=meta.nv,o=meta.off,b=meta.bmin,s=meta.scale;
       const pq=new Uint16Array(buf,o[0],n*3),nq=new Int8Array(buf,o[1],n*3),uq=new Uint16Array(buf,o[2],n*2),
@@ -2813,7 +2835,7 @@ function loadModel(){
 const MUSCLE_MAP={"ארבע ראשי":["quads"],"ישבן":["glutes"],"ישבן בינוני":["glutes"],"מרחיקי ירך":["glutes"],"מקרבים":["adductors"],
   "ליבה":["abs","obliques"],"תאומים":["calves"],"סולאוס":["calves"],"שרירי כף הרגל":["calves"],"ירך אחורית":["hamstrings"],
   "זוקפי גו":["erectors"],"גב רחב":["lats"],"טרס מייג'ור":["lats"],"יד קדמית":["biceps"],"ברכיאליס":["biceps"],"יד אחורית":["triceps"],
-  "כתף קדמית":["delts_front"],"כתף צידית":["delts_side"],"כתף אחורית":["delts_rear"],"שרוול מסובב":["delts_rear"],
+  "כתף קדמית":["delts_front"],"כתף צידית":["delts_side"],"כתף אחורית":["delts_rear"],"שרוול מסובב":["rotator","delts_rear"],
   "כתפיים":["delts_front","delts_side","delts_rear"],"כתפיים (כל הראשים)":["delts_front","delts_side","delts_rear"],
   "מייצבי שכמה":["rhomboids","serratus"],"מעוינים":["rhomboids"],"טרפז אמצעי":["traps"],"טרפז עליון":["traps"],"טרפזים":["traps"],
   "אמצע גב (מעוינים, טרפז אמצעי)":["rhomboids","traps"],"מרימי השכמה":["traps","neck"],"כופפי צוואר עמוקים":["neck"],"גב עליון":["traps","rhomboids"],"גב עליון וטרפזים":["traps","rhomboids"],
@@ -2929,7 +2951,7 @@ function fixArmWeights(M){if(M.geo._armfix) return;M.geo._armfix=1;const B=n=>M.
         const b2=SI[i*4+lo];if(b2!==c){mv+=SW[i*4+lo];SI[i*4+lo]=c;SW[i*4+lo]=0;}jc=lo;}
       SW[i*4+jc]+=mv;}}
   M.geo.attributes.skinWeight.needsUpdate=true;M.geo.attributes.skinIndex.needsUpdate=true;}
-function makeModel(M,act,drawn){fixArmWeights(M);
+function makeModel(M,act,drawn){   // the coach asked for the Calisthenics app's rig as is: its own skin weights, no reweighting here
   const T=window.THREE, bones={}, list=[];
   for(const bd of M.meta.bones){const bn=new T.Bone();bn.name=bd.name;bones[bd.name]=bn;list.push(bn);
     const p=bd.parent?M.meta.bones.find(x=>x.name===bd.parent).head:[0,0,0];
@@ -2940,7 +2962,7 @@ function makeModel(M,act,drawn){fixArmWeights(M);
   at.image.data[31*4]=act.some((x,i)=>i<31&&x>0)?255:0;at.needsUpdate=true;
   // anatomy-atlas look: muscle surface from anatomy_real.jpg with its normal map for the muscle contours, a soft
   // satin highlight; muscles that work in the exercise are brighter and glow, the others are a little muted
-  const uTime={value:0},cu=curlRig(M);
+  const uTime={value:0},cu=null;   // fingers bend on their own bones (knuckles, middle joints) as in the Calisthenics app
   // the drawn look of the home-screen cards: polished graphite with the muscle seams drawn in, the working muscles bright
   if(drawn){const mat=new T.MeshPhysicalMaterial({color:0x0b0b0d,normalMap:M.nor,normalScale:new T.Vector2(1.45,1.45),roughness:0.58,metalness:0,clearcoat:0.35,clearcoatRoughness:0.3,envMapIntensity:0.35,skinning:true});
     mat.onBeforeCompile=sh=>{addCurl(sh,cu);sh.uniforms.gMap={value:M.grp};sh.uniforms.aMap={value:at};
@@ -2973,7 +2995,7 @@ function finishModel(M,bones,list,mesh,mat,at,uTime,cu){const T=window.THREE;mes
   if(cu&&cu.uJL) mesh.onBeforeRender=()=>{bones.uarmL.getWorldPosition(cu.uJL.value);bones.uarmR.getWorldPosition(cu.uJR.value);};
   const rest=restOf(M).R;
   // vertices used to keep the body above the floor: everything except hands and feet
-  const nb=M.meta.bones.map(b=>b.name),skip=new Set(["handL","handR","footL","footR","fingL","fingR"].map(n=>nb.indexOf(n)).filter(i=>i>=0));
+  const nb=M.meta.bones.map(b=>b.name),skip=new Set(["handL","handR","footL","footR","fingL","fingR","ftipL","ftipR"].map(n=>nb.indexOf(n)).filter(i=>i>=0));
   const si=M.geo.attributes.skinIndex,sw=M.geo.attributes.skinWeight,probe=[];
   for(let i=0;i<si.count;i+=13){let w=0;for(let j=0;j<4;j++) if(skip.has(si.array[i*4+j])) w+=sw.array[i*4+j];if(w<0.2) probe.push(i);}
   return {grp,mesh,bones,rest,probe,uTime,uCurl:cu&&cu.uCurl,uPecF:cu&&cu.uPecF,gOff:cu&&cu.gOff,dispose(){mat.dispose();at.dispose();}};
@@ -3006,32 +3028,36 @@ function contactsOf(fr,k){
   } else {
     for(const q of fr.pr||[]){
       if(q.k==="bar") supp.push({t:"bar",ax:[0,0,1],x:q.at[0],y:-q.at[1]});
-      else if(q.k==="ring"){if(q.atRef==="W") supp.push({t:"ring",hand:true}); else if(q.atRef==="F") supp.push({t:"ring",foot:true});
+      else if(q.k==="ring"){if(q.atRef==="W") supp.push({t:"ring",hand:true,one:q.one}); else if(q.atRef==="F") supp.push({t:"ring",foot:true});
         else supp.push({t:"ring",x:q.at[0],y:-q.at[1]});}
       else if(q.k==="hbar") supp.push({t:"bar",ax:[1,0,0],y:-q.y,x1:q.x1-3,x2:q.x2+3,zs:21});
-      else if(q.k==="box") supp.push({t:"flat",y:-q.y,x1:q.x-4,x2:q.x+q.w+4});
+      // parallettes: a handle under each hand, running front to back; the hand wraps around it (like a parallel bar)
+      else if(q.k==="box"&&q.par) supp.push({t:"bar",ax:[1,0,0],y:-(q.y+1.6),x1:q.x-4,x2:q.x+q.w+4,zs:15,par:true});
+      else if(q.k==="box") supp.push({t:"flat",y:-q.y,x1:q.x-4,x2:q.x+q.w+4,z1:q.d?(q.z||0)-q.d/2-4:null,z2:q.d?(q.z||0)+q.d/2+4:null});
       else if(q.k==="pad"){const a=q.at;supp.push({t:"flat",y:-(a[1]+3),x1:a[0]-12,x2:a[0]+12});}
       else if(q.k==="wall") supp.push({t:"wall",x:q.x,y1:-ILLV.GY,y2:-q.y1});
-      else if(q.k==="pole") supp.push({t:"pole",x:q.x,y1:-q.y2,y2:-q.y1});
+      else if(q.k==="pole") supp.push({t:"pole",x:q.x,y1:-q.y2,y2:-q.y1,z:q.z||0});
     }
-    if(k._barback) supp.push({t:"bar",ax:[0,0,1],x:k._barback[0],y:k._barback[1]});   // hands wrap the bar on the back
     if(fr.g) supp.push({t:"flat",y:G});
+    if(k._barback) supp.push({t:"bar",ax:[0,0,1],x:k._barback[0],y:k._barback[1]});   // hands wrap the bar on the back
   }
   for(const s of ["L","R"]) for(const [nm,key,isHand] of [["h"+s,"wr"+s,true],["f"+s,"ft"+s,false]]){
     const p=k[key];if(!p) continue;let best=null,bd=1e9;
     for(const q of supp){let d=1e9,c=null;
-      if(q.t==="ring"&&(q.hand||q.foot)){if(isHand?q.hand:q.foot){d=0;c={t:"ring",p:p.slice()};}}
+      if(q.t==="ring"&&(q.hand||q.foot)){if(isHand?q.hand&&(!q.one||q.one===s):q.foot){d=0;c={t:"ring",p:p.slice()};}}
       else if(q.t==="ring"){d=Math.hypot(p[0]-q.x,p[1]-q.y);c={t:"ring",p:V3(q.x,q.y-6.5,p[2])};if(d>9)d=1e9;}   // held at its lower tube
-      else if(q.t==="bar"&&q.zs){d=Math.abs(p[1]-q.y);c={t:"bar",p:V3(p[0],q.y,(p[2]<0?-1:1)*q.zs),ax:q.ax};if(d>8||p[0]<q.x1||p[0]>q.x2)d=1e9;}
+      else if(q.t==="bar"&&q.zs){d=Math.abs(p[1]-q.y);c={t:"bar",p:V3(p[0],q.y,(p[2]<0?-1:1)*q.zs),ax:q.ax,thick:!q.par};if(d>8||p[0]<q.x1||p[0]>q.x2)d=1e9;}
       else if(q.t==="bar"&&q.line){d=Math.abs(p[1]-q.y);c={t:"bar",p:V3(p[0],q.y,p[2]),ax:q.ax};if(d>7)d=1e9;}
       else if(q.t==="bar"){d=Math.hypot(p[0]-q.x,p[1]-q.y);c={t:"bar",p:V3(q.x,q.y,p[2]),ax:q.ax};if(d>8)d=1e9;}
-      else if(q.t==="flat"){const h=p[1]-q.y, inX=q.x1==null||(p[0]>=q.x1&&p[0]<=q.x2);
+      else if(q.t==="flat"){const h=p[1]-q.y, inX=(q.x1==null||(p[0]>=q.x1&&p[0]<=q.x2))&&(q.z1==null||(p[2]>=q.z1&&p[2]<=q.z2));
         // a foot point is the ankle (drawn ~4 above the floor), a hand point sits on the surface
         if(inX&&h>-4&&h<(isHand?8:10)){d=Math.abs(h-(isHand?0:4.5));c={t:"flat",p:V3(p[0],q.y,p[2]),n:[0,1,0],bar:!!q.bar};
           // forearm plank / side plank: the drawn elbow is on the floor too, so the whole forearm rests on it
-          const el=isHand&&k["el"+s];if(el&&el[1]-q.y<6&&Math.abs(el[1]-p[1])<6) c.fore=true;}}
+          const el=isHand&&k["el"+s];if(el&&el[1]-q.y<6&&Math.abs(el[1]-p[1])<6) c.fore=true;}
+        // up on the toes (calf raise, sissy squat): the heel is off the floor, the ball of the foot still on it
+        else if(!isHand&&fr.toe&&inX&&h>=8&&h<30){d=h;c={t:"flat",p:V3(p[0],q.y,p[2]),n:[0,1,0],toe:1,ah:h};}}
       else if(q.t==="wall"){const dx=p[0]-q.x;if(Math.abs(dx)<9&&p[1]>q.y1-2&&p[1]<q.y2+4){d=Math.abs(dx);const sg=(k.pelv[0]-q.x)>=0?1:-1;/* the side the body is on */c={t:"wall",p:V3(q.x+sg,p[1],p[2]),n:[sg,0,0]};}}
-      else if(q.t==="pole"&&isHand){const dx=p[0]-q.x;if(Math.abs(dx)<6.5&&p[1]>q.y1&&p[1]<q.y2){d=Math.abs(dx);c={t:"pole",p:V3(q.x,p[1],0),ax:[0,1,0]};}}
+      else if(q.t==="pole"&&isHand){const dx=p[0]-q.x;if(Math.abs(dx)<6.5&&p[1]>q.y1&&p[1]<q.y2){d=Math.abs(dx);c={t:"pole",p:V3(q.x,p[1],q.z||0),ax:[0,1,0]};}}
       if(c&&d<bd){bd=d;best=c;}}
     out[nm]=best;
   }
@@ -3053,10 +3079,14 @@ function modelCfg(frames,keys,M){const f00=frames[0]||{};restOf(M);
       return sc;};
     // the drawing's own facing (head offset, ~4 units per key) counts as much as a clearly bent knee;
     // a slight elbow bend cannot overrule it (pike hold)
-    const d=score(1)-score(-1)+(side?0.6*head/4:0);
+    // a clearly flexed hip folds the thighs toward the chest (pike, tuck, L-sit): the chest faces the legs' side
+    let hip=0;{const c1={sg:1,hoff:cfg.hoff};for(const k of keys){const bf=bodyFrame(k,c1),dn=nrm3(sub3(k.pelv,k.neck)),f=[bf.fwd.x,bf.fwd.y,bf.fwd.z];
+      for(const s of ["L","R"]){const th=nrm3(sub3(k["kn"+s],k["hp"+s])),fl=Math.acos(Math.max(-1,Math.min(1,dot3(th,dn))));
+        const w=Math.max(0,Math.min(1,(fl-0.5)/0.5));hip+=w*Math.sign(dot3(th,f));}}}
+    const d=score(1)-score(-1)+(side?0.6*head/4:0)+hip;
     cfg.sg=Math.abs(d)>0.05?(d>0?1:-1):(head<0?-1:1);
     if(lie&&Math.abs(d)<=0.15) cfg.sg=1;
-    if(f00.sg) cfg.sg=f00.sg;   // a 3D pose that states its own facing
+    if(f00.sg) cfg.sg=f00.sg;   // a facing fixed by the exercise (legs swung to the sides confuse the guess)
   }
   prepKeys(keys,cfg);return cfg;}
 // drawn bend plane of one limb in its parent's frame (h), how bent it is (sn) and the natural plane for that direction (hf)
@@ -3097,20 +3127,29 @@ function bodyFrame(k,cfg){
 // fingers of a hand flat on the floor / box (world, horizontal): on the elbow-crease side (elbows point back in a
 // push-up: fingers forward); a leaning forearm (planche lean, arms lying beside the body) turns them toward its own
 // direction, through "fingers out" when the two are opposite
-function flatFingers(crease,fa,up,fwd,out,away){const T=window.THREE,hz=a=>new T.Vector3(a.x,0,a.z);
-  let B=hz(crease);if(B.length()<0.3){B=hz(up).add(hz(fwd));if(B.length()<0.2)B=hz(fwd);}if(B.lengthSq()<1e-6)B=hz(out);B.normalize();
-  // upside down (pike, handstand) the fingers point away from the head and turn out
-  if(away){const inv=Math.max(0,Math.min(1,(-up.y-0.2)/0.4)),aw=hz(away).normalize().addScaledVector(hz(out).normalize(),0.5);
-    if(inv>0&&aw.lengthSq()>1e-4){aw.normalize();B.multiplyScalar(1-inv).addScaledVector(aw,inv);if(B.lengthSq()<1e-4)B.copy(aw);B.normalize();}}
-  const hf=hz(fa),x=Math.max(0,Math.min(1,(hf.length()-0.2)/0.4)),wa=x*x*(3-2*x),F=B.clone();
+function flatFingers(crease,fa,up,fwd,out,away,turn,fromFeet){const T=window.THREE,hz=a=>new T.Vector3(a.x,0,a.z);
+  // upside down (handstand) the fingers point the way the back faces: the hands were put down in front with the
+  // fingers ahead and the legs went up over the head, so the belly ends up facing the other way
+  const fw=up.y<-0.5?fwd.clone().negate():fwd;
+  let B=hz(up);if(B.length()<0.3){B=hz(up).add(hz(fw));if(B.length()<0.2)B=hz(fw);}if(B.lengthSq()<1e-6)B=hz(crease);
+  if(B.lengthSq()<1e-6)B=hz(out);B.normalize();
+  // upside down with the feet away from the hands (box pike, wall lean, pike): the fingers point away from the feet
+  if(fromFeet&&!turn&&up.y<-0.5){const ff=hz(fromFeet),L=ff.length(),w=Math.max(0,Math.min(1,(L-35)/20))*Math.max(0,Math.min(1,(-up.y-0.5)/0.3));
+    if(w>0){ff.normalize();if(B.dot(ff)<-0.2)B.copy(ff); else B.lerp(ff,w).normalize();}}if(turn==="back") return B.negate();
+  // (only where the exercise says so: turn = the frame's fout flag)
+  const hf=hz(fa),x=turn?Math.max(0,Math.min(1,(hf.length()-0.2)/0.4)):0,wa=x*x*(3-2*x),F=B.clone();
   if(wa>0){const hn=hf.clone().normalize();let dl=Math.atan2(B.x*hn.z-B.z*hn.x,B.dot(hn));
     if(Math.abs(dl)>2.5){const mid=B.clone().applyAxisAngle(new T.Vector3(0,1,0),-Math.sign(dl)*Math.PI/2);if(mid.dot(out)<0) dl-=Math.sign(dl)*2*Math.PI;}
     F.applyAxisAngle(new T.Vector3(0,1,0),-dl*wa);}
-  return F.addScaledVector(hz(out).normalize(),0.15).normalize();}
+  return F.normalize();}
 // fingers on a bar: hanging below it they continue the forearm up and over; supporting on top of it (forearm
 // pointing down) they point forward over the bar. Blended by the forearm's slope so it never flips.
-function barFingers(fa,ax,fwd,upW){const T=window.THREE,pj=a=>a.clone().addScaledVector(ax,-a.dot(ax));
-  const fh=pj(fa),fs=pj(fwd);if(fs.lengthSq()<1e-4)fs.copy(pj(upW));fs.normalize();
+function barFingers(fa,ax,fwd,upW,out){const T=window.THREE,pj=a=>a.clone().addScaledVector(ax,-a.dot(ax));
+  const fh=pj(fa),fs=pj(fwd);if(out)fs.add(pj(out));fs.addScaledVector(upW,-fs.dot(upW));
+  if(fs.lengthSq()<1e-4)fs.copy(pj(upW));fs.normalize();
+  // (supporting on top the hand is not bent back flat: it goes down and out over the bar, the wrist only a little
+  // extended, so the bar sits in the heel of the palm and the fingers wrap its far side)
+  if(fa.dot(upW)<-0.3) fs.addScaledVector(pj(upW).normalize(),-0.85).normalize();
   const x=Math.max(0,Math.min(1,(fa.dot(upW)+0.75)/1.5)),b=x*x*(3-2*x);
   // (the forearm's part across the bar keeps its length: a forearm lying along the bar has no say, and cannot flip it)
   const F=fs.clone().multiplyScalar(1-b).addScaledVector(fh,b);
@@ -3121,6 +3160,17 @@ function limbRest(R,s,L){const T=window.THREE,[b1,b2,b3]=L,r1=R[b2+s].clone().su
   const a=r1.length()*MS,b=r2.length()*MS,inner=(L[0]==="uarm"?35:30)*Math.PI/180;   // max flexion ~145° elbow, ~150° knee
   return {r1,r2,hr:new T.Vector3().crossVectors(r1,new T.Vector3(...L[6])).normalize(),a,b,dmin:Math.sqrt(a*a+b*b-2*a*b*Math.cos(inner))};}
 let REST=null;
+// fitted grip: for a bar / ring tube of radius r (world), how far the knuckles and middle joints bend so the fingers
+// wrap the tube snugly, and where the tube's centre sits in the hand (hand-bone local, model cm). Worked out once per
+// radius in the plane the fingers bend in: the tube touches the palm skin, the first and the second finger segment.
+const GRIPFIT={};window.GRIPFIT=GRIPFIT;
+function gripFit(r,s){const key=s+r.toFixed(2);if(GRIPFIT[key])return GRIPFIT[key];const T=window.THREE;
+  // measured on the model's own hand mesh (largest snug circle inside the curled fingers), in the hand's palm plane
+  const tab=window.__gtab||{1.6:[1.5,1.4,10,2.4],1.7:[1.5,1.4,10,2.4],2.2:[1.5,1.4,10,2.4]};
+  const rs=Object.keys(tab).map(Number).sort((a,b)=>Math.abs(a-r)-Math.abs(b-r)),[k,m,f,n]=tab[rs[0]];
+  const F=new T.Vector3(...HAND_F[s]).normalize(),N=new T.Vector3(...HAND_N[s]).normalize(),ax=new T.Vector3().crossVectors(F,N).normalize();
+  const a=new T.Vector3(...PALM[s]).dot(ax);
+  return GRIPFIT[key]={k,m,c:ax.clone().multiplyScalar(a).addScaledVector(F,f).addScaledVector(N,n)};}
 function restOf(M){if(REST&&REST.M===M) return REST;const T=window.THREE,R={};for(const bd of M.meta.bones) R[bd.name]=new T.Vector3(...bd.head);
   REST={M,R};return REST;}
 // bend plane (hinge axis, in the parent's frame) of every limb in every key; straight limbs borrow it from the nearest bent key
@@ -3172,22 +3222,39 @@ function prepKeys(keys,cfg){
   // so the hand never flips over while the forearm turns around the bar (muscle-up transition)
   const v=a=>new T.Vector3(a[0],a[1],a[2]);
   for(const s of ["L","R"]){let prev=null;const rest=limbRest(REST.R,s,LIMBS[0]);
-    keys.forEach((k,i)=>{const K=s==="L"?fr[i].KL:fr[i].KR,c=k._c&&k._c["h"+K],iq=fr[i].Qt.clone().invert();
+    // the palm side is decided on the key where the hand clearly hangs from the bar (forearm most upward), then carried
+    // forward and backward from it, so a move that starts on top of the bar (muscle-up negative) still ends hanging
+    // with a normal overhand grip instead of the supporting hand turned upside down
+    let a0=0,best=-2;keys.forEach((k,i)=>{const K=s==="L"?fr[i].KL:fr[i].KR,c=k._c&&k._c["h"+K];if(!(c&&c.t==="bar"))return;
+      const iq=fr[i].Qt.clone().invert(),fa=v(k["wr"+K]).sub(v(k["el"+K])).applyQuaternion(iq).normalize(),u=fa.dot(new T.Vector3(0,1,0).applyQuaternion(iq));
+      if(u>best+0.05){best=u;a0=i;}});
+    const order=[...keys.keys()].slice(a0).concat([-1],[...keys.keys()].slice(0,a0).reverse());let anchor=null,anchorRel=0;
+    order.forEach(i=>{if(i<0){prev=anchor;return;}const k=keys[i];
+      const K=s==="L"?fr[i].KL:fr[i].KR,c=k._c&&k._c["h"+K],iq=fr[i].Qt.clone().invert();
       if(c&&c.t==="bar"){const fa=v(k["wr"+K]).sub(v(k["el"+K])).applyQuaternion(iq).normalize(),ax=v(c.ax).applyQuaternion(iq).normalize();
-        const F=barFingers(fa,ax,new T.Vector3(0,0,1),new T.Vector3(0,1,0).applyQuaternion(iq)),n1=new T.Vector3().crossVectors(F,ax).normalize();
+        const upT=new T.Vector3(0,1,0).applyQuaternion(iq),F=barFingers(fa,ax,new T.Vector3(0,0,1),upT,new T.Vector3(s==="L"?1:-1,0,0)),n1=new T.Vector3().crossVectors(F,ax).normalize();
         // compared and stored in world space: the hand stays on the bar while the body turns around it (skin the cat)
-        const n1w=n1.clone().applyQuaternion(fr[i].Qt);let sg;if(prev) sg=n1w.dot(prev)>=0?1:-1;
+        const n1w=n1.clone().applyQuaternion(fr[i].Qt);let sg;
+        // the hand turns over the bar together with the forearm: hanging (forearm up) the palm faces forward, the forearm
+        // level in front (top of a high pull) the palm faces down onto the bar, the forearm down (support) it faces back.
+        // So away from the hang the side is taken from that turn, relative to the grip chosen on the hang (overhand or
+        // underhand), and only a forearm that points sideways falls back to "keep the previous side"
+        const rot=new T.Vector3(0,0,1).multiplyScalar(fa.dot(upT)).addScaledVector(upT,-fa.dot(new T.Vector3(0,0,1)));
+        if(i!==a0&&anchorRel!==0&&rot.length()>0.5&&upT.y>0.6) sg=n1.dot(rot)*anchorRel>=0?1:-1;
+        else if(prev) sg=n1w.dot(prev)>=0?1:-1;
         else{const Wf=new T.Quaternion().setFromRotationMatrix(new T.Matrix4());   // forearm frame from the bend plane
           const h=v(k["_harm"+s]),fx=a=>{const x=a[0].clone().normalize(),y=a[1].clone().addScaledVector(x,-a[1].dot(x)).normalize();return new T.Matrix4().makeBasis(x,y,new T.Vector3().crossVectors(x,y));};
           Wf.setFromRotationMatrix(fx([fa,h]).multiply(fx([rest.r2,rest.hr]).transpose()));
           const N0=v(HAND_N[s]).applyQuaternion(Wf),pref=new T.Vector3(0,-1,1).normalize();
-          sg=(n1.dot(N0)+0.5*n1.dot(pref))>=0?1:-1;}
-        prev=n1w.multiplyScalar(sg);}
-      k["_g"+s]=prev?[prev.x,prev.y,prev.z]:[0,0,0];});
+          sg=(n1.dot(N0)+0.5*n1.dot(pref))>=0?1:-1;
+          // on top of the bar (forearm pointing down) the palm faces down onto it
+          if(fa.dot(upT)<-0.3) sg=n1.dot(fa)>=0?1:-1;}
+        prev=n1w.multiplyScalar(sg);if(i===a0){anchor=prev.clone();const r=n1.clone().multiplyScalar(sg).dot(rot);anchorRel=rot.length()>0.5&&upT.y>0.6?(r>=0?1:-1):0;}}
+      k["_g"+s]=prev&&c&&c.t==="bar"?[prev.x,prev.y,prev.z]:(prev?[prev.x,prev.y,prev.z]:[0,0,0]);});
     // flat hand: fingers decided where the hand is on the floor, carried to the keys around it
     keys.forEach((k,i)=>{const K=s==="L"?fr[i].KL:fr[i].KR,c=k._c&&k._c["h"+K];k["_f"+s]=null;
       if(c&&c.t==="flat"){const f=fr[i],H=v(k["_harm"+s]).applyQuaternion(f.Qt).normalize(),fa=v(k["wr"+K]).sub(v(k["el"+K])).normalize();
-        const F=flatFingers(new T.Vector3().crossVectors(H,fa).normalize(),fa,f.up,f.fwd,f.lat.clone().multiplyScalar(s==="L"?1:-1),v(k["wr"+K]).sub(v(k.head)));k["_f"+s]=[F.x,F.y,F.z];}});
+        const F=flatFingers(new T.Vector3().crossVectors(H,fa).normalize(),fa,f.up,f.fwd,f.lat.clone().multiplyScalar(s==="L"?1:-1),v(k["wr"+K]).sub(v(k.head)),k._fout,v(k["wr"+K]).sub(v(k.ftL).add(v(k.ftR)).multiplyScalar(0.5)));k["_f"+s]=[F.x,F.y,F.z];}});
     keys.forEach((k,i)=>{if(k["_f"+s]) return;let bj=-1;for(let j=0;j<keys.length;j++) if(keys[j]["_f"+s]&&(bj<0||Math.abs(j-i)<Math.abs(bj-i))) bj=j;
       k["_f"+s]=bj>=0?keys[bj]["_f"+s].slice():[0,0,0];});
     // keys before the first grip take its palm direction too
@@ -3215,7 +3282,9 @@ function poseModel(Mo,k,cfg){
     // so the shoulders drop away from the ears instead of shrugging (a dead hang lets them rise)
     const c0=k._c&&k._c["h"+K],hang=c0&&(c0.t==="bar"||c0.t==="ring")&&c0.p[1]>k["sh"+K][1];
     const ext=v(k["wr"+K]).distanceTo(v(k["sh"+K]))/((cfg.len&&cfg.len["uarm"+K])||54),pull=hang?Math.max(0,Math.min(1,(0.97-ext)/0.45)):0;
-    const sd=s==="L"?1:-1,el=0.38*Math.max(0,Math.min(1,(a1.y+0.25)/1.25))*(1-pull)-0.12*pull,pr=0.22*Math.max(-1,Math.min(1,a1.z))-0.12*pull;
+    let el=0.38*Math.max(0,Math.min(1,(a1.y+0.25)/1.25))*(1-pull)-0.12*pull,pr=0.22*Math.max(-1,Math.min(1,a1.z))-0.12*pull;
+    if(k._scap){const u=(k._scap[0]+1)/2;el=-0.12+0.5*u;pr=-0.1*(1-u);}
+    const sd=s==="L"?1:-1;
     const qc=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),sd*el).premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-sd*pr));
     W["clav"+s]=Qt.clone().multiply(qc);}
   // local rotations of the trunk chain, then the root position: the drawn pelvis point is the hip-joint centre
@@ -3229,7 +3298,7 @@ function poseModel(Mo,k,cfg){
   const wpos=n=>{const w=new T.Vector3();B[n].getWorldPosition(w);return w;};
   // hanging with straight arms (dead hang, scapular pull-up): the elbows stay straight and the shoulder blades
   // take up the difference - they drop (depression) as the body rises toward the bar, instead of the elbow bending
-  const SH={};
+  const SH={};if(!k._scap)
   for(const s of ["L","R"]){const K=s==="L"?KL:KR,c0=k._c&&k._c["h"+K],sd=s==="L"?1:-1;
     if(!(c0&&(c0.t==="bar"||c0.t==="ring")&&c0.p[1]>k["sh"+K][1])) continue;
     const a=v(k["el"+K]).sub(v(k["sh"+K])),b=v(k["wr"+K]).sub(v(k["el"+K]));if(a.angleTo(b)>0.2) continue;
@@ -3246,7 +3315,7 @@ function poseModel(Mo,k,cfg){
       const p1=v(k[L[3]+K]),p2=v(k[L[4]+K]),p3=v(k[L[5]+K]),A1=p2.clone().sub(p1),A2=p3.clone().sub(p2);
       const H=v(k["_h"+(li?"leg":"arm")+s]||[1,0,0]).applyQuaternion(li?Qr:Qt).normalize();
       // free limb: drawn direction from the joint, drawn amount of bend, model's own length
-      const ext=!li&&SH[s]?0.999:Math.min(0.999,p3.distanceTo(p1)/((cfg.len&&cfg.len[L[0]+K])||(A1.length()+A2.length())||1));
+      const ext=!li&&k._scap?0.995:!li&&SH[s]?0.999:Math.min(0.999,p3.distanceTo(p1)/((cfg.len&&cfg.len[L[0]+K])||(A1.length()+A2.length())||1));
       const free=base.clone().addScaledVector(p3.clone().sub(p1).normalize(),ext*(rr.a+rr.b));
       const c=C[(li?"f":"h")+K], w=c?(CW[(li?2:0)+(K==="L"?0:1)]||0):0;
       const t={base,H,free,c,w,rr,A2,ext,dir:p3.clone().sub(p1).normalize()};
@@ -3260,27 +3329,45 @@ function poseModel(Mo,k,cfg){
           const Wf=map(rr.r2,rr.hr,fa,Hs||H),N0=v(HAND_N[s]).applyQuaternion(Wf),crease=new T.Vector3().crossVectors(H,fa).normalize();
           if(c.t==="flat"&&c.fore){F=new T.Vector3(fa.x,0,fa.z);if(F.lengthSq()<1e-4)F=fwd.clone();F.normalize();N=new T.Vector3(0,-1,0);}
           else if(c.t==="flat"){ // palm flat on the floor / box: fingers as decided on the keys (a planted hand does not turn)
-            const fk=v(k["_f"+s]||[0,0,0]);F=fk.lengthSq()>0.01?new T.Vector3(fk.x,0,fk.z).normalize():flatFingers(crease,fa,up,fwd,lat.clone().multiplyScalar(sgn),p3.clone().sub(v(k.head)));
+            const fk=v(k["_f"+s]||[0,0,0]);F=fk.lengthSq()>0.01?new T.Vector3(fk.x,0,fk.z).normalize():flatFingers(crease,fa,up,fwd,lat.clone().multiplyScalar(sgn),p3.clone().sub(v(k.head)),k._fout,p3.clone().sub(v(k.ftL).add(v(k.ftR)).multiplyScalar(0.5)));
             N=new T.Vector3(0,-1,0);}
           else if(c.t==="wall"){N=v(c.n).negate();F=new T.Vector3(0,1,0);}
-          else if(c.t==="ring"){F=v(HAND_F[s]).applyQuaternion(Wf);N=N0.clone();}   // rings turn with the hands: the hand stays in line with the forearm
+          // pushing down on a ring (support, dip): the palm lies on its lower tube like on a parallel bar, fingers wrapped
+          // out and under it; hanging from it the hand stays in line with the forearm (rings turn with the hands)
+          // (blended by how much the forearm points down, so the hand turns over smoothly in a muscle-up transition)
+          else if(c.t==="ring"){F=v(HAND_F[s]).applyQuaternion(Wf);N=N0.clone();
+            // a hand holding a ring overhead never turns its palm up (that would be the wrist bent back): the ring
+            // turns with the hand, so the palm faces down / in instead
+            if(N.y>0.3){const ax2=fa.clone().normalize();N.addScaledVector(ax2,-N.dot(ax2)).negate();}
+            const sf=Math.max(0,Math.min(1,(-fa.y-0.3)/0.4)),sw=sf*sf*(3-2*sf);
+            if(sw>0){const F2=barFingers(fa,fwd.clone().setY(0).normalize(),fwd,new T.Vector3(0,1,0),lat.clone().multiplyScalar(sgn)),N2=new T.Vector3(0,-1,0);
+              N.addScaledVector(F,-N.dot(F)).normalize();N2.addScaledVector(F2,-N2.dot(F2)).normalize();
+              const fr0=new T.Matrix4().makeBasis(F,N,new T.Vector3().crossVectors(F,N)),fr1=new T.Matrix4().makeBasis(F2,N2,new T.Vector3().crossVectors(F2,N2));
+              const q0=new T.Quaternion().setFromRotationMatrix(fr0),q1=new T.Quaternion().setFromRotationMatrix(fr1);q0.slerp(q1,sw);
+              F=new T.Vector3(1,0,0).applyQuaternion(q0);N=new T.Vector3(0,1,0).applyQuaternion(q0);}
+            // false grip (hanging): the wrist bends over the ring, so the ring lies in the crease of the wrist and the
+            // heel of the hand sits on top of it (fades out as the hand turns to press down in the support)
+            if(Mo.fg&&sw<1){const axf=new T.Vector3().crossVectors(F,N).normalize(),fl=1.05*(1-sw);F.applyAxisAngle(axf,fl);N.applyAxisAngle(axf,fl);t.fgw=1-sw;} else t.fgw=0;}   // rings turn with the hands: the hand stays in line with the forearm
           else if(c.t==="pole"){F=fa.clone();N=v(c.p).sub(p3);N.y=0;if(N.lengthSq()<1e-4)N=fwd.clone();}
           else { // bar: fingers wrap around it, palm toward the bar; overhand unless the forearm is turned the other way
-            const ax=v(c.ax||[0,0,1]);F=barFingers(fa,ax,fwd,new T.Vector3(0,1,0));
+            const ax=v(c.ax||[0,0,1]);F=barFingers(fa,ax,fwd,new T.Vector3(0,1,0),lat.clone().multiplyScalar(sgn));
             const n1=new T.Vector3().crossVectors(F,ax).normalize(),g=v(k["_g"+s]||[0,0,0]);
             N=n1.dot(g.lengthSq()>0.01?g:fwd.clone().sub(up))>=0?n1:n1.negate();}
           N.addScaledVector(F,-N.dot(F));if(N.lengthSq()<1e-4)N=fwd.clone().addScaledVector(F,-fwd.dot(F));N.normalize();
-          t.Qc=map(v(HAND_F[s]),v(HAND_N[s]),F,N);t.F=F;t.N=N;
+          t.Qc=map(v(HAND_F[s]),v(HAND_N[s]),F,N);t.F=F;t.N=N;if(window.__palm&&c.t==="bar"){const r=fwd.clone().multiplyScalar(fa.dot(up)).addScaledVector(up,-fa.dot(fwd));window.__palm.push([s,r.length()>0.5?N.dot(r.normalize()):null,fa.dot(up)]);}
           const pc=v(c.p);
-          if(c.t==="flat"&&c.fore){t.cT=pc.add(new T.Vector3(0,3.6,0));return;}
           if(c.t==="flat") pc.y+=c.bar?1.6:1.8; else if(c.t==="wall") pc.addScaledVector(v(c.n),1.8);
-          else pc.addScaledVector(N,-(c.t==="ring"?3.2:4.2)).addScaledVector(F,-2.2);   // the bar sits at the base of the fingers
+          else if(c.t==="ring") pc.addScaledVector(N,-GRIPT.ringN).addScaledVector(F,-GRIPT.ringF);
+          else{const sup=Math.max(0,Math.min(1,(-N.y-0.4)/0.4));t.sup=sup;   // resting on top of the bar: the palm itself on it
+            pc.addScaledVector(N,-(GRIPT.barN+(c.thick?0.5:0)-BAR_SUP*sup)).addScaledVector(F,BAR_F+BAR_HEEL*sup);}   // the bar lies across the base of the fingers, in the palm
+          if(c.t==="flat"&&c.fore){t.cT=pc.add(new T.Vector3(0,3.6,0));return;}
           if(keep) return;
           // rings and poles turn with the hand: the wrist sits a palm-length short of the grip along the line from the
           // shoulder, so the target does not depend on the hand's own twist (which follows the solved forearm)
           if(c.t==="ring"||c.t==="pole"){const L0=((cfg.len&&cfg.len["uarm"+K])||54)*0.48,x=Math.max(0,Math.min(1,(A2.length()/L0-0.35)/0.35)),q=x*x*(3-2*x);
-            const dirF=v(c.p).sub(p1).normalize().lerp(A2.clone().normalize(),q).normalize();t.cT=v(c.p).addScaledVector(dirF,-10.2*MS);}
-          else t.cT=pc.sub(v(PALM[s]).applyQuaternion(t.Qc).multiplyScalar(MS));};
+            const dirF=v(c.p).sub(p1).normalize().lerp(A2.clone().normalize(),q).normalize();t.cT=v(c.p).addScaledVector(dirF,-(10.2-6.8*(t.fgw||0))*MS);}
+          else{t.cT=pc.sub(v(PALM[s]).applyQuaternion(t.Qc).multiplyScalar(MS));
+            if(c.t==="bar"&&!window.__oldgrip){const g=gripFit(c.thick?BAR_R+0.5:BAR_R,s),w=1-(t.sup||0),cT2=v(c.p).sub(g.c.clone().applyQuaternion(t.Qc).multiplyScalar(MS));t.cT.lerp(cT2,w);}}};
           t.orient=orient;orient(A2.length()>0.45*rr.b/MS*MS?A2.clone().normalize():p3.clone().sub(p1).normalize());
         } else { // foot: sole on the support, ankle placed so the lowest point of the foot touches it
           const n=v(c.n||[0,1,0]),Wsh=map(rr.r2,rr.hr,A2,H),th=footAngle(Wsh,rr,n,1);
@@ -3288,14 +3375,20 @@ function poseModel(Mo,k,cfg){
           if(c.t==="ring") t.cT=p3.clone();
           else {const pts=FOOTP[s].map(q=>v(q).applyQuaternion(t.Qc).multiplyScalar(MS));let lo=1e9;
             for(const q of pts) lo=Math.min(lo,q.dot(n));
-            t.cT=p3.clone();const pl=v(c.p);t.cT.addScaledVector(n,pl.dot(n)-p3.dot(n)-lo);}
+            t.cT=p3.clone();const pl=v(c.p);t.cT.addScaledVector(n,pl.dot(n)-p3.dot(n)-lo);
+            t.toe=0;if(c.toe>0){const ax=rr.hr.clone().applyQuaternion(Wsh).normalize(),ball=v(FOOTP[s][1]),pk=pl.dot(n);
+              // ankle height above the floor if the heel rose: the drawn ankle; foot angle so the ball touches the floor
+              const up=Math.max(0,p3.dot(n)-pk);let best=0,be=1e9;
+              for(let a=0;a<=1.05;a+=0.015){const q=new T.Quaternion().setFromAxisAngle(ax,a).multiply(t.Qc),y=ball.clone().applyQuaternion(q).multiplyScalar(MS).dot(n)+up;
+                if(Math.abs(y)<be){be=Math.abs(y);best=a;}}
+              t.toe=best*c.toe;t.Qc=new T.Quaternion().setFromAxisAngle(ax,t.toe).multiply(t.Qc);t.cT.lerp(p3,c.toe);}}
         }
       }
       else if(!li&&cfg.bar){ // a barbell held in the air: the palm stays on the bar all the way (the hand does not turn
         // with the forearm); over- or underhand as the hand first takes the bar
         const ax=p3.clone().sub(v(k[L[5]+(K==="L"?"R":"L")]));
         if(ax.lengthSq()>25){ax.normalize();const fa=A2.length()>0.45*rr.b?A2.clone().normalize():t.dir.clone();
-          const F=barFingers(fa,ax,fwd,new T.Vector3(0,1,0)),n1=new T.Vector3().crossVectors(F,ax).normalize();
+          const F=barFingers(fa,ax,fwd,new T.Vector3(0,1,0),lat.clone().multiplyScalar(sgn)),n1=new T.Vector3().crossVectors(F,ax).normalize();
           const N0=v(HAND_N[s]).applyQuaternion(map(rr.r2,rr.hr,fa,H)),BS=Mo._bs||(Mo._bs={});
           if(BS[s]==null) BS[s]=n1.dot(N0)>=0?1:-1;const N=n1.multiplyScalar(BS[s]);
           t.Qc=map(v(HAND_F[s]),v(HAND_N[s]),F,N);t.F=F;t.N=N;t.wq=1;}}
@@ -3310,14 +3403,17 @@ function poseModel(Mo,k,cfg){
   const P=v(k.pelv),rot=(x,Q)=>x.clone().sub(P).applyQuaternion(Q).add(P);
   const lsShift=Q=>{const dd=new T.Vector3();let ws=0;
     for(const n in tg){const t=tg[n];if(!t.cT||t.w<0.01) continue;const arm=n.startsWith("uarm");
-      // forearms resting on the floor set the shoulders' height (elbows down); the legs adapt to them
       const tw=(hang&&!arm?0:t.w)*(t.c&&t.c.fore?4:1),b=arm?rot(t.base,Q):t.base,dr=arm?t.dir.clone().applyQuaternion(Q):t.dir;
       dd.addScaledVector(t.cT.clone().sub(b).addScaledVector(dr,-want(t)),tw);ws+=tw;}
     if(ws) dd.multiplyScalar(1/Math.max(1,ws));return dd;};
   // hands and feet both planted in a piked body (pike, downward dog): the model's arms are a little longer than
   // the drawing's, so with the drawn hip angle straight arms and straight legs cannot both reach. The hip angle
   // opens or closes a little (upper body turns about the hips) so they stay straight
-  if(["uarmL","uarmR","thighL","thighR"].every(n=>tg[n].c&&tg[n].c.t==="flat"&&tg[n].w>0.99)&&up.y<-0.2&&up.angleTo(v(k["kn"+KL]).sub(v(k["hp"+KL])))<2.6){
+  // (faded in and out with the contacts, the inversion and the hip angle, so it never switches on in one frame)
+  const sm=(a,b,x)=>{const y=Math.max(0,Math.min(1,(x-a)/(b-a)));return y*y*(3-2*y);};
+  const pikeF=["uarmL","uarmR","thighL","thighR"].every(n=>tg[n].c&&tg[n].c.t==="flat")?
+    Math.min(...["uarmL","uarmR","thighL","thighR"].map(n=>sm(0.6,0.99,tg[n].w)))*sm(-0.05,-0.3,up.y)*sm(2.75,2.5,up.angleTo(v(k["kn"+KL]).sub(v(k["hp"+KL])))):0;
+  if(pikeF>0.001){
     const hipFlex=up.angleTo(v(k["kn"+KL]).sub(v(k["hp"+KL])));
     const piked=true,F=v(tg.thighL.c.p).add(v(tg.thighR.c.p)).multiplyScalar(0.5);
     const lim=piked?0.25:0.2,rotAll=(x,Q)=>x.clone().sub(F).applyQuaternion(Q).add(F);
@@ -3332,6 +3428,7 @@ function poseModel(Mo,k,cfg){
     // only when it actually helps the legs stay straight
     const legRes=a=>{const Q=new T.Quaternion().setFromAxisAngle(lat,a),dd=shift(Q);let c=0;for(const n of ["thighL","thighR"]){const t=tg[n];c+=Math.max(0,want(t)-t.cT.distanceTo(moved(n,Q).add(dd)));}return c;};
     if(legRes(best)>legRes(0)-0.5) best=0;
+    best*=pikeF;
     if(Math.abs(best)>1e-4){const Q=new T.Quaternion().setFromAxisAngle(lat,best);
       if(piked){for(const n of ["chest","neck","head","clavL","clavR"]) W[n]=Q.clone().multiply(W[n]);W.spine=slerp(Qr,W.chest,0.5);}
       else{for(const n of ["root","spine","chest","neck","head","clavL","clavR"]) W[n]=Q.clone().multiply(W[n]);
@@ -3344,8 +3441,8 @@ function poseModel(Mo,k,cfg){
     // (hanging, the feet on a box or the floor take what is left: the knees bend)
     // then make sure every firmly touching limb can actually reach (only pulls, and only by the missing length)
     for(let it=0;it<8;it++){const acc=new T.Vector3();let c=0;
-      for(const n in tg){const t=tg[n];if(!t.cT||t.w<0.5) continue;const to=t.cT.clone().sub(t.base.clone().add(d)),L=to.length(),mx=(t.rr.a+t.rr.b)*0.995;
-        if(L>mx){acc.addScaledVector(to.normalize(),(L-mx)*t.w);c++;}}
+      for(const n in tg){const t=tg[n];if(!t.cT||t.w<0.2) continue;const to=t.cT.clone().sub(t.base.clone().add(d)),L=to.length(),mx=(t.rr.a+t.rr.b)*0.995;
+        if(L>mx){acc.addScaledVector(to.normalize(),(L-mx)*t.w*sm(0.2,0.7,t.w));c++;}}
       if(!c) break;d.add(acc.multiplyScalar(1/c));}}
   if(d.lengthSq()>0){B.root.position.addScaledVector(d,1/MS);Mo.grp.updateMatrixWorld(true);}
   // ---- two-bone IK per limb with the model's lengths and the drawn bend plane
@@ -3362,9 +3459,10 @@ function poseModel(Mo,k,cfg){
     // under the floor, the limb is solved again with its end raised by that much
     // a foot standing on a flat support is re-solved once so its lowest point (heel, ball or toes, depending on how
     // the ankle turned on the solved shin) sits exactly on the support
-    let lift=0;for(let pass=0;pass<2;pass++){solveOne(s,L,li,lift);const t=tg[L[0]+s];
-      if(li&&t.c&&t.c.t==="flat"&&t.w>=0.99){const e=t.c.p[1]-endLowest(s,li);if(Math.abs(e)<0.3) break;lift+=e;continue;}
-      if(!cfg.g||t.w>=0.99) break;const lo=endLowest(s,li);if(lo>GROUND()-0.3) break;lift=GROUND()-lo+0.3;}});
+    // (both fade with the contact weight, so a heel lifting or a foot leaving the floor never jumps)
+    solveOne(s,L,li,0);{const t=tg[L[0]+s],firm=sm(0.6,0.99,t.w||0),flat=li&&t.c&&t.c.t==="flat";
+      if(flat||cfg.g){const lo=endLowest(s,li),e=flat?t.c.p[1]-lo:0,g=cfg.g?Math.max(0,GROUND()-lo+0.3):0;
+        const lift=(flat?firm*e:0)+(1-firm)*g;if(Math.abs(lift)>=0.05) solveOne(s,L,li,lift);}}});
   ["uarmL","uarmR","farmL","farmR","handL","handR","thighL","thighR","shinL","shinR","footL","footR"].forEach(setLocal);
   Mo.grp.updateMatrixWorld(true);};
   // lowest point of a hand (palm and fingers) or a foot (heel, ball, toes) from the end bone's position and rotation
@@ -3374,7 +3472,7 @@ function poseModel(Mo,k,cfg){
   const solveOne=(s,L,li,lift)=>{const t=tg[L[0]+s],rr=t.rr,S=wpos(L[0]+s);
     const Wt=t.cT?t.free.clone().add(d).lerp(t.cT,t.w):t.free.clone().add(d);Wt.y+=lift;
     // a free hand / foot never goes through the floor (the model's limbs are a little longer than the drawing's)
-    if(cfg.g&&t.w<0.5) Wt.y=Math.max(Wt.y,GROUND()+(li?8.5:4));
+    if(cfg.g&&t.w<0.6){const fl=GROUND()+(li?8.5:4),f=1-Math.max(0,Math.min(1,(t.w-0.2)/0.4));if(Wt.y<fl) Wt.y+=(fl-Wt.y)*f;}
     let r=ik(S,Wt,rr.a,rr.b,t.H,rr.dmin,t.dir);
     // grips that follow the forearm (rings, pole): orient the hand on the solved forearm
     // (a bar grip keeps the palm direction chosen per animation in prepKeys)
@@ -3398,13 +3496,25 @@ function poseModel(Mo,k,cfg){
         if(pp!=null){while(phi-pp>Math.PI)phi-=2*Math.PI;while(phi-pp<-Math.PI)phi+=2*Math.PI;}
         P[s]=phi;t.phi=phi*180/Math.PI;
         const sh=Math.max(-1.66,Math.min(1.66,phi*0.5));W[L[1]+s]=Wl.clone().multiply(new T.Quaternion().setFromAxisAngle(ax,sh));}
-      else{if(Mo._phi) Mo._phi[s]=null;if(Mo._rq) Mo._rq[s]=null;}
+      else{if(Mo._phi) Mo._phi[s]=null;if(Mo._rq) Mo._rq[s]=null;
+        // a free hand (holding nothing) turns its palm toward the other hand, as people hold their arms
+        // (arms up in a dead bug, forward, overhead, down at the sides); a forearm along the shoulders keeps its turn
+        const ax=rr.r2.clone().normalize(),aw=ax.clone().applyQuaternion(Wl),so=s==="L"?"R":"L";
+        const inw=wpos("uarm"+so).sub(wpos("uarm"+s)).normalize();
+        // dumbbell fly (the coach asked): the palms keep facing up / in all the way, the dumbbells lying along the
+        // body - toward the ceiling with the arms open, toward each other at the top - never turning over
+        if(cfg.fly) inw.add(new T.Vector3(0,1.2,0)).normalize();
+        const ip=inw.addScaledVector(aw,-inw.dot(aw)),il=cfg.fly?1:ip.length();
+        if(il>0.35){ip.normalize();const Np=v(HAND_N[s]).applyQuaternion(Wl);Np.addScaledVector(aw,-Np.dot(aw)).normalize();
+          const phi=Math.atan2(aw.dot(new T.Vector3().crossVectors(Np,ip)),Np.dot(ip))*Math.min(1,(il-0.35)/0.25);
+          Qh2=Wl.clone().multiply(new T.Quaternion().setFromAxisAngle(ax,phi));
+          W[L[1]+s]=Wl.clone().multiply(new T.Quaternion().setFromAxisAngle(ax,Math.max(-1.66,Math.min(1.66,phi*0.5))));}}
       W[L[2]+s]=Qh2;}
     else {// feet: flat on what they stand on, pointed when free; a free foot close to the floor turns flat too
       const nf=cfg.g&&t.w<0.5?Math.max(0,Math.min(1,(GROUND()+24-r.Wp.y)/14)):0;
-      const thF=footAngle(Wl,rr,new T.Vector3(0,1,0),nf),th=t.c?thF+(footAngle(Wl,rr,v(t.c.n||[0,1,0]),1)-thF)*t.w:thF;
+      const thF=footAngle(Wl,rr,new T.Vector3(0,1,0),nf),th=(t.c?thF+(footAngle(Wl,rr,v(t.c.n||[0,1,0]),1)-thF)*t.w:thF)+(t.toe||0)*t.w;
       W[L[2]+s]=new T.Quaternion().setFromAxisAngle(rr.hr.clone().applyQuaternion(Wl).normalize(),th).multiply(Wl);
-      if(t.c&&t.c.t==="flat") W[L[2]+s]=soleFix(W[L[2]+s],v(t.c.n||[0,1,0]),t.w);}
+      if(t.c&&t.c.t==="flat"&&!t.toe) W[L[2]+s]=soleFix(W[L[2]+s],v(t.c.n||[0,1,0]),t.w);}
     // the end bone's world position follows from the solved joint (needed by endLowest before the pose is applied)
     t.endPos=r.Wp.clone();
   };
@@ -3414,20 +3524,53 @@ function poseModel(Mo,k,cfg){
   if(cfg.g){const pen=GROUND()-lowestPoint(Mo);
     if(pen>0.2){d.y+=pen;B.root.position.y+=pen/MS;Mo.grp.updateMatrixWorld(true);solveLimbs();}}
   // fingers: closed around a bar / ring / pole, open on the floor, relaxed when free
+  // (knuckles and middle joints: around a bar the fingers go over the top and down its far side)
   for(const s of ["L","R"]){const fb=B["fing"+s];if(!fb) continue;const t=tg["uarm"+s],grip=t.c&&(t.c.t==="bar"||t.c.t==="ring"||t.c.t==="pole");
-    // a barbell, dumbbell or kettlebell in the hands: the fingers wrap all the way round the handle
-    const held=cfg.grip&&!(t.c&&(t.c.t==="flat"||t.c.t==="wall"));
-    if(Mo.uCurl) Mo.uCurl.value[s==="L"?"x":"y"]=held?1:0;
-    const th=held?0:grip?0.3+1.45*t.w:(t.c&&(t.c.t==="flat"||t.c.t==="wall")?0.3*(1-t.w)+0.05*t.w:0.3);
-    fb.quaternion.setFromAxisAngle(new T.Vector3().crossVectors(v(HAND_F[s]),v(HAND_N[s])).normalize(),th);}
+    const flat=t.c&&(t.c.t==="flat"||t.c.t==="wall"),ax=new T.Vector3().crossVectors(v(HAND_F[s]),v(HAND_N[s])).normalize();
+    // a barbell, dumbbell or kettlebell in the hands: the fingers wrap round the handle
+    const held=!grip&&cfg.grip&&!flat;
+    const gf=grip||held?gripFit(held?1.6:t.c.t==="ring"?1.6:t.c.thick?BAR_R+0.5:t.c.t==="pole"?2.2:BAR_R,s):null;
+    const th=held?gf.k:grip?0.25+(gf.k-0.25)*t.w:(flat?0.25*(1-t.w)+0.05*t.w:0.25), th2=held?gf.m:grip?0.2+(gf.m-0.2)*t.w:(flat?0.2*(1-t.w):0.2);
+    fb.quaternion.setFromAxisAngle(ax,th);if(B["ftip"+s]) B["ftip"+s].quaternion.setFromAxisAngle(ax,th2);}
   Mo.grp.updateMatrixWorld(true);
   Mo.tg=tg;Mo.d=d;Mo.side={[KL]:"L",[KR]:"R"};
+  if(window.__pen) gripProbe(Mo,tg);
 }
+// tests: how deep the fingers go into what they hold (negative = inside the ring tube / bar), per hand
+function gripProbe(Mo,tg){const T=window.THREE,m=Mo.mesh,P=m.geometry.attributes.position,v=new T.Vector3();
+  if(!Mo._fv){const SI=m.geometry.attributes.skinIndex,SW=m.geometry.attributes.skinWeight,nb=m.skeleton.bones.map(b=>b.name),out={L:[],R:[]};
+    for(const s of ["L","R"]){const ids=["fing"+s,"ftip"+s,"hand"+s].map(n=>nb.indexOf(n));
+      for(let i=0;i<SI.count;i++){let w=[0,0,0];for(let j=0;j<4;j++){const b=ids.indexOf(SI.array[i*4+j]);if(b>=0)w[b]+=SW.array[i*4+j];}const tot=w[0]+w[1]+w[2];if(tot>0.5&&i%2===0)out[s].push([i,w.indexOf(Math.max(...w))]);}}
+    Mo._fv=out;}
+  for(const s of ["L","R"]){const t=tg["uarm"+s];if(!t||!t.c||!t.w||t.w<0.9)continue;let sdf;
+    if(t.c.t==="ring"){const g=gripPoint(Mo,s),rp=ringPose(g),c=rp.c,ax=new T.Vector3(0,0,1).applyQuaternion(rp.q);
+      sdf=p=>{const d=p.clone().sub(c),h=d.dot(ax),rr=Math.hypot(d.length()**2-h*h>0?Math.sqrt(d.length()**2-h*h)-6.5:-6.5,h);return rr-1.6;};}
+    else if(t.c.t==="bar"){const c=new T.Vector3(...t.c.p),ax=new T.Vector3(...(t.c.ax||[0,0,1])).normalize(),R=t.c.thick?BAR_R+0.5:BAR_R;
+      {const g=gripPoint(Mo,s),d=g.p.clone().sub(c);d.addScaledVector(ax,-d.dot(ax));const q=new T.Quaternion();Mo.bones["hand"+s].getWorldQuaternion(q);
+       window.__off=(window.__off||[]);window.__off.push([d.dot(new T.Vector3(...HAND_F[s]).applyQuaternion(q)),d.dot(new T.Vector3(...HAND_N[s]).applyQuaternion(q)),d.length(),t.sup||0]);}
+      sdf=p=>{const d=p.clone().sub(c);d.addScaledVector(ax,-d.dot(ax));return d.length()-R;};}
+    else continue;
+    const lo=[9,9,9],n=[0,0,0],cnt=[0,0,0];for(const [i,g] of Mo._fv[s]){v.fromBufferAttribute(P,i);m.boneTransform(i,v);v.applyMatrix4(m.matrixWorld);const x=sdf(v);if(x<lo[g])lo[g]=x;if(x<-0.2)n[g]++;cnt[g]++;}
+    window.__pen.push({s,t:t.c.t,min:Math.min(...lo),lo,inside:(n[0]+n[1]+n[2])/(cnt[0]+cnt[1]+cnt[2]),ins:n.map((x,i)=>x/cnt[i]),gap:lo});}}
+// where the ring hangs for a hand (centre, orientation; torus axis = local z, lower tube = local -y):
+// hanging / pulling, the ring tilts with the hand so its lower tube runs right across the fingers; pressing down on
+// it (support), the ring stands across the fingers around the wrist with the tube under the heel of the palm
+function ringPose(g){const T=window.THREE,up=new T.Vector3(0,1,0);
+  const sp=g.fgw?0:Math.max(0,Math.min(1,(-g.n.y-0.3)/0.5))*Math.max(0,Math.min(1,(0.25-g.f.y)/0.35));
+  let c1=null,q1=null;
+  if(g.ax){const a=g.ax.clone().normalize(),u=up.clone().addScaledVector(a,-up.dot(a));if(u.lengthSq()>1e-3){u.normalize();
+    c1=g.p.clone().addScaledVector(u,6.5);q1=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(a,u,new T.Vector3().crossVectors(a,u)));}}
+  const hf=new T.Vector3(g.f.x,0,g.f.z).normalize(),c2=g.p.clone().add(new T.Vector3(0,6.5,0)).addScaledVector(hf,-4.5);
+  const ax2=hf.lengthSq()>1e-3?hf:new T.Vector3(1,0,0),q2=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),ax2);
+  if(!c1) return {c:c2,q:q2,sp:1};
+  const e=sp*sp*(3-2*sp);return {c:c1.lerp(c2,e),q:q1.slerp(q2,e),sp};}
 // where a hand holds something: just in front of the palm, inside the closed fingers (world)
 function gripPoint(Mo,s){const T=window.THREE,q=new T.Quaternion(),p=new T.Vector3();Mo.bones["hand"+s].getWorldQuaternion(q);Mo.bones["hand"+s].getWorldPosition(p);
   const n=new T.Vector3(...HAND_N[s]).applyQuaternion(q);
-  if(Mo.gOff) return {p:p.add(Mo.gOff[s].clone().applyQuaternion(q).multiplyScalar(MS)),n,f:new T.Vector3(...HAND_F[s]).applyQuaternion(q)};
-  return {p:p.add(new T.Vector3(...PALM[s]).applyQuaternion(q).multiplyScalar(MS)).addScaledVector(n,2.4),n,f:new T.Vector3(...HAND_F[s]).applyQuaternion(q)};}
+  if(REST&&!window.__oldgrip){const g=gripFit(1.6,s),fw=(Mo.tg&&Mo.tg["uarm"+s]&&Mo.tg["uarm"+s].fgw)||0,F=new T.Vector3(...HAND_F[s]).normalize(),N=new T.Vector3(...HAND_N[s]).normalize();
+    const c=g.c.clone().lerp(F.clone().multiplyScalar(window.__fgf||4.5).addScaledVector(N,window.__fgn||3.6).add(new T.Vector3(...PALM[s]).projectOnVector(new T.Vector3().crossVectors(F,N))),fw);
+    return {p:p.clone().add(c.applyQuaternion(q).multiplyScalar(MS)),n,f:new T.Vector3(...HAND_F[s]).applyQuaternion(q),fgw:fw,ax:new T.Vector3().crossVectors(F,N).normalize().applyQuaternion(q)};}
+  return {p:p.add(new T.Vector3(...PALM[s]).applyQuaternion(q).multiplyScalar(MS)).addScaledVector(n,GRIPT.off),n,f:new T.Vector3(...HAND_F[s]).applyQuaternion(q)};}
 // lowest point of the body without the hands and feet (a fixed sample of vertices, skinned on the CPU)
 function lowestPoint(Mo){const T=window.THREE,m=Mo.mesh,P=m.geometry.attributes.position,v=Mo._v||(Mo._v=new T.Vector3());let lo=1e9;
   for(const i of Mo.probe){v.fromBufferAttribute(P,i);m.boneTransform(i,v);v.applyMatrix4(m.matrixWorld);if(v.y<lo)lo=v.y;}
@@ -3745,7 +3888,7 @@ function build(host,frames,opt){opt=opt||{};
   let mCfg=null;
   if(opt.model){try{Mo=makeModel(opt.model,opt.act||new Float32Array(32),opt.drawn);
     // chest presses, push-ups and flys: the chest muscle follows the arm forward (not for arms overhead)
-    if(Mo.uPecF) Mo.uPecF.value=/bench press|chest press|floor press|dumbbell press|squeeze press|svend|push-up|\bfly\b|crossover|pec deck/i.test(opt.en||"")&&!/overhead|shoulder|military|arnold|landmine|pike|handstand/i.test(opt.en||"")?1:0;scene.add(Mo.grp);mCfg=modelCfg(frames,keys,opt.model);if(/^(bb|db|kb)$/.test(opt.eq||"")) mCfg.grip=true;if(opt.eq==="bb") mCfg.bar=true;
+    if(Mo.uPecF) Mo.uPecF.value=/bench press|chest press|floor press|dumbbell press|squeeze press|svend|push-up|\bfly\b|crossover|pec deck/i.test(opt.en||"")&&!/overhead|shoulder|military|arnold|landmine|pike|handstand/i.test(opt.en||"")?1:0;scene.add(Mo.grp);mCfg=modelCfg(frames,keys,opt.model);if(/^(bb|db|kb)$/.test(opt.eq||"")) mCfg.grip=true;if(opt.eq==="bb") mCfg.bar=true;if(opt.eq==="db"&&/\bfly\b/i.test(opt.en||"")&&!/reverse|rear|cable|band|machine|pec deck/i.test(opt.en||"")) mCfg.fly=true;
     for(const s of segs) s.m.visible=false;for(const n in joints) joints[n].m.visible=false;head.visible=false;}catch(e){Mo=null;}}
   // equipment
   const GY=ILLV.GY, dyn=[], seen=new Set();
@@ -3794,7 +3937,11 @@ function build(host,frames,opt){opt=opt||{};
       if(b.position.y-r<FY) b.position.y=FY+r;scene.add(b);return;}
     if(EQ_==="bs"||/bosu/i.test(EN_)){// bosu: a blue dome on a black base
       const g=new T.Group(),d=new T.Mesh(new T.SphereGeometry(31,32,16,0,Math.PI*2,0,Math.PI/2),ballMat),bs=new T.Mesh(new T.CylinderGeometry(31,31,3,32),mPad);
-      d.scale.y=Math.max(0.45,(-q.y-FY-3)/31);d.position.y=3;bs.position.y=1.5;g.add(d,bs);g.position.set(cx,FY,0);scene.add(g);return;}
+      d.scale.y=Math.max(0.45,(-q.y-FY-3)/31);d.position.y=3;bs.position.y=1.5;
+      // the coach asked: exercises done on the flat side (calf raise, push-up, mountain climber) show the bosu upside
+      // down - dome on the floor, the flat black platform on top where the feet / hands are
+      if(/calf raise|push-up|mountain climber/i.test(EN_)){const top=-q.y-FY;d.scale.y=Math.max(0.45,(top-3)/31);d.rotation.x=Math.PI;d.position.y=top-3;bs.position.y=top-1.5;}
+      g.add(d,bs);g.position.set(cx,FY,0);scene.add(g);return;}
     if(/sled/i.test(EN_)){// sled: a low steel base with two upright handles
       staticBox(cx,FY+4,0,q.w,8,44,mDark);for(const dz of [-16,16]) staticBox(cx-q.w/2+6,FY+40,dz,4,72,4,mDark);staticBox(cx-q.w/2+6,FY+74,0,4,4,36,mDark);
       for(const dz of [-12,12]) staticCyl([cx-10,FY+12,dz],[cx-10,FY+20,dz],9);return;}
@@ -4145,7 +4292,7 @@ function build(host,frames,opt){opt=opt||{};
       show(sec){playing=false;cancelAnimationFrame(raf);const f=frameAt(sec);if(Mo)Mo.uTime.value=sec;pose(f);renderer.render(scene,cam);return f;},
       render(){renderer.render(scene,cam);},cam3(){return {az,el,dist,ctr};},setCam(a,e,d){if(a!=null) az=a;if(e!=null) el=e;if(d!=null) dist=d;camUpdate();},
       setFix(f){opt.fix=f;keys.splice(0,keys.length,...keys0.map(k=>JSON.parse(JSON.stringify(k))));applyFix();
-        if(Mo&&opt.model){mCfg=modelCfg(frames,keys,opt.model);if(/^(bb|db|kb)$/.test(opt.eq||"")) mCfg.grip=true;if(opt.eq==="bb") mCfg.bar=true;}}},
+        if(Mo&&opt.model){mCfg=modelCfg(frames,keys,opt.model);if(/^(bb|db|kb)$/.test(opt.eq||"")) mCfg.grip=true;if(opt.eq==="bb") mCfg.bar=true;if(opt.eq==="db"&&/\bfly\b/i.test(opt.en||"")&&!/reverse|rear|cable|band|machine|pec deck/i.test(opt.en||"")) mCfg.fly=true;}}},
     // for tests: show one moment of the timeline from a chosen angle
     shot(sec,a,e){playing=false;cancelAnimationFrame(raf);if(a!=null){az=a;el=e;camUpdate();}pose(frameAt(sec));renderer.render(scene,cam);return cv.toDataURL("image/png");},
     // for tests: the model's elbow angles (degrees, 180 = straight) at one moment
@@ -4328,13 +4475,13 @@ let CATS = {};           // your own category for built-in exercises: {id: "grou
 let EX = [], BYID = {};
 // own exercises the coach wrote that the library now has in full (picture, 3D, how-to): they open as the library one
 const OWNAS = [[/סומו/, /סמית|סמיט|smith/i, "smith-machine-sumo-squat"]];
-const ownAs = c => { const n = String(c.he || ""); const r = OWNAS.find(([a, b]) => a.test(n) && b.test(n)); return r ? r[2] : null; };
+const ownAs = c => { if (c.as) return c.as; const n = String(c.he || ""); const r = OWNAS.find(([a, b]) => a.test(n) && b.test(n)); return r ? r[2] : null; };
 function rebuild(){
   EX = BASE.concat(CUSTOM.filter(c => !ownAs(c)).map(c => ({...c, own:true})));
   BYID = {};
   for (const e of EX){
     if (e.he0 === undefined){ e.he0 = e.he; e.g0 = e.g; e.sub0 = e.sub; }
-    e.he = (!e.own && NAMES[e.id]) || e.he0; e._hay = null;
+    e.he = (!e.own && NAMES[e.id]) || e.he0; e._hay = null; e._sim = null;
     const cg = !e.own && CATS[e.id] && String(CATS[e.id]).split("."), G = cg && GROUPS.find(x => x.k === cg[0]);
     if (G && G.subs[cg[1]]){ e.g = cg[0]; e.sub = cg[1]; } else { e.g = e.g0; e.sub = e.sub0; }
     BYID[e.id] = e;
@@ -4570,7 +4717,7 @@ function renderFilters(){
 // search: every word must match; final Hebrew letters and common prefixes (ב, ה, ו, ל, כ, ש) are ignored
 const FIN = {"ך":"כ","ם":"מ","ן":"נ","ף":"פ","ץ":"צ"};
 const norm = s => String(s||"").toLowerCase().replace(/[ךםןףץ]/g, c => FIN[c]).replace(/צ['׳]/g,"ש").replace(/([גז])['׳]/g,"$1").replace(/[׳״'"`\-–.,()]/g," ").replace(/\s+/g," ").trim();
-const SYN = {"הלו":"הילה","הלואו":"הילה","היילו":"הילה","הילו":"הילה","מכשיר":"מכונ","מכשירימ":"מכונ","מכונה":"מכונ","משקולת":"משקול","דמבל":"משקול","דמבלס":"משקול","בר":"מוט","גומיה":"גומי","גומיות":"גומי","קטלבלס":"קטלבל","טבעת":"טבעות","כבל":"כבל","פולי":"פולי"};
+const SYN = {"מכרע":"לאנג","מכרעימ":"לאנג","אחורי":"אחור","קדמי":"קדימ","לאנצ":"לאנג","לאנצימ":"לאנג","לאנגימ":"לאנג","לנג":"לאנג","בוקס":"קופס","קופסא":"קופס","עליות":"עלי","סטפ":"עלי","פליי":"פרפר","הלו":"הילה","הלואו":"הילה","היילו":"הילה","הילו":"הילה","מכשיר":"מכונ","מכשירימ":"מכונ","מכונה":"מכונ","משקולת":"משקול","דמבל":"משקול","דמבלס":"משקול","בר":"מוט","גומיה":"גומי","גומיות":"גומי","קטלבלס":"קטלבל","טבעת":"טבעות","כבל":"כבל","פולי":"פולי"};
 // other names people search by (per body area · sub-category)
 const ALIAS = {"aero.mach":"אירובי קרדיו סיבולת מכשירי קרדיו aerobic cardio", "aero.run":"אירובי קרדיו ריצה סיבולת aerobic cardio running", "chest.fly":"קירוב אופקי קירוב כתפיים פק דק פרפר horizontal adduction", "shoulders.rear":"הרחקה אופקית כתף אחורית horizontal abduction",
   // movement words (what the joint does), so a search by movement lands in the right area
@@ -4632,6 +4779,30 @@ function tokOk(t, hay){
 }
 const skel = x => x.replace(/[אוי]/g, ""), SKEL = new Map();
 function skelHay(h){ let v = SKEL.get(h); if (v == null){ v = skel(h); SKEL.set(h, v); } return v; }
+// the coach asked: tell when an exercise of my own is already in the library under another wording
+// ("לאנצ'ים על בוקס" / "בעמידה, מכרע על קופסה"): the words of each name are looked up in the other (with the
+// library's other names, synonyms, prefix letters and spelling without vowel letters); both ways must mostly agree
+function simEx(he, en, eq){
+  const SKIP = new Set(["על","כנגד","עמ","עם","בעמידה","בשכיבה","בישיבה"].map(norm)), eqw = new Set(norm(Object.values(EQ).join(" ") + " משקולת משקולות").split(" "));
+  const toks = s => qtoks(String(s || "").replace(/['׳`]/g, "")).filter(t => t.length > 1 && !SKIP.has(t));
+  const own = toks(he + " " + (en || "")); if (!own.length) return [];
+  const ownHay = norm(String(he + " " + (en || "") + " " + (EQ[eq] || "") + " " + (EQALIAS[eq] || "")).replace(/['׳`]/g, ""));
+  const out = [];
+  for (const e of BASE){
+    if (!e._hay){ e._hay = hayOf(e); e._hay0 = e._hay.replace(/ /g,""); }
+    // every word the coach wrote (or nearly) is in the library exercise's names
+    const a = own.filter(t => tokOk(t, e._hay)).length / own.length; if (a < 0.75) continue;
+    // and the library name's movement words (after the position, without the equipment) are in the coach's name
+    const mv = toks(String(e.he).split(",").slice(-1)[0]).filter(t => !eqw.has(t)); if (!mv.length) continue;
+    const b = mv.filter(t => tokOk(t, ownHay)).length / mv.length; if (b < 0.3) continue;
+    // a different joint movement (פשיטת ברך / כפיפת ברך) is a different exercise
+    const MV = ["פשיטת","כפיפת","הרחקת","קירוב","סיבוב"].map(norm), mo = MV.filter(w => ownHay.includes(w));
+    if (mo.length && MV.some(w => !mo.includes(w) && norm(e.he).includes(w))) continue;
+    out.push({e, s: a + b + (eq && e.eq === eq ? 0.3 : 0) - e.he.length / 400});
+  }
+  return out.sort((x, y) => y.s - x.s).slice(0, 4).map(x => x.e);
+}
+const simOf = c => c._sim || (c._sim = simEx(c.he, c.en, c.eq));
 function matchQ(e, toks){ if (!e._hay){ e._hay = hayOf(e); e._hay0 = e._hay.replace(/ /g,""); } if (toks.every(t => tokOk(t, e._hay))) return true; const j = toks.join(""); return toks.length > 1 && j.length > 3 && e._hay0.includes(j); }
 // how well an exercise fits the words typed: words found in its name count most, then its own search words
 // ("בקרוס" also counts as "קרוס": Hebrew prefix letters)
@@ -4675,7 +4846,7 @@ function card(e){
   return `<li><div class="ex${on?" on":""}${e.own?" sw":""}">${e.own?`<button type="button" class="swdel" data-act="askdelown" data-id="${esc(e.id)}" aria-label="מחק את ${esc(e.he)}">מחק</button>`:""}<button type="button" class="exb${e.own?"":" hasth"}" data-act="info" data-id="${esc(e.id)}">
     ${e.own?"":`<img class="exth" src="ex/${esc(e.id)}.webp?v=4" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('hasth');this.remove()">`}<span class="exx"><span class="exl"><span class="exn fit1">${esc(e.he)}</span>${e.en?`<bdi class="exe exi" dir="ltr">${esc(e.en)}</bdi>`:""}</span>
     ${e.cue?`<span class="exc">${esc(e.cue)}</span>`:""}
-    <span class="exm">${e.own?`<span class="tag own">שלי</span>`:""}<span class="more">הסבר והדמיה ›</span></span></span></button>
+    <span class="exm">${e.own?`<span class="tag own">שלי</span>${simOf(e).length?`<span class="tag dup">כפול?</span>`:""}`:""}<span class="more">הסבר והדמיה ›</span></span></span></button>
     <button type="button" class="plus" data-act="toggle" data-id="${esc(e.id)}" aria-pressed="${on}" aria-label="${on?"הסר מהתוכנית":"הוסף לתוכנית"}: ${esc(e.he)}">${on?"✓":"+"}</button></div></li>`;
 }
 
@@ -5573,6 +5744,7 @@ function openInfo(id){
   openModal(`<div class="dhead" data-act="cancel" role="button" tabindex="0" aria-label="סגירה" style="cursor:pointer"><div style="min-width:0;flex:1"><h2 class="fit1">${esc(e.he)}</h2>${e.en?`<div class="exe">${esc(e.en)}</div>`:""}</div><button type="button" class="xbtn dclose" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
     <div class="dbody">
       ${e.own?`<div class="dtags"><span class="tag own">שלי</span></div><div class="dsec"><button type="button" class="ghost cnbbtn" data-act="ownnb" data-id="${esc(id)}">✎ מחברת</button><div class="nbth" id="d-nbth" data-act="ownnb" data-id="${esc(id)}"></div></div>`:""}
+      ${e.own && simOf(e).length ? `<div class="dsec dupbox"><h3>אולי כבר קיים בספרייה</h3>${simOf(e).map(c => `<div class="duprow"><button type="button" class="alt" data-act="open" data-id="${esc(c.id)}">${esc(c.he)}</button><button type="button" class="ghost" data-act="ownsame" data-id="${esc(id)}" data-to="${esc(c.id)}">זה אותו תרגיל</button></div>`).join("")}</div>` : ""}
       ${e.own ? `<div class="td tdempty"></div>` : ill}
       <div class="vidrow"><span>${fr||e.own?"":"אין הדמיה לתרגיל הזה"}</span><a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">סרטוני ביצוע ביוטיוב ↗</a></div>
       ${e.own ? `
@@ -5703,6 +5875,7 @@ function openCustom(g0, toProg){
   openModal(`<h2>תרגיל משלי</h2>
     <form id="cform" class="mbox" style="padding:0;border:0;max-height:none;overflow:visible">
       <label>שם התרגיל<input id="c-he" placeholder="תנוחה, תנועה כנגד ציוד. למשל: בעמידה, כפיפת מרפקים כנגד מוט"></label>
+      <div class="dupbox" id="c-sim" hidden></div>
       <label>שם באנגלית (לא חובה)<input id="c-en" dir="ltr"></label>
       <div class="g2"><label>קבוצת שריר<select id="c-g">${groupOpts}</select></label>
         <label>תת-קטגוריה<select id="c-sub">${subOpts(gk, sk)}</select></label></div>
@@ -5717,6 +5890,12 @@ function openCustom(g0, toProg){
   const nbShow = () => nbThumbs($("c-nbth"), draft.nb);
   $("c-nb").addEventListener("click", () => openNotes({obj:draft, title:$("c-he").value.trim() || "תרגיל משלי", done:nbShow}));
   $("c-g").addEventListener("change", () => { $("c-sub").innerHTML = subOpts($("c-g").value, ""); });
+  let simT = 0;
+  const simShow = () => { const box = $("c-sim"); if (!box) return; const he = $("c-he").value.trim(), en = $("c-en").value.trim();
+    const L = he.length + en.length > 2 ? simEx(he, en, $("c-eq").value) : [];
+    box.hidden = !L.length; box.innerHTML = L.length ? `<h3>כבר בספרייה</h3><div class="alts">${L.map(c => `<button type="button" class="alt" data-act="${toProg ? "simadd" : "open"}" data-id="${esc(c.id)}">${esc(c.he)}</button>`).join("")}</div>` : ""; };
+  ["c-he","c-en"].forEach(i => $(i).addEventListener("input", () => { clearTimeout(simT); simT = setTimeout(simShow, 250); }));
+  $("c-eq").addEventListener("change", simShow);
   $("cform").addEventListener("submit", ev => {
     ev.preventDefault();
     const drawn = nbHas(draft.nb);
@@ -6535,6 +6714,10 @@ document.addEventListener("click", ev => {
     case "askdelT": askDelT(b.dataset.id); break;
     case "askdelown": { const e = BYID[b.dataset.id]; openModal(`<h2>למחוק את ${esc(e ? e.he : "התרגיל")}?</h2>
       <div class="macts"><button type="button" class="danger arm" data-act="delown" data-id="${esc(b.dataset.id)}">מחק</button><button type="button" class="ghost" data-act="cancel">ביטול</button></div>`); break; }
+    case "simadd": { const e = BYID[b.dataset.id]; if (!e || !cur()) break; closeModal(); if (!inDay(e.id)) toggle(e.id); renderPicker(); renderPanel(); toast(`${e.he} נוסף לתוכנית`); break; }
+    case "ownsame": { // the coach's own exercise is a library one: it opens as that one everywhere (programs too)
+      const c = CUSTOM.find(c => c.id === b.dataset.id), to = BYID[b.dataset.to]; if (!c || !to) break;
+      c.as = to.id; rebuild(); saveCustom(); closeModal(); renderAll(); toast(`${c.he} ← ${to.he}`); break; }
     case "delown": { // your own exercise: first tap asks, second deletes it from the library (programs keep their copy)
       if (!b.classList.contains("arm")){ b.classList.add("arm"); b.textContent = "למחוק את התרגיל?"; break; }
       const id = b.dataset.id, e = BYID[id]; CUSTOM = CUSTOM.filter(c => c.id !== id); rebuild(); saveCustom();
@@ -6738,7 +6921,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797540275";
+const APPV = "1797541217";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
