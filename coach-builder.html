@@ -1306,13 +1306,14 @@ function rowPair(base,len,legLen,R0,opt){opt=opt||{};let R=R0;
     if(opt.ring) o.pr.push(ring("W",60)); else o.pr.push(bar(end?"W":R));
     return X(o,opt.extra);};
   const aF=chestA(); R=handAt(aF);            // the bar sits exactly where the hand is at the finish
-  const a0=best(54);return [fr(a0),fr(aF,true)];
+  const a0=best(opt.d0||54);return [fr(a0),fr(aF,true)];
 }
 const ROW_UP=rowPair([150,200],123,73,[133,66]);
 const ROW_BK=rowPair([135,163],87,37,[118,112],{extra:{}});
 const ROW_ST=rowPair([165,200],123,73,[105,132]);
 const ROW_FE=rowPair([170,165],123,73,[100,118],{pr:[box(150,168.5,40)]});
-const RROW=(base,R,opt)=>rowPair(base,123,73,R,X(opt,{ring:true}));
+// rings: the start hangs with the arms long and straight (the model's arm is longer than the drawing's 54)
+const RROW=(base,R,opt)=>rowPair(base,123,73,R,X(opt,{ring:true,d0:58}));
 
 // ---------- core with rings / misc ----------
 const RPL=pushups([20,186],200,22,{fring:true})[0];
@@ -2863,7 +2864,10 @@ function addCurl(sh,cu){if(!cu) return;Object.assign(sh.uniforms,{uCurl:cu.uCurl
  #define JEXP mix(12.0,6.0,uPecF)
  {vec4 pu=vec4(0.0),po=vec4(0.0);float wu=0.0,wo=0.0,sL=0.0;${["x","y","z","w"].map(acc).join("")}
   if(wu>0.02&&wo>0.02&&wu+wo>0.97){vec3 J=sL>0.0?uJL:uJR;vec3 a=po.xyz/wo-J,b=pu.xyz/wu-J;float t=pow(wu/(wu+wo),JEXP);vec3 m=mix(a,b,t);
-   if(length(m)>1e-3) transformed=(bindMatrixInverse*vec4(J+normalize(m)*mix(length(a),length(b),t),1.0)).xyz;}
+   // only round the shoulder itself: skin further away (the lats down the side) is not swept round the joint,
+   // which pulled it out into a huge wing with the arms overhead
+   if(length(m)>1e-3){float fz=1.0-smoothstep(8.0,15.0,length(a));
+    transformed=mix(transformed,(bindMatrixInverse*vec4(J+normalize(m)*mix(length(a),length(b),t),1.0)).xyz,fz);}}
   // the chest muscle in front of and below the shoulder is fixed to the upper arm bone: when the arm rises it is
   // drawn up after it (part of the way, less the further from the joint) and wraps into the arm, instead of the
   // arm rising out of the top of a chest that stays put
@@ -2891,25 +2895,37 @@ void curlBend(vec3 p,vec3 n,out vec3 po,out vec3 no){po=p;no=n;
 // middle of the upper arm does not follow the forearm (its share goes to the upper arm)
 function fixArmWeights(M){if(M.geo._armfix) return;M.geo._armfix=1;const B=n=>M.meta.bones.find(b=>b.name===n),I=n=>M.meta.bones.findIndex(b=>b.name===n);
   const P=M.geo.attributes.position,SI=M.geo.attributes.skinIndex.array,SW=M.geo.attributes.skinWeight.array;
+  // which muscle every vertex is on (from the muscle map picture): the lats / serratus are found by the muscle itself
+  let GV=null;try{const im=M.grp&&M.grp.image,UV=M.geo.attributes.uv;if(im&&UV){const cv=document.createElement("canvas");cv.width=im.width;cv.height=im.height;
+    const cx=cv.getContext("2d");cx.drawImage(im,0,0);const px=cx.getImageData(0,0,im.width,im.height).data;GV=new Uint8Array(P.count);
+    for(let i=0;i<P.count;i++){const x=Math.min(im.width-1,Math.max(0,Math.floor(UV.getX(i)*im.width))),y=Math.min(im.height-1,Math.max(0,Math.floor((1-UV.getY(i))*im.height)));GV[i]=px[(y*im.width+x)*4];}}}catch(e){GV=null;}
+  const GI=n=>M.meta.groups.indexOf(n),G_LAT=GI("lats"),G_SER=GI("serratus");
   for(const s of ["L","R"]){const u=I("uarm"+s),f=I("farm"+s),h=I("hand"+s),a=B("uarm"+s).head,e=B("farm"+s).head;if(u<0||f<0) continue;
     const d=[e[0]-a[0],e[1]-a[1],e[2]-a[2]],L2=d[0]*d[0]+d[1]*d[1]+d[2]*d[2];
     for(let i=0;i<P.count;i++){let ju=-1,mv=0;for(let j=0;j<4;j++){if(SI[i*4+j]===u) ju=j;}if(ju<0) continue;
       const tt=((P.getX(i)-a[0])*d[0]+(P.getY(i)-a[1])*d[1]+(P.getZ(i)-a[2])*d[2])/L2;if(tt>0.6) continue;
       for(let j=0;j<4;j++) if(SI[i*4+j]===f||SI[i*4+j]===h){mv+=SW[i*4+j];SW[i*4+j]=0;}SW[i*4+ju]+=mv;}
-    // the side of the back (lats) below the armpit, away from the arm itself, does not follow the raised upper arm,
-    // or the back flares out into a huge wing when the arms go up (face pull, overhead work)
-    const c=I("chest");if(c>=0) for(let i=0;i<P.count;i++){let ju=-1;for(let j=0;j<4;j++){if(SI[i*4+j]===u) ju=j;}if(ju<0||SW[i*4+ju]<0.01) continue;
-      const x=P.getX(i)-a[0],y=P.getY(i)-a[1],z=P.getZ(i)-a[2],tt=(x*d[0]+y*d[1]+z*d[2])/L2;if(tt>0.5) continue;
-      const px=x-d[0]*tt,py=y-d[1]*tt,pz=z-d[2]*tt,r=Math.hypot(px,py,pz),dy=-y;
-      const sm=(e0,e1,v)=>{const t=Math.min(1,Math.max(0,(v-e0)/(e1-e0)));return t*t*(3-2*t);};
-      const k=0.9*sm(3,14,r)*sm(-3,10,dy)*sm(2,-7,z);if(k<0.01) continue;
-      const mv=SW[i*4+ju]*k;SW[i*4+ju]-=mv;let jc=-1;for(let j=0;j<4;j++) if(SI[i*4+j]===c) jc=j;
-      if(jc<0){let lo=0;for(let j=1;j<4;j++) if(SW[i*4+j]<SW[i*4+lo]) lo=j;if(lo===ju){SW[i*4+ju]+=mv;continue;}SW[i*4+ju]+=SW[i*4+lo];SI[i*4+lo]=c;SW[i*4+lo]=0;jc=lo;}
-      SW[i*4+jc]+=mv;}
-    // and the lats lower down hang on the chest, not the collarbone, so a shrug does not lift them out sideways
-    const cl=I("clav"+s);if(c>=0&&cl>=0) for(let i=0;i<P.count;i++){const y=a[1]-P.getY(i),z=P.getZ(i)-a[2];if(y<6||z>-1) continue;
-      let jl=-1,jc=-1;for(let j=0;j<4;j++){if(SI[i*4+j]===cl) jl=j;if(SI[i*4+j]===c) jc=j;}if(jl<0||jc<0) continue;
-      const t=Math.min(1,(y-6)/10)*Math.min(1,-z/4)*0.8,mv=SW[i*4+jl]*t;SW[i*4+jl]-=mv;SW[i*4+jc]+=mv;}}
+    // the side of the trunk below the armpit (lats, serratus) belongs to the trunk, not the arm: in the model's rest
+    // pose the arm hangs close beside it, so it carried arm / collarbone weight and was pulled out into a huge wing
+    // whenever the arms went up (pull-up, face pull, overhead work). Skin inside the arm's line stays on the chest.
+    const c=I("chest"),cl=I("clav"+s);if(c<0) continue;const sg=a[0]>0?1:-1;
+    const sm=(e0,e1,v)=>{const t=Math.min(1,Math.max(0,(v-e0)/(e1-e0)));return t*t*(3-2*t);};
+    for(let i=0;i<P.count;i++){const x=P.getX(i)*sg,y=P.getY(i);if(x<4||y<96||y>a[1]+2) continue;
+      // the arm's inner edge at this height (the arm runs from the shoulder down and out to the elbow)
+      const ax=a[0]*sg+(a[1]-y)*((e[0]-a[0])*sg)/Math.max(1,a[1]-e[1])-4.5;
+      let k=sm(ax+1,ax-3,x)*sm(a[1]+1,a[1]-7,y);
+      // lats and serratus run from the trunk up into the armpit: they stay with the trunk (stretched toward the arm),
+      // all but the last bit next to the arm bone
+      if(GV&&(GV[i]===G_LAT||GV[i]===G_SER)){const X=P.getX(i)-a[0],Y=y-a[1],Z=P.getZ(i)-a[2],tt=(X*d[0]+Y*d[1]+Z*d[2])/L2,
+        r=Math.hypot(X-d[0]*tt,Y-d[1]*tt,Z-d[2]*tt);k=Math.max(k,tt>0.02&&r<5.5?sm(3,5.5,r)*0.9:0.97);}
+      if(k<0.01) continue;
+      let jc=-1,mv=0;for(let j=0;j<4;j++){const b2=SI[i*4+j];if(b2===c) jc=j;else if(b2===u||b2===cl||b2===f||b2===h){const w=SW[i*4+j]*k;SW[i*4+j]-=w;mv+=w;}}
+      if(mv<1e-4) continue;
+      if(jc<0){let lo=-1;for(let j=0;j<4;j++){const b2=SI[i*4+j];if(b2!==u&&b2!==cl&&b2!==f&&b2!==h&&(lo<0||SW[i*4+j]<SW[i*4+lo])) lo=j;}
+        if(lo<0){for(let j=0;j<4;j++) if(lo<0||SW[i*4+j]<SW[i*4+lo]) lo=j;}
+        // the slot given up keeps its weight on its own bone only if it is the trunk's; otherwise it joins the move
+        const b2=SI[i*4+lo];if(b2!==c){mv+=SW[i*4+lo];SI[i*4+lo]=c;SW[i*4+lo]=0;}jc=lo;}
+      SW[i*4+jc]+=mv;}}
   M.geo.attributes.skinWeight.needsUpdate=true;M.geo.attributes.skinIndex.needsUpdate=true;}
 function makeModel(M,act,drawn){fixArmWeights(M);
   const T=window.THREE, bones={}, list=[];
@@ -4308,8 +4324,11 @@ let CUSTOM = [];
 let NAMES = {};
 let CATS = {};           // your own category for built-in exercises: {id: "group.sub"}          // your own wording for built-in exercises: {id: name}
 let EX = [], BYID = {};
+// own exercises the coach wrote that the library now has in full (picture, 3D, how-to): they open as the library one
+const OWNAS = [[/סומו/, /סמית|סמיט|smith/i, "smith-machine-sumo-squat"]];
+const ownAs = c => { const n = String(c.he || ""); const r = OWNAS.find(([a, b]) => a.test(n) && b.test(n)); return r ? r[2] : null; };
 function rebuild(){
-  EX = BASE.concat(CUSTOM.map(c => ({...c, own:true})));
+  EX = BASE.concat(CUSTOM.filter(c => !ownAs(c)).map(c => ({...c, own:true})));
   BYID = {};
   for (const e of EX){
     if (e.he0 === undefined){ e.he0 = e.he; e.g0 = e.g; e.sub0 = e.sub; }
@@ -4318,6 +4337,7 @@ function rebuild(){
     if (G && G.subs[cg[1]]){ e.g = cg[0]; e.sub = cg[1]; } else { e.g = e.g0; e.sub = e.sub0; }
     BYID[e.id] = e;
   }
+  for (const c of CUSTOM){ const to = ownAs(c); if (to && BYID[to]) BYID[c.id] = BYID[to]; }
 }
 rebuild();
 
@@ -5992,7 +6012,8 @@ function tmAct(a){
     if (TM.st === "run"){ tmStop("pause", Math.max(0, (TM.end - Date.now())/1000)); return; }
     if (TM.st === "pause" && TM.left > 0){ tmRun(TM.left); return; }
     tmRun(TM.total); return; }                        // after איפוס or the end: again from the chosen time
-  if (a === "tmreset"){ tmRun(TM.total); return; }  // back to the full chosen time and counting again
+  // the coach asked: איפוס only puts the chosen time back and STOPS there (no automatic restart). Keep it that way.
+  if (a === "tmreset"){ tmStop("idle", TM.total); return; }
   if (a === "tmback"){ tmStop("idle", 0); TM.view = "pick"; tmRender(); return; }  // stops, back to the wheels
 }
 function ringRest(){
@@ -6715,7 +6736,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797537856";
+const APPV = "1797538510";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
