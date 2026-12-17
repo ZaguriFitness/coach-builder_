@@ -890,7 +890,9 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
   filter:drop-shadow(0 0 8px rgba(80,160,255,.9));opacity:0;animation:spv 1.5s ease-in-out infinite}
 .spchev i:nth-child(1){top:68px}.spchev i:nth-child(2){top:40px;animation-delay:.18s}.spchev i:nth-child(3){top:12px;animation-delay:.36s}
 @keyframes spv{0%{opacity:0;translate:0 12px}35%{opacity:1}70%{opacity:.15;translate:0 -6px}100%{opacity:0;translate:0 -6px}}
-#splash.drag .spchev{opacity:0}
+#splash.drag .spchev,#splash.drag .sphint{opacity:0}
+.sphint{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 5vh);text-align:center;font-family:"Rubik",system-ui,sans-serif;font-weight:600;font-size:1.05rem;letter-spacing:.04em;color:rgba(235,242,255,.82);pointer-events:none;z-index:2;transition:opacity .2s;animation:sphint 2.4s ease-in-out infinite}
+@keyframes sphint{0%,100%{opacity:.55;transform:translateY(0)}50%{opacity:1;transform:translateY(-6px)}}
 /* the app's name over the scene, like the Calisthenics opening; the scene comes closer as the bar is pushed up */
 .spbrand{position:absolute;top:calc(env(safe-area-inset-top,0px) + 7vh);left:0;right:0;display:grid;justify-items:center;gap:12px;pointer-events:none;z-index:2;
   animation:spUp .9s .15s cubic-bezier(.2,.8,.2,1) backwards}
@@ -1000,7 +1002,7 @@ body::before{opacity:.12}
 <script>try { var sk = localStorage.getItem("cb-skin"); if (sk) document.documentElement.dataset.skin = sk; } catch(e){}</script>
 </head>
 <body>
-<div id="splash" role="button" tabindex="0" aria-label="כניסה לאפליקציה: גררו את המוט למעלה"><div class="spwm" aria-hidden="true"></div><div id="sphost"></div><div class="spvig" aria-hidden="true"></div><div class="spbrand" aria-hidden="true"><img src="icons/icon-192.png" alt=""><b dir="ltr">CoachBuilder</b></div><div class="spchev" aria-hidden="true"><i></i><i></i><i></i></div></div>
+<div id="splash" role="button" tabindex="0" aria-label="כניסה לאפליקציה: גררו את המוט למעלה"><div class="spwm" aria-hidden="true"></div><div id="sphost"></div><div class="spvig" aria-hidden="true"></div><div class="spbrand" aria-hidden="true"><img src="icons/icon-192.png" alt=""><b dir="ltr">CoachBuilder</b></div><div class="spchev" aria-hidden="true"><i></i><i></i><i></i></div><div class="sphint" aria-hidden="true">החלק למעלה</div></div>
 
 <div class="app" dir="rtl">
   <header class="apphead homeonly">
@@ -6653,7 +6655,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797534029";
+const APPV = "1797534341";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
