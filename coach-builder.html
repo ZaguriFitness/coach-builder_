@@ -2910,22 +2910,20 @@ function makeModel(M,act,drawn){fixArmWeights(M);
  sd+=step(0.5,abs(floor(texture2D(gMap,vUv+vec2(0.0,dd)).r*255.0+0.5)-g0)); sd+=step(0.5,abs(floor(texture2D(gMap,vUv-vec2(0.0,dd)).r*255.0+0.5)-g0));
  diffuseColor.rgb*=1.0-0.55*min(sd,1.0);`);};
     const mesh=new T.SkinnedMesh(M.geo,mat);return finishModel(M,bones,list,mesh,mat,at,uTime,cu);}
-  const mat=new T.MeshStandardMaterial({map:M.col,normalMap:M.nor,normalScale:new T.Vector2(1.25,1.25),roughness:0.48,metalness:0,skinning:true});
+  // sculpt look, as in the Calisthenics app: dark grey clay, the working muscles lit light grey with a thin outline
+  const mat=new T.MeshStandardMaterial({map:M.col,normalMap:M.nor,normalScale:new T.Vector2(1.6,1.6),roughness:0.45,metalness:0.08,skinning:true});
   mat.onBeforeCompile=sh=>{addCurl(sh,cu);
-    sh.uniforms.gMap={value:M.grp};sh.uniforms.aMap={value:at};sh.uniforms.uTime=uTime;
-    sh.fragmentShader="uniform sampler2D gMap;\nuniform sampler2D aMap;\nuniform float uTime;\n"+sh.fragmentShader
-      .replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
- float gid=floor(texture2D(gMap,vUv).r*255.0+0.5);
- float act=texture2D(aMap,vec2((gid+0.5)/32.0,0.5)).r;
- float any=texture2D(aMap,vec2(31.5/32.0,0.5)).r;
- float pulse=0.82+0.18*sin(uTime*3.2);
- float red=clamp((diffuseColor.r-diffuseColor.b)*2.2,0.0,1.0);
- // muscles that do not work turn a pale grey-lilac (the working ones stay red), so the target stands out
- float lum=dot(diffuseColor.rgb,vec3(0.3,0.5,0.2));
- vec3 dim=vec3(0.74,0.72,0.78)*(0.62+0.55*lum);
- diffuseColor.rgb=mix(diffuseColor.rgb,dim,any*red*(1.0-act));
- diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.35,0.9,0.85)+vec3(0.06,0.0,0.0),act*red);
- totalEmissiveRadiance+=vec3(0.9,0.12,0.06)*act*red*0.32*pulse;`);
+    sh.uniforms.gMap={value:M.grp};sh.uniforms.aMap={value:at};sh.uniforms.uTime=uTime;sh.uniforms.uLit={value:0.37};
+    sh.fragmentShader="uniform sampler2D gMap;\nuniform sampler2D aMap;\nuniform float uTime;\nuniform float uLit;\nfloat gidAt(vec2 u){return floor(texture2D(gMap,u).r*255.0+0.5);}\nfloat actAt(float g){return g>30.5?0.0:texture2D(aMap,vec2((g+0.5)/32.0,0.5)).r;}\n"+sh.fragmentShader
+      .replace("#include <map_fragment>",`#include <map_fragment>
+ float lum=dot(diffuseColor.rgb,vec3(0.3,0.55,0.15));
+ float m=0.0;float d=0.8/1024.0;
+ for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){m+=actAt(gidAt(vUv+vec2(float(i),float(j))*d));}
+ m/=9.0;float hm=smoothstep(0.12,0.75,m);
+ float pulse=0.92+0.08*sin(uTime*3.2);
+ vec3 base=mix(vec3(0.045),vec3(uLit)*pulse,hm)*(0.55+0.9*lum);
+ float e=smoothstep(0.62,1.0,1.0-abs(2.0*m-1.0))*step(0.5,m);
+ diffuseColor.rgb=mix(base,vec3(0.012),e*0.6);`);
   };
   return finishModel(M,bones,list,new T.SkinnedMesh(M.geo,mat),mat,at,uTime,cu);
 }
@@ -6650,7 +6648,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797530068";
+const APPV = "1797531471";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
