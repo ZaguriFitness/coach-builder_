@@ -192,7 +192,7 @@ html::-webkit-scrollbar{display:none;width:0}
 .ith{cursor:pointer;display:grid;grid-template-columns:28px minmax(0,1fr) 68px;gap:10px;align-items:center}
 .itbtns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .itbtns .donebtn{padding:5px 12px;font-size:.8rem}
-.itth{box-sizing:border-box;width:68px;height:68px;padding:3px;border-radius:14px;object-fit:contain;background:#F3EBDD;border:4px solid #1d1d20;box-shadow:0 0 0 1px rgba(255,255,255,.06);cursor:pointer}
+.itth{box-sizing:border-box;width:68px;height:68px;padding:3px;border-radius:14px;object-fit:contain;background:radial-gradient(90% 90% at 50% 40%,#2a2d36,#121318);border:1px solid rgba(255,255,255,.10);box-shadow:0 0 0 1px rgba(255,255,255,.06);cursor:pointer}
 span.itth{background:none;border:0;box-shadow:none}
 .itth{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 /* the number is the handle for dragging an exercise up / down */
@@ -816,7 +816,7 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
 .it.done{box-shadow:inset 0 0 0 2px rgba(245,183,0,.55),var(--shadow);background:linear-gradient(0deg,rgba(255,229,138,.10),rgba(255,229,138,.10)),var(--card)}
 .pfoot{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
 .exb.hasth{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center}
-.exth{box-sizing:border-box;width:96px;height:96px;padding:4px;border-radius:18px;object-fit:contain;background:#F3EBDD;border:7px solid #1d1d20;box-shadow:0 0 0 1px rgba(255,255,255,.06)}
+.exth{box-sizing:border-box;width:96px;height:96px;padding:4px;border-radius:18px;object-fit:contain;background:radial-gradient(90% 90% at 50% 40%,#2a2d36,#121318);border:1px solid rgba(255,255,255,.10);box-shadow:0 0 0 1px rgba(255,255,255,.06)}
 .exx{display:block;min-width:0}
 .pksrow{display:flex;gap:8px;align-items:center}.pksrow .pksearch{flex:1 1 0!important;min-width:0}.pksrow .pksearch input{width:100%;min-width:0}.pkown{flex:none;white-space:nowrap;border-radius:999px;padding:10px 14px;font-weight:700}
 @keyframes itflash{0%,40%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:var(--shadow)}}.it.flash{animation:itflash 1.6s ease}
@@ -3938,7 +3938,7 @@ function build(host,frames,opt){opt=opt||{};
         for(const sg of [-1,1]) staticCyl([x-sg*dx*0.45,FY+4,z-sg*dz*0.45],[x-sg*dx*0.45,FY+h-6,z-sg*dz*0.45],0.8,mSteel);
         for(let i=0;i<9;i++) staticBox(x,FY+6+i*4.6,z,q.wide?22:16,4,q.wide?16:22,i===8?mSteel:mIron);
         staticCyl([x,FY+48,z],[x,FY+h-9,z],0.6,mSteel);}
-      if(q.post){// an upright from the floor to a point, with a foot
+      if(q.post&&q.post!==true){// an upright from the floor to a point, with a foot (post:true on a band is its own anchor post)
         const p=at(q.post,keys[0]),h=p.y-FY;if(h>2){staticBox(p.x,FY+h/2,p.z,q.w||6,h,q.w||6,mDark);staticBox(p.x,FY+1.5,p.z,24,3,24,mDark);}}
       if(q.beam){// a frame tube between two fixed points
         const a=at(q.beam[0],keys[0]),b=at(q.beam[1],keys[0]);staticCyl([a.x,a.y,a.z],[b.x,b.y,b.z],q.r||2.6,mDark);}
@@ -4591,7 +4591,7 @@ function inDay(id){ const d = curDay(); return d ? d.items.some(it => it.x === i
 function card(e){
   const on = inDay(e.id);
   return `<li><div class="ex${on?" on":""}${e.own?" sw":""}">${e.own?`<button type="button" class="swdel" data-act="askdelown" data-id="${esc(e.id)}" aria-label="מחק את ${esc(e.he)}">מחק</button>`:""}<button type="button" class="exb${e.own?"":" hasth"}" data-act="info" data-id="${esc(e.id)}">
-    ${e.own?"":`<img class="exth" src="ex/${esc(e.id)}.webp" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('hasth');this.remove()">`}<span class="exx"><span class="exl"><span class="exn fit1">${esc(e.he)}</span>${e.en?`<bdi class="exe exi" dir="ltr">${esc(e.en)}</bdi>`:""}</span>
+    ${e.own?"":`<img class="exth" src="ex/${esc(e.id)}.webp?v=2" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('hasth');this.remove()">`}<span class="exx"><span class="exl"><span class="exn fit1">${esc(e.he)}</span>${e.en?`<bdi class="exe exi" dir="ltr">${esc(e.en)}</bdi>`:""}</span>
     ${e.cue?`<span class="exc">${esc(e.cue)}</span>`:""}
     <span class="exm">${e.own?`<span class="tag own">שלי</span>`:""}<span class="more">הסבר והדמיה ›</span></span></span></button>
     <button type="button" class="plus" data-act="toggle" data-id="${esc(e.id)}" aria-pressed="${on}" aria-label="${on?"הסר מהתוכנית":"הוסף לתוכנית"}: ${esc(e.he)}">${on?"✓":"+"}</button></div></li>`;
@@ -5048,7 +5048,7 @@ function itemRow(it,i,list){
   const n = list.length, r = rank(it);
   const e = BYID[it.x] || {he:it.he||"תרגיל שנמחק", en:"", lvl:1};
   return `<li class="it sw${it.done?" done":""}${OPENIT.has(it)?"":" fold"}" data-i="${i}"><button type="button" class="swdel" data-act="rm" data-i="${i}" aria-label="מחק את ${esc(e.he)}">מחק</button><div class="swl"><button type="button" class="swmv" data-act="itmove" data-i="${i}">העבר</button><button type="button" class="swcp" data-act="itcopy" data-i="${i}">העתק</button></div>
-    <div class="ith" data-act="itfold" data-i="${i}" role="button" aria-expanded="${OPENIT.has(it)?"true":"false"}" aria-label="סטים, חזרות ומשקל"><span class="itn" data-act="info" data-id="${esc(it.x)}" role="button" aria-label="פתיחת התרגיל ${esc(e.he)}">${i+1}</span><span class="itt"><span class="itlink"><span class="fit1">${esc(e.he)}</span></span><span class="itbtns"><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}" aria-label="נעשה היום">${it.plan?"✓ ":""}היום</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}" aria-label="עשינו היום">${it.done?"✓ ":""}בוצע</button></span></span>${e.own||!e.id?`<span class="itth"></span>`:`<img class="itth" draggable="false" data-act="info" data-id="${esc(it.x)}" src="ex/${esc(e.id)}.webp" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'itth'}))">`}</div>
+    <div class="ith" data-act="itfold" data-i="${i}" role="button" aria-expanded="${OPENIT.has(it)?"true":"false"}" aria-label="סטים, חזרות ומשקל"><span class="itn" data-act="info" data-id="${esc(it.x)}" role="button" aria-label="פתיחת התרגיל ${esc(e.he)}">${i+1}</span><span class="itt"><span class="itlink"><span class="fit1">${esc(e.he)}</span></span><span class="itbtns"><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}" aria-label="נעשה היום">${it.plan?"✓ ":""}היום</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}" aria-label="עשינו היום">${it.done?"✓ ":""}בוצע</button></span></span>${e.own||!e.id?`<span class="itth"></span>`:`<img class="itth" draggable="false" data-act="info" data-id="${esc(it.x)}" src="ex/${esc(e.id)}.webp?v=2" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'itth'}))">`}</div>
     <div class="sets">
       <div class="shead"><span>סט</span><span>${isTL(it)?"זמן (דק')":`<button type="button" class="sunit" data-act="sunit" data-i="${i}" aria-label="החלפה בין חזרות לשניות">${isSec(it)?"שניות":"חזרות"}<i aria-hidden="true">⇅</i></button>`}</span><span>${isTL(it)?"רמה":"משקל (ק\"ג)"}</span></div>
       ${setsArr(it).map((x,si) => `<div class="srow${it.sets.length>1?" sw":""}"><span class="snum">${si+1}</span>
@@ -6655,7 +6655,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797534341";
+const APPV = "1797536115";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
