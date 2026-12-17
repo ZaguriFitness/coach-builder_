@@ -5606,14 +5606,16 @@ function openTrainee(edit){
 // own exercise. From the program's picker (toProg) it goes straight into the trainee's program as well.
 function openCustom(g0, toProg){
   if (typeof g0 !== "string") g0 = null;
-  const gk = g0 || F.g || "legs", sk = g0 ? "" : F.sub, G = GROUPS.find(g => g.k === gk);
-  const groupOpts = GROUPS.map(g => `<option value="${g.k}" ${g.k===gk?"selected":""}>${g.he}</option>`).join("");
+  // "אחר" (exercises outside the body areas) is a choice too: no sub-category there
+  const gk = g0 === "?" || GROUPS.some(g => g.k === g0) ? g0 : (F.g || "legs"), sk = g0 ? "" : F.sub;
+  const subOpts = (g, sel) => { const G = GROUPS.find(x => x.k === g); return G ? Object.entries(G.subs).map(([k,v])=>`<option value="${k}" ${k===sel?"selected":""}>${v}</option>`).join("") : `<option value="">—</option>`; };
+  const groupOpts = GROUPS.map(g => `<option value="${g.k}" ${g.k===gk?"selected":""}>${g.he}</option>`).join("") + `<option value="?" ${gk==="?"?"selected":""}>אחר</option>`;
   openModal(`<h2>תרגיל משלי</h2>
     <form id="cform" class="mbox" style="padding:0;border:0;max-height:none;overflow:visible">
       <label>שם התרגיל<input id="c-he" placeholder="תנוחה, תנועה כנגד ציוד. למשל: בעמידה, כפיפת מרפקים כנגד מוט"></label>
       <label>שם באנגלית (לא חובה)<input id="c-en" dir="ltr"></label>
       <div class="g2"><label>קבוצת שריר<select id="c-g">${groupOpts}</select></label>
-        <label>תת-קטגוריה<select id="c-sub">${Object.entries(G.subs).map(([k,v])=>`<option value="${k}" ${k===sk?"selected":""}>${v}</option>`).join("")}</select></label></div>
+        <label>תת-קטגוריה<select id="c-sub">${subOpts(gk, sk)}</select></label></div>
       <div class="g2"><label>ציוד<select id="c-eq">${Object.entries(EQ).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label>
         <label>רמה<select id="c-lvl">${[1,2,3].map(l=>`<option value="${l}">${LVL[l]}</option>`).join("")}</select></label></div>
       <label>סוג<select id="c-type">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label>
@@ -5624,10 +5626,7 @@ function openCustom(g0, toProg){
   const draft = {nb:[{s:[]}]};
   const nbShow = () => nbThumbs($("c-nbth"), draft.nb);
   $("c-nb").addEventListener("click", () => openNotes({obj:draft, title:$("c-he").value.trim() || "תרגיל משלי", done:nbShow}));
-  $("c-g").addEventListener("change", () => {
-    const g = GROUPS.find(x => x.k === $("c-g").value);
-    $("c-sub").innerHTML = Object.entries(g.subs).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
-  });
+  $("c-g").addEventListener("change", () => { $("c-sub").innerHTML = subOpts($("c-g").value, ""); });
   $("cform").addEventListener("submit", ev => {
     ev.preventDefault();
     const drawn = nbHas(draft.nb);
@@ -5637,7 +5636,7 @@ function openCustom(g0, toProg){
     if (drawn) c.nb = draft.nb.filter(pg => pg.s && pg.s.length);
     CUSTOM.push(c); rebuild(); saveCustom();
     if (toProg && cur()){ closeModal(); toggle(c.id); renderPicker(); renderPanel(); toast(`${he} נוסף לתוכנית`); return; }
-    F.g = c.g; F.sub = "all"; F.q = ""; $("q").value = "";
+    F.g = GROUPS.some(x => x.k === c.g) ? c.g : null; F.sub = "all"; F.q = ""; $("q").value = "";
     closeModal(); renderLibrary(); toast(`${he} נוסף לספרייה`);
   });
 }
@@ -6648,7 +6647,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797519394";
+const APPV = "1797519957";
 async function checkUpdate(){ try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
