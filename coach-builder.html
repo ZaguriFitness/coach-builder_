@@ -813,6 +813,19 @@ html.novt .modal:not([hidden]){animation:vtFadeIn .22s ease}html.novt .modal:not
 .wtx small{display:block;font-size:.62em;font-weight:600;color:var(--muted);letter-spacing:.02em;margin-top:1px}
 small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-color:var(--muted);letter-spacing:.02em}
 .subhead small.en{display:block;font-size:.72em;margin-top:2px}
+/* exercise tiles: picture in a dark circle, the name under it, add / added in the corner */
+.list.tgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (min-width:640px){.list.tgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+.tile{position:relative;height:100%;background:var(--card);border:1px solid var(--glass-b);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.tile.on{border-color:var(--accent);box-shadow:0 0 0 1.5px var(--accent),var(--shadow)}
+.tlb{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;height:100%;padding:12px 6px 12px;cursor:pointer;text-align:center;-webkit-tap-highlight-color:transparent}
+.tlim{display:grid;place-items:center;width:84%;aspect-ratio:1;border-radius:50%;overflow:hidden;background:radial-gradient(90% 90% at 50% 40%,#2a2d36,#121318);border:1px solid rgba(255,255,255,.10)}
+.tlim img{width:100%;height:100%;object-fit:contain;padding:6%;box-sizing:border-box}
+.tlim b{font-family:var(--display);font-size:1.8rem;color:#c9ccd4}
+.tln{font-weight:700;font-size:.86rem;line-height:1.25;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.tlt{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}.tlt .tag{font-size:.7rem;padding:1px 7px}
+.tlp{all:unset;box-sizing:border-box;position:absolute;top:6px;left:6px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:1rem;font-weight:700;color:var(--accent);background:rgba(0,0,0,.35);border:1.5px solid var(--accent);cursor:pointer}
+.tile.on .tlp{background:var(--accent);color:#fff}
 .gtopl .ghe{color:var(--muted);font-size:.85rem;font-weight:600}
 .deep{margin:0;padding-inline-start:20px;line-height:1.6}.deep li{margin:4px 0}ol.deep li::marker{color:var(--accent);font-weight:700}.deep.cues li::marker{color:var(--accent)}
 .donebtn{border:1px solid var(--glass-b);background:transparent;color:var(--muted);border-radius:999px;padding:4px 10px;font-size:.78rem;font-weight:600;white-space:nowrap}
@@ -1102,11 +1115,12 @@ input.npon{outline-color:var(--o1)}
 :root{--rf-top:rgba(255,255,255,.55);--rf-bot:rgba(238,240,243,.44);--rf-pill:rgba(233,235,239,.6);--rf-dot:rgba(227,230,235,.7)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--rf-top:rgba(37,37,42,.44);--rf-bot:rgba(20,20,23,.38);--rf-pill:rgba(30,30,34,.5);--rf-dot:rgba(52,52,58,.7)}}
 :root[data-theme="dark"]{--rf-top:rgba(37,37,42,.44);--rf-bot:rgba(20,20,23,.38);--rf-pill:rgba(30,30,34,.5);--rf-dot:rgba(52,52,58,.7)}
-.subtile,.ex,.tcard,.it,.ghb,.plan,.chbtn,.rxbox div{border:0!important;background:linear-gradient(180deg,var(--rf-top),var(--rf-bot))!important;border-radius:22px;
+.subtile,.ex,.tile,.tcard,.it,.ghb,.plan,.chbtn,.rxbox div{border:0!important;background:linear-gradient(180deg,var(--rf-top),var(--rf-bot))!important;border-radius:22px;
   box-shadow:inset 0 1px 0 var(--rf-hi),inset 0 -3px 8px var(--rf-lo),var(--rf-drop)}
 /* the coach asked: trainee name cards a little less rounded */
 .tcard{border-radius:15px}
 .ex.on{box-shadow:inset 0 0 0 2px var(--accent),inset 0 1px 0 var(--rf-hi),var(--rf-drop)}
+.tile{border-radius:18px;background:linear-gradient(180deg,var(--rf-top),var(--rf-bot)),var(--surface)!important}.tile.on{box-shadow:inset 0 0 0 2px var(--accent),inset 0 1px 0 var(--rf-hi),var(--rf-drop)}
 .ghb::before{display:none}
 .ghb{padding:16px 18px}
 .subtile{min-height:80px;padding:16px 20px}
@@ -4850,6 +4864,15 @@ function card(e){
     <button type="button" class="plus" data-act="toggle" data-id="${esc(e.id)}" aria-pressed="${on}" aria-label="${on?"הסר מהתוכנית":"הוסף לתוכנית"}: ${esc(e.he)}">${on?"✓":"+"}</button></div></li>`;
 }
 
+// the coach asked: exercises as a grid of tiles (picture + name, several in a row) as in the Calisthenics app
+function tile(e){
+  const on = inDay(e.id), dup = e.own && simOf(e).length;
+  return `<li><div class="tile${on?" on":""}"><button type="button" class="tlb" data-act="info" data-id="${esc(e.id)}">
+    <span class="tlim">${e.own?`<b aria-hidden="true">${esc(String(e.he||"?").trim().charAt(0))}</b>`:`<img src="ex/${esc(e.id)}.webp?v=4" alt="" loading="lazy" decoding="async" onerror="this.remove()">`}</span>
+    <span class="tln">${esc(e.he)}</span>${e.own?`<span class="tlt"><span class="tag own">שלי</span>${dup?`<span class="tag dup">כפול?</span>`:""}</span>`:""}</button>
+    <button type="button" class="tlp" data-act="toggle" data-id="${esc(e.id)}" aria-pressed="${on}" aria-label="${on?"הסר מהתוכנית":"הוסף לתוכנית"}: ${esc(e.he)}">${on?"✓":"+"}</button></div></li>`;
+}
+const grid = xs => `<ul class="list tgrid">${xs.map(tile).join("")}</ul>`;
 // Vitruvian-style figure (0..100 box): used in the wheel hub and in the logo
 const VITRU = `<rect x="16" y="16" width="68" height="68" fill="none" style="stroke:var(--k4)" stroke-width="4"/>
   <g stroke="#8d8378" stroke-width="3.2" stroke-linecap="round" opacity=".8"><path d="M50 40 22 25M50 40 78 25M50 60 31 82M50 60 69 82"/></g>
@@ -4939,14 +4962,14 @@ function renderCare(){ const el = $("vcare"), c = CARE_SETS.find(x => x.k === CA
   if (!c){ el.innerHTML = `<div class="vthead"><h2>שיקום ומניעה</h2></div><div class="subtiles">${CARE_SETS.map(x => `<button type="button" class="subtile" data-act="care" data-k="${x.k}"><span class="stx"><b>${esc(x.he)}</b><small dir="ltr">${x.en}</small></span><span class="stn">${careList(x).length} תרגילים</span><i aria-hidden="true">‹</i></button>`).join("")}</div>`; return; }
   const t = cur();
   el.innerHTML = `<div class="cathead"><h2>${esc(c.he)} <small class="en" dir="ltr">${c.en}</small></h2><button type="button" class="xbtn gbackb" data-act="careback" aria-label="חזרה"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
-    <ul class="list">${careList(c).map(card).join("")}</ul>`; }
+    ${grid(careList(c))}`; }
 function renderLibrary(){
   renderGroups(); renderFilters();
   if (F.m && MUSMAP[F.m]){ const m = MUSMAP[F.m], list = musList(m), t0 = cur(), d0 = curDay();
     $("catbox").hidden = false; $("cattitle").innerHTML = `${esc(m.he)} <small class="en" dir="ltr">${esc(m.en)}</small>`;
     $("target").innerHTML = t0 ? `<span>מוסיף ל: <b>${esc(t0.name)}</b> · <b>${esc(d0?d0.name:"")}</b></span>` : "";
     const bySubs = m.subs.map(k => { const [g,sb] = k.split("."), G = GROUPS.find(x => x.k === g), xs = list.filter(e => e.g === g && e.sub === sb); if (!xs.length || !G) return "";
-      return `<div class="subhead"><h3>${esc(G.subs[sb])} <small class="en" dir="ltr">${SUBEN[k]||""}</small></h3><span>${xs.length} תרגילים</span></div><ul class="list">${xs.map(card).join("")}</ul>`; }).join("");
+      return `<div class="subhead"><h3>${esc(G.subs[sb])} <small class="en" dir="ltr">${SUBEN[k]||""}</small></h3><span>${xs.length} תרגילים</span></div>${grid(xs)}`; }).join("");
     $("lib").innerHTML = bySubs || `<div class="empty">אין עדיין תרגילים לשריר הזה.</div>`; return; }
   const t = cur(), d = curDay(), Gc = GROUPS.find(g => g.k === F.g);
   $("catbox").hidden = !!F.q.trim() || !Gc; $("cattitle").innerHTML = Gc ? `${esc(Gc.he)} <small class="en" dir="ltr">${GEN[Gc.k]||""}</small>` : ""; $("q2").placeholder = `חיפוש ב${Gc ? Gc.he : "קטגוריה"}`; $("q2").setAttribute("aria-label", `חיפוש בתוך ${Gc ? Gc.he : "הקטגוריה"}`);
@@ -4955,20 +4978,18 @@ function renderLibrary(){
   const list = filtered();
   if (!list.length){ $("lib").innerHTML = `<div class="empty">לא נמצאו תרגילים</div>`; return; }
   if (F.q || F.q2.trim() || F.sub !== "all"){
-    $("lib").innerHTML = `<div class="subhead"><h3>${F.q?"תוצאות חיפוש":F.q2.trim()?`חיפוש ב${esc(GROUPS.find(g=>g.k===F.g).he)}`:esc(GROUPS.find(g=>g.k===F.g).subs[F.sub])}</h3><span>${list.length} תרגילים</span></div><ul class="list">${list.map(card).join("")}</ul>`;
+    $("lib").innerHTML = `<div class="subhead"><h3>${F.q?"תוצאות חיפוש":F.q2.trim()?`חיפוש ב${esc(GROUPS.find(g=>g.k===F.g).he)}`:esc(GROUPS.find(g=>g.k===F.g).subs[F.sub])}</h3><span>${list.length} תרגילים</span></div>${grid(list)}`;
     return;
   }
-  // inside an area: first its sub-groups as big buttons; tapping one shows its exercises
-  $("lib").innerHTML = `<div class="subtiles">${Object.entries(Gc.subs).map(([k,v]) => { const n = list.filter(e => e.sub === k).length; if (!n) return "";
-    return `<button type="button" class="subtile" data-act="sub" data-s="${k}"><span class="stx"><b>${esc(v)}</b><small dir="ltr">${SUBEN[Gc.k+"."+k]||""}</small></span><span class="stn">${n} תרגילים</span><i aria-hidden="true">‹</i></button>`; }).join("")}</div>`
-    + (list.some(e => !Gc.subs[e.sub]) ? `<ul class="list">${list.filter(e => !Gc.subs[e.sub]).map(card).join("")}</ul>` : "");
+  // inside an area: every sub-group under its own small heading, its exercises as a grid
+  $("lib").innerHTML = bySub(Gc, list);
 }
 // exercises of one body area under a heading per sub-category (in the area's own order)
 function bySub(G, list){
-  if (!G) return `<ul class="list">${list.map(card).join("")}</ul>`;
+  if (!G) return `${grid(list)}`;
   return Object.entries(G.subs).map(([k,v]) => { const xs = list.filter(e => e.sub === k); if (!xs.length) return "";
-    return `<div class="subhead"><h3>${esc(v)} <small class="en" dir="ltr">${SUBEN[G.k+"."+k]||""}</small></h3><span>${xs.length} תרגילים</span></div><ul class="list">${xs.map(card).join("")}</ul>`; }).join("")
-    + (list.some(e => !G.subs[e.sub]) ? `<ul class="list">${list.filter(e => !G.subs[e.sub]).map(card).join("")}</ul>` : "");
+    return `<div class="subhead"><h3>${esc(v)} <small class="en" dir="ltr">${SUBEN[G.k+"."+k]||""}</small></h3><span>${xs.length} תרגילים</span></div>${grid(xs)}`; }).join("")
+    + (list.some(e => !G.subs[e.sub]) ? `${grid(list.filter(e => !G.subs[e.sub]))}` : "");
 }
 
 // ===== exercise picker for one body area (opened from the trainee's program) =====
@@ -5202,22 +5223,20 @@ function renderPicker(){
   if (!G){ const toks = qtoks(PK.q);
     if (!toks.length){ $("pklist").innerHTML = ""; return; }
     const list = EX.filter(e => matchQ(e, toks)).sort((a,b) => qscore(b, toks) - qscore(a, toks) || byPop(a, b));
-    $("pklist").innerHTML = list.length ? `<ul class="list">${list.slice(0, 60).map(card).join("")}</ul>` : `<div class="empty">לא נמצאו תרגילים</div>`; return; }
+    $("pklist").innerHTML = list.length ? `${grid(list.slice(0, 60))}` : `<div class="empty">לא נמצאו תרגילים</div>`; return; }
   const base = EX.filter(e => e.g === PK.g), toks = qtoks(PK.q);
   const byScore = (a,b) => qscore(b, toks) - qscore(a, toks) || byPop(a, b);
   const list = base.filter(e => toks.length ? matchQ(e, toks) : true).sort(toks.length ? byScore : byPop);
   if (toks.length){ // matches from the other areas are shown too, under their own heading, so a search never comes up empty
     const more = EX.filter(e => e.g !== PK.g && matchQ(e, toks)).sort(byScore).slice(0, 30);
-    $("pklist").innerHTML = (list.length ? `<ul class="list">${list.map(card).join("")}</ul>` : "")
-      + (more.length ? `<div class="subhead"><h3>מאזורים אחרים</h3><span>${more.length} תרגילים</span></div><ul class="list">${more.map(card).join("")}</ul>` : "")
+    $("pklist").innerHTML = (list.length ? `${grid(list)}` : "")
+      + (more.length ? `<div class="subhead"><h3>מאזורים אחרים</h3><span>${more.length} תרגילים</span></div>${grid(more)}` : "")
       || `<div class="empty">לא נמצאו תרגילים</div>`; return; }
   if (!list.length){ $("pklist").innerHTML = `<div class="empty">לא נמצאו תרגילים</div>`; return; }
   // same as the library: sub-group buttons first, then the exercises of the chosen one
   if (PK.sub && PK.sub !== "all" && G.subs[PK.sub]){ const xs = list.filter(e => e.sub === PK.sub);
-    $("pklist").innerHTML = `<div class="subhead"><h3>${esc(G.subs[PK.sub])} <small class="en" dir="ltr">${SUBEN[G.k+"."+PK.sub]||""}</small></h3><span>${xs.length} תרגילים</span></div><ul class="list">${xs.map(card).join("")}</ul>`; return; }
-  $("pklist").innerHTML = `<div class="subtiles">${Object.entries(G.subs).map(([k,v]) => { const n = list.filter(e => e.sub === k).length; if (!n) return "";
-    return `<button type="button" class="subtile" data-act="pksub" data-s="${k}"><span class="stx"><b>${esc(v)}</b><small dir="ltr">${SUBEN[G.k+"."+k]||""}</small></span><span class="stn">${n} תרגילים</span><i aria-hidden="true">‹</i></button>`; }).join("")}</div>`
-    + (list.some(e => !G.subs[e.sub]) ? `<ul class="list">${list.filter(e => !G.subs[e.sub]).map(card).join("")}</ul>` : "");
+    $("pklist").innerHTML = `<div class="subhead"><h3>${esc(G.subs[PK.sub])} <small class="en" dir="ltr">${SUBEN[G.k+"."+PK.sub]||""}</small></h3><span>${xs.length} תרגילים</span></div>${grid(xs)}`; return; }
+  $("pklist").innerHTML = bySub(G, list);
 }
 let armed = null;
 // program order: legs → back → chest → shoulders → arms (front, back, forearms) → core → functional → mobility
@@ -6921,7 +6940,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797541217";
+const APPV = "1797723077";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
