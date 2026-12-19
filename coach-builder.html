@@ -197,6 +197,8 @@ span.itth{background:none;border:0;box-shadow:none}
 .itth{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 /* the number is the handle for dragging an exercise up / down */
 .exn,.itt,.dhead h2{touch-action:manipulation}
+/* the coach asked: the number sits on the name's line (top), not between the name and the today / done buttons */
+.ith .itn{align-self:start}
 .it .itn{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
 .it.lift{position:relative;z-index:5;transition:scale .18s ease,box-shadow .18s ease!important;box-shadow:0 18px 40px rgba(0,0,0,.32);scale:1.03}
 .it.settle{position:relative;z-index:5;transition:transform .24s cubic-bezier(.2,.8,.2,1),scale .24s ease,box-shadow .24s ease!important}
@@ -6946,7 +6948,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797724033";
+const APPV = "1797724067";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
