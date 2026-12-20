@@ -5444,7 +5444,33 @@ function itemRow(it,i,list){
   const start = (li, id, y) => { const ol = li.parentElement; if (!ol) return false;
     const L = [...ol.querySelectorAll(":scope > li.it")]; if (L.length < 2) return false;
     const R = L.map(x => x.getBoundingClientRect()), k = L.indexOf(li), gap = Math.max(6, k ? R[k].top - R[k-1].bottom : R[k+1].top - R[k].bottom);
-    D = {li, L, R, k, to:k, id, y, sy:window.scrollY, H:R[k].height + gap, on:false}; return true; };
+    // what scrolls under the list: the panel, or else the page
+    let sc = ol.parentElement; while (sc && sc !== document.body){ const o = getComputedStyle(sc).overflowY; if ((o === "auto" || o === "scroll") && sc.scrollHeight > sc.clientHeight + 2) break; sc = sc.parentElement; }
+    if (!sc || sc === document.body) sc = null;
+    D = {li, L, R, k, to:k, id, y, cy:y, sc, sy:top(sc), H:R[k].height + gap, on:false}; return true; };
+  const top = sc => sc ? sc.scrollTop : window.scrollY;
+  // where the exercise is now (finger + how far the list has scrolled since the grab): the others make room
+  const place = () => {
+    const dy = D.cy - D.y + (top(D.sc) - D.sy);
+    D.li.style.transform = `translateY(${dy}px)`;
+    const c = (D.R[D.k].top + D.R[D.k].bottom) / 2 + dy; let to = D.k;
+    for (let j = D.k + 1; j < D.L.length; j++) if (c > (D.R[j].top + D.R[j].bottom) / 2) to = j;
+    for (let j = D.k - 1; j >= 0; j--) if (c < (D.R[j].top + D.R[j].bottom) / 2) to = j;
+    D.to = to;
+    D.L.forEach((x, j) => { if (j === D.k) return; const s = j > D.k && j <= to ? -D.H : j < D.k && j >= to ? D.H : 0; x.style.transform = s ? `translateY(${s}px)` : ""; });
+  };
+  // held near the top / bottom edge, the list keeps rolling by itself (faster the closer to the edge) and the
+  // exercise rides along, until it reaches the end of the list or the finger moves away from the edge
+  let rolling = 0;
+  const roll = () => { rolling = 0; if (!D || !D.on) return;
+    const r = D.sc ? D.sc.getBoundingClientRect() : {top:0, bottom:innerHeight};
+    const tabs = document.getElementById("tabs"), tb = tabs && tabs.offsetParent !== null ? tabs.getBoundingClientRect().top : innerHeight;
+    const lo = Math.max(r.top, 0), hi = Math.min(r.bottom, tb, innerHeight), Z = 110;
+    let v = 0; if (D.cy < lo + Z) v = -Math.min(1, (lo + Z - D.cy) / Z); else if (D.cy > hi - Z) v = Math.min(1, (D.cy - (hi - Z)) / Z);
+    if (v){ const t0 = top(D.sc), s = Math.round(v * (6 + 20 * Math.abs(v)));
+      if (D.sc) D.sc.scrollTop += s; else window.scrollBy(0, s);
+      if (top(D.sc) !== t0) place(); }
+    rolling = requestAnimationFrame(roll); };
   const lift = () => { D.on = true; window.REORD = true; D.li.classList.add("lift"); D.L.forEach(x => { if (x !== D.li) x.classList.add("shift"); });
     const a = document.activeElement; if (a && a.blur && a !== document.body) a.blur(); };
   document.addEventListener("pointerdown", ev => {
@@ -5459,22 +5485,16 @@ function itemRow(it,i,list){
   document.addEventListener("pointermove", ev => {
     if (LP && ev.pointerId === LP.id && Math.hypot(ev.clientX - LP.x, ev.clientY - LP.y) > 8){ clearTimeout(LP.t); LP = null; }
     if (!D || ev.pointerId !== D.id) return; ev.preventDefault();
-    const dy = ev.clientY - D.y + (window.scrollY - D.sy);
-    if (!D.on){ if (Math.abs(dy) < 4) return; lift(); }
-    D.li.style.transform = `translateY(${dy}px)`;
-    const c = (D.R[D.k].top + D.R[D.k].bottom) / 2 + dy; let to = D.k;
-    for (let j = D.k + 1; j < D.L.length; j++) if (c > (D.R[j].top + D.R[j].bottom) / 2) to = j;
-    for (let j = D.k - 1; j >= 0; j--) if (c < (D.R[j].top + D.R[j].bottom) / 2) to = j;
-    D.to = to;
-    D.L.forEach((x, j) => { if (j === D.k) return; const s = j > D.k && j <= to ? -D.H : j < D.k && j >= to ? D.H : 0; x.style.transform = s ? `translateY(${s}px)` : ""; });
-    // near the top / bottom of the screen the page scrolls along
-    const m = 70; if (ev.clientY < m) window.scrollBy(0, -12); else if (ev.clientY > innerHeight - m) window.scrollBy(0, 12);
+    D.cy = ev.clientY;
+    if (!D.on){ if (Math.abs(D.cy - D.y) < 4) return; lift(); }
+    place(); if (!rolling) rolling = requestAnimationFrame(roll);
   }, {passive:false});
   // while an exercise is lifted the page does not scroll under the finger
   document.addEventListener("touchmove", ev => { if (D && D.on) ev.preventDefault(); }, {passive:false});
   const end = ev => {
     if (LP && ev.pointerId === LP.id){ clearTimeout(LP.t); LP = null; }
-    if (!D || ev.pointerId !== D.id) return; const {li, L, R, k, to, on} = D; D = null; window.REORD = false;
+    if (!D || ev.pointerId !== D.id) return; cancelAnimationFrame(rolling); rolling = 0;
+    const {li, L, R, k, to, on} = D; D = null; window.REORD = false;
     if (!on) return; noClick = Date.now() + 400;
     // glide into the free slot, then put the new order in
     const fin = to > k ? R[to].bottom - R[k].bottom : to < k ? R[to].top - R[k].top : 0;
@@ -6988,7 +7008,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797757251";
+const APPV = "1797757564";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
