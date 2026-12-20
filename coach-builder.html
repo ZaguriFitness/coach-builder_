@@ -212,7 +212,7 @@ span.itth{background:none;border:0;box-shadow:none}
 .fields{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .fields.fields1{grid-template-columns:minmax(0,1fr)}
 .fields label{display:grid;gap:2px;font-size:.72rem;color:var(--muted);font-weight:700}
-.fields input,.note{width:100%;min-width:0;border:1.5px solid var(--line);border-radius:8px;padding:5px 7px;background:var(--surface);font-size:.95rem;font-weight:400;color:var(--ink)}
+.fields input,.note{width:100%;min-width:0;border:1.5px solid var(--line);border-radius:8px;padding:5px 7px;background:var(--surface);font-size:1rem;font-weight:400;color:var(--ink)}
 .fields input{text-align:center;font-variant-numeric:tabular-nums}
 .note{font-size:.9rem}
 .itacts{display:flex;flex-wrap:wrap;gap:6px}
@@ -463,6 +463,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .mbox{border:1px solid var(--glass-b);border-radius:24px;background:var(--surface);box-shadow:0 30px 70px -20px rgba(0,0,0,.6)}
 .mbox h2{font-weight:800}
 .mbox input,.mbox select,.mbox textarea{border:1px solid var(--glass-b);border-radius:var(--r-sm);background:var(--chalk);padding:10px 12px}
+/* iPhone zooms the page into any text field smaller than 16px and leaves it zoomed: windows' fields are 16px */
+.mbox input,.mbox select,.mbox textarea{font-size:16px}
+/* with the keyboard up the window fits the space above it and scrolls inside, down to its buttons */
+.modal{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%)}
+.mbox{max-height:calc(var(--vvh,100vh) - 84px);overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+html.kb .modal{padding-top:10px;padding-bottom:10px}
+html.kb .mbox{max-height:calc(var(--vvh,100vh) - 20px)}
 .mbox input:focus,.mbox select:focus,.mbox textarea:focus{outline:none;border-color:var(--v2);box-shadow:0 0 0 4px color-mix(in srgb,var(--k2) 18%,transparent)}
 .dfoot{border-top:1px solid var(--glass-b);background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .dfoot .primary.on{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn);box-shadow:none}
@@ -7008,7 +7015,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797757564";
+const APPV = "1797757669";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
@@ -7075,6 +7082,11 @@ addEventListener("pagehide", keepState);
     } catch(e){} } }
 openSplash();
 // the animation editor (a separate tool on its own address): loaded only there
+// the part of the screen the keyboard leaves free (iPhone): windows size themselves to it
+if (window.visualViewport){ const vv = visualViewport, R = document.documentElement;
+  const fit = () => { R.style.setProperty("--vvh", vv.height + "px"); R.style.setProperty("--vvt", vv.offsetTop + "px");
+    R.classList.toggle("kb", vv.height < innerHeight * 0.8); };
+  vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); fit(); }
 if (ANIM){ const sc = document.createElement("script"); sc.src = "animator.js?v=" + APPV; document.body.appendChild(sc); }
 // back from the motion editor: open the exercise that was being fixed
 else { const o = new URLSearchParams(location.search).get("open"); if (o){ try { history.replaceState(null, "", location.pathname); } catch(e){}
