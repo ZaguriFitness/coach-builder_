@@ -828,7 +828,7 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
 .tlt{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}.tlt .tag{font-size:.7rem;padding:1px 7px}
 .tlp{all:unset;box-sizing:border-box;position:absolute;top:6px;left:6px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:1rem;font-weight:700;color:var(--accent);background:rgba(0,0,0,.35);border:1.5px solid var(--accent);cursor:pointer}
 .tile.on .tlp{background:var(--accent);color:#fff}
-.tlp{pointer-events:none}
+.tlp{z-index:2}.tlp::before{content:"";position:absolute;inset:-8px}
 /* "i": opens the exercise's explanation (how-to, mistakes, 3D) - right corner of every exercise picture */
 .ibtn{all:unset;box-sizing:border-box;position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:italic 800 1rem/1 Georgia,serif;color:#4C8DFF;background:#24262d;border:1px solid rgba(255,255,255,.14);box-shadow:0 2px 6px rgba(0,0,0,.4);cursor:pointer;z-index:2}
 .ibtn:active{transform:scale(.92)}
@@ -4902,10 +4902,10 @@ function card(e){
 // the coach asked: exercises as a grid of tiles (picture + name, several in a row) as in the Calisthenics app
 function tile(e){
   const on = inDay(e.id), dup = e.own && simOf(e).length;
-  return `<li><div class="tile${on?" on":""}"><button type="button" class="tlb" data-act="toggle" data-id="${esc(e.id)}" aria-pressed="${on}" aria-label="${on?"הסר מהתוכנית":"הוסף לתוכנית"}: ${esc(e.he)}">
+  return `<li><div class="tile${on?" on":""}"><button type="button" class="tlb" data-act="info" data-id="${esc(e.id)}" aria-label="${esc(e.he)}">
     <span class="tlim">${e.own?`<b aria-hidden="true">${esc(String(e.he||"?").trim().charAt(0))}</b>`:`<img src="ex/${esc(e.id)}.webp?v=4" alt="" loading="lazy" decoding="async" onerror="this.remove()">`}</span>
     <span class="tln">${esc(e.he)}</span>${e.own?`<span class="tlt"><span class="tag own">שלי</span>${dup?`<span class="tag dup">כפול?</span>`:""}</span>`:""}</button>
-    <span class="tlp" aria-hidden="true">${on?"✓":"+"}</span><button type="button" class="ibtn" data-act="info" data-id="${esc(e.id)}" aria-label="הסבר על ${esc(e.he)}">i</button></div></li>`;
+    <button type="button" class="tlp" data-act="toggle" data-id="${esc(e.id)}" aria-pressed="${on}" aria-label="${on?"הסר מהתוכנית":"הוסף לתוכנית"}: ${esc(e.he)}">${on?"✓":"+"}</button></div></li>`;
 }
 const grid = xs => `<ul class="list tgrid">${xs.map(tile).join("")}</ul>`;
 // Vitruvian-style figure (0..100 box): used in the wheel hub and in the logo
@@ -5357,7 +5357,7 @@ function itemRow(it,i,list){
   const n = list.length, r = rank(it);
   const e = BYID[it.x] || {he:it.he||"תרגיל שנמחק", en:"", lvl:1};
   return `<li class="it sw${it.done?" done":""}${OPENIT.has(it)?"":" fold"}" data-i="${i}"><button type="button" class="swdel" data-act="rm" data-i="${i}" aria-label="מחק את ${esc(e.he)}">מחק</button><div class="swl"><button type="button" class="swmv" data-act="itmove" data-i="${i}">העבר</button><button type="button" class="swcp" data-act="itcopy" data-i="${i}">העתק</button></div>
-    <div class="ith" data-act="itfold" data-i="${i}" role="button" aria-expanded="${OPENIT.has(it)?"true":"false"}" aria-label="סטים, חזרות ומשקל"><span class="itn" data-act="info" data-id="${esc(it.x)}" role="button" aria-label="פתיחת התרגיל ${esc(e.he)}">${i+1}</span><span class="itt"><span class="itlink"><span class="fit1">${esc(e.he)}</span></span><span class="itbtns"><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}" aria-label="נעשה היום">${it.plan?"✓ ":""}היום</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}" aria-label="עשינו היום">${it.done?"✓ ":""}בוצע</button></span></span><span class="itthw">${e.own||!e.id?`<span class="itth"></span>`:`<img class="itth" draggable="false" data-act="info" data-id="${esc(it.x)}" src="ex/${esc(e.id)}.webp?v=4" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'itth'}))">`}${BYID[it.x]?`<button type="button" class="ibtn" data-act="info" data-id="${esc(it.x)}" aria-label="הסבר על ${esc(e.he)}">i</button>`:""}</span></div>
+    <div class="ith" data-act="itfold" data-i="${i}" role="button" aria-expanded="${OPENIT.has(it)?"true":"false"}" aria-label="סטים, חזרות ומשקל"><span class="itn" data-act="info" data-id="${esc(it.x)}" role="button" aria-label="פתיחת התרגיל ${esc(e.he)}">${i+1}</span><span class="itt"><span class="itlink"><span class="fit1">${esc(e.he)}</span></span><span class="itbtns"><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}" aria-label="נעשה היום">${it.plan?"✓ ":""}היום</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}" aria-label="עשינו היום">${it.done?"✓ ":""}בוצע</button></span></span><span class="itthw">${e.own||!e.id?`<span class="itth"></span>`:`<img class="itth" draggable="false" data-act="info" data-id="${esc(it.x)}" src="ex/${esc(e.id)}.webp?v=4" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'itth'}))">`}</span></div>
     <div class="sets">
       <div class="shead"><span>סט</span><span>${isTL(it)?"זמן (דק')":`<button type="button" class="sunit" data-act="sunit" data-i="${i}" aria-label="החלפה בין חזרות לשניות">${isSec(it)?"שניות":"חזרות"}<i aria-hidden="true">⇅</i></button>`}</span><span>${isTL(it)?"רמה":"משקל (ק\"ג)"}</span></div>
       ${setsArr(it).map((x,si) => `<div class="srow${it.sets.length>1?" sw":""}"><span class="snum">${si+1}</span>
@@ -6977,7 +6977,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797753785";
+const APPV = "1797756386";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
