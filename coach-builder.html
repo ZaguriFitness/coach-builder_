@@ -256,6 +256,7 @@ span.itth{background:none;border:0;box-shadow:none}
 .vidrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
 .vidrow a{color:var(--accent);font-weight:700;text-decoration:none}
 .vidrow a:hover{text-decoration:underline}
+.vidrow .fixmv{padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--ink);font-weight:700}
 .dsec h3{font-family:var(--display);font-weight:400;font-size:1.05rem;margin:0 0 6px}
 .mus{display:flex;flex-wrap:wrap;gap:6px}
 .mus span{border-radius:999px;padding:3px 11px;font-size:.88rem;border:1.5px solid var(--line)}
@@ -3557,6 +3558,10 @@ function poseModel(Mo,k,cfg){
           const phi=Math.atan2(aw.dot(new T.Vector3().crossVectors(Np,ip)),Np.dot(ip))*Math.min(1,(il-0.35)/0.25);
           Qh2=Wl.clone().multiply(new T.Quaternion().setFromAxisAngle(ax,phi));
           W[L[1]+s]=Wl.clone().multiply(new T.Quaternion().setFromAxisAngle(ax,Math.max(-1.66,Math.min(1.66,phi*0.5))));}}
+      // wrist bend set in the animation editor (_wL / _wR = [bend toward the palm(+) / back(-), sideways] degrees)
+      const wb=k["_w"+s];if(wb&&(wb[0]||wb[1])){const A=r.Wp.clone().sub(r.E).normalize(),N=v(HAND_N[s]).applyQuaternion(Qh2).normalize();
+        const fx=new T.Vector3().crossVectors(A,N).normalize();
+        Qh2=new T.Quaternion().setFromAxisAngle(N,(s==="L"?1:-1)*(wb[1]||0)*Math.PI/180).multiply(new T.Quaternion().setFromAxisAngle(fx,(wb[0]||0)*Math.PI/180)).multiply(Qh2);}
       W[L[2]+s]=Qh2;}
     else {// feet: flat on what they stand on, pointed when free; a free foot close to the floor turns flat too
       const nf=cfg.g&&t.w<0.5?Math.max(0,Math.min(1,(GROUND()+24-r.Wp.y)/14)):0;
@@ -3911,13 +3916,14 @@ function build(host,frames,opt){opt=opt||{};
   const keys=frames.map(to3d);
   // fixes saved in the animation editor: joint moves per key (k) and in-between moves (m); _hy = head turn (deg)
   const keys0=keys.map(k=>JSON.parse(JSON.stringify(k)));
-  const applyFix=()=>{const F=opt.fix&&opt.fix.k;if(!F) return;let hy=false;
+  const applyFix=()=>{if(!opt.fix) return;const F=opt.fix.k||{};let hy=false;
     for(const i in F){const k=keys[+i];if(!k) continue;for(const n in F[i]){const d=F[i][n];
-      if(n==="_hy"){k._hy=d;hy=true;continue;}const p=k[n];if(!p||!Array.isArray(p)) continue;
+      if(n==="_hy"){k._hy=d;hy=true;continue;}
+      if(/^_w[LR]$/.test(n)){k[n]=[(d[0]||0),(d[1]||0)];hy=true;continue;}const p=k[n];if(!p||!Array.isArray(p)) continue;
       // a hand / foot resting on something carries its contact point along
       if(k._c&&/^(wr|ft)[LR]$/.test(n)) for(const m in k._c){const c=k._c[m];if(c&&c.p&&Math.hypot(c.p[0]-p[0],c.p[1]-p[1],c.p[2]-p[2])<16) c.p=c.p.map((z,j)=>z+d[j]);}
       k[n]=[p[0]+d[0],p[1]+d[1],p[2]+d[2]];}}
-    if(hy||(opt.fix.m&&JSON.stringify(opt.fix.m).includes("_hy"))) keys.forEach(k=>{if(k._hy==null) k._hy=0;});};
+    if(hy||(opt.fix.m&&/"_(hy|w[LR])"/.test(JSON.stringify(opt.fix.m)))) keys.forEach(k=>{if(k._hy==null) k._hy=0;if(!k._wL) k._wL=[0,0];if(!k._wR) k._wR=[0,0];});};
   applyFix();
   const cyl=new T.CylinderGeometry(1,1,1,14), sph=new T.SphereGeometry(1,16,12), tor=new T.TorusGeometry(6.5,1.6,10,24);
   const V=p=>new T.Vector3(p[0],p[1],p[2]);
@@ -4321,7 +4327,7 @@ function build(host,frames,opt){opt=opt||{};
   function midFix(o,x,e){const F=opt.fix&&opt.fix.m;if(!F) return o;const L=F[Math.min(x.a,x.b)+"-"+Math.max(x.a,x.b)];if(!L||!L.length) return o;
     const u=x.a<x.b?e:1-e;
     for(const m of L){const w=u<=m.u?Math.pow(Math.sin(Math.PI/2*u/m.u),2):Math.pow(Math.sin(Math.PI/2*(1-u)/(1-m.u)),2);if(!(w>1e-4)) continue;
-      for(const n in m.d){const d=m.d[n];if(n==="_hy"){o._hy=(o._hy||0)+d*w;continue;}const p=o[n];if(p&&Array.isArray(p)) o[n]=[p[0]+d[0]*w,p[1]+d[1]*w,p[2]+d[2]*w];}}
+      for(const n in m.d){const d=m.d[n];if(n==="_hy"){o._hy=(o._hy||0)+d*w;continue;}const p=o[n];if(p&&Array.isArray(p)) o[n]=p.map((z,j)=>z+(d[j]||0)*w);}}
     return o;}
   // where a moment is on the timeline: the move it is in (a→b), holding at a or not, and how far along (eased)
   function where(sec){if(keys.length<2) return {a:0,b:0,hold:true,e:0};
@@ -5802,7 +5808,7 @@ function openInfo(id){
       ${e.own?`<div class="dtags"><span class="tag own">שלי</span></div><div class="dsec"><button type="button" class="ghost cnbbtn" data-act="ownnb" data-id="${esc(id)}">✎ מחברת</button><div class="nbth" id="d-nbth" data-act="ownnb" data-id="${esc(id)}"></div></div>`:""}
       ${e.own && simOf(e).length ? `<div class="dsec dupbox"><h3>אולי כבר קיים בספרייה</h3>${simOf(e).map(c => `<div class="duprow"><button type="button" class="alt" data-act="open" data-id="${esc(c.id)}">${esc(c.he)}</button><button type="button" class="ghost" data-act="ownsame" data-id="${esc(id)}" data-to="${esc(c.id)}">זה אותו תרגיל</button></div>`).join("")}</div>` : ""}
       ${e.own ? `<div class="td tdempty"></div>` : ill}
-      <div class="vidrow"><span>${fr||e.own?"":"אין הדמיה לתרגיל הזה"}</span><a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">סרטוני ביצוע ביוטיוב ↗</a></div>
+      <div class="vidrow"><span>${fr||e.own?"":"אין הדמיה לתרגיל הזה"}</span>${fr&&!e.own?`<a class="fixmv" href="${location.pathname}?anim&ex=${encodeURIComponent(id)}">✎ תיקון תנועה</a>`:""}<a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">סרטוני ביצוע ביוטיוב ↗</a></div>
       ${e.own ? `
       <div class="dsec"><h3>על מה זה עובד</h3>${ownTa("mus", e.mus)}</div>
       <div class="dsec"><h3>איך מבצעים</h3>${ownTa("how", e.how)}</div>
@@ -6977,7 +6983,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797756386";
+const APPV = "1797757006";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
@@ -6993,7 +6999,7 @@ function openSplash(){
   let sp = $("splash");
   if (!sp){ if (!SPLASH_HTML) return; document.body.insertAdjacentHTML("afterbegin", SPLASH_HTML); sp = $("splash"); }
   // coming back from the anatomy page goes straight to the home screen (once)
-  let skip = ANIM; try { skip = skip || sessionStorage.getItem("cb-nosplash") === "1" || sessionStorage.getItem("cb-skip1") === "1"; sessionStorage.removeItem("cb-skip1"); } catch(e){}
+  let skip = ANIM || /[?&]open=/.test(location.search); try { skip = skip || sessionStorage.getItem("cb-nosplash") === "1" || sessionStorage.getItem("cb-skip1") === "1"; sessionStorage.removeItem("cb-skip1"); } catch(e){}
   if (skip){ sp.remove(); return; }
   splashOn = true;
   const host = $("sphost"), chev = sp.querySelector(".spchev"), CAM = [1.57, 0.4, 1.25];
@@ -7045,6 +7051,9 @@ addEventListener("pagehide", keepState);
 openSplash();
 // the animation editor (a separate tool on its own address): loaded only there
 if (ANIM){ const sc = document.createElement("script"); sc.src = "animator.js?v=" + APPV; document.body.appendChild(sc); }
+// back from the motion editor: open the exercise that was being fixed
+else { const o = new URLSearchParams(location.search).get("open"); if (o){ try { history.replaceState(null, "", location.pathname); } catch(e){}
+  setTimeout(() => { if (BYID[o]) openInfo(o); }, 400); } }
 // opened from the 3D atlas: #mus=<muscle> shows the exercises for that muscle
 { const mh = (location.hash.match(/mus=([a-z_]+)/)||[])[1]; if (mh && MUSMAP[mh]){ history.replaceState(null, "", location.pathname + location.search); openMuscle(mh, true); } }
 </script>
