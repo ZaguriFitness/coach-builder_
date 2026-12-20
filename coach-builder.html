@@ -1006,6 +1006,14 @@ body[data-v="ana"]{overflow:hidden}
 #panel .items>li.it:has(+li.gh)::before,#panel .items>li.it:last-child::before{bottom:50%}
 #panel .items>li.it::after{content:"";position:absolute;inset-inline-start:-13px;top:50%;width:11px;height:3px;border-radius:2px;background:color-mix(in srgb,var(--accent) 35%,var(--surface))}
 #panel .items>li.gnone{padding:12px 14px;border-radius:12px}
+#panel .items>li.it{margin-inline-end:30px}
+#panel .ssbr{position:absolute;left:-18px;width:9px;border:3px solid var(--accent);border-right:0;pointer-events:none}
+#panel .ssbr.ssf{top:34px;bottom:-8px;border-bottom:0;border-radius:9px 0 0 0}
+#panel .ssbr.ssm{top:-8px;bottom:-8px;border-top:0;border-bottom:0}
+#panel .ssbr.ssl{top:-8px;height:42px;border-top:0;border-radius:0 0 0 9px}
+#panel .sstag{position:absolute;left:-27px;bottom:-5px;transform:translateY(50%);z-index:3;writing-mode:vertical-rl;transform:translateY(50%) rotate(180deg);padding:9px 3px;width:22px;border:0;border-radius:999px;background:var(--accent);color:#fff;font:700 .72rem/1 inherit;letter-spacing:.02em;box-shadow:0 2px 8px -2px rgba(0,0,0,.4)}
+#panel .sslk{position:absolute;left:-29px;bottom:-5px;transform:translateY(50%);z-index:3;width:26px;height:26px;padding:0;display:grid;place-items:center;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--accent) 55%,transparent);background:var(--surface,var(--card));color:var(--accent);opacity:.8}
+#panel .sslk::before{content:"";position:absolute;inset:-8px}
 #panel .items>li.gnone::before{bottom:50%}
 #panel .items>.gh.open+li.it,#panel .items>.gh.open+li.gnone{margin-top:2px}
 #panel .items>li.it:has(+li.gh),#panel .items>li.gnone{margin-bottom:10px}
@@ -5228,7 +5236,7 @@ const b64u = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s +
 const ub64u = s => { s = s.replace(/-/g,"+").replace(/_/g,"/"); const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 async function packProg(t){
   const own = new Set(), days = t.days.map(d => ({name:d.name, items:d.items.map(it => { const e = BYID[it.x]; if (e && e.own) own.add(it.x);
-    return {x:it.x, he:(e||{he:it.he||""}).he, g:it.g, s:it.s, r:it.r, w:it.w, sets:setsArr(it), i:it.i, rest:it.rest, n:it.n, u:it.u, done:it.done||undefined, plan:it.plan||undefined}; })}));
+    return {x:it.x, he:(e||{he:it.he||""}).he, g:it.g, s:it.s, r:it.r, w:it.w, sets:setsArr(it), i:it.i, rest:it.rest, n:it.n, u:it.u, done:it.done||undefined, plan:it.plan||undefined, ss:it.ss||undefined}; })}));
   const data = {v:1, from:(CLOUD.user&&CLOUD.user.displayName)||"", name:t.name, goal:t.goal, level:t.level, days, custom:CUSTOM.filter(c => own.has(c.id))};
   const z = await new Response(new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer();
   return b64u(new Uint8Array(z)); }
@@ -5334,8 +5342,19 @@ function itemsHtml(d){
   let html = `<li class="gaddtop"><button type="button" class="primary" data-act="addany">+ הוספת תרגיל</button></li>`;
   for (const G of groups){ const on = PCAT === G.g;
     html += (G.g === "mob" ? `<li class="gsep" aria-hidden="true"></li>` : "") + `<li class="gh${on ? " open" : ""}"><button type="button" class="ghb" data-act="gopen" data-g="${G.g}" aria-expanded="${on}">${label(G)}${G.rows.length ? `<span class="gcnt">${G.rows.length === 1 ? "תרגיל 1" : G.rows.length + " תרגילים"}</span>` : ""}<span class="ghc" aria-hidden="true">⌄</span></button>${on && ADDTXT[G.g] ? `<button type="button" class="ghadd" data-act="addgrp" data-g="${G.g}" aria-label="הוסף תרגיל ${ADDTXT[G.g]}">+ הוסף</button>` : ""}</li>`;
-    if (on) html += (G.rows.length ? G.rows.map(([it,i]) => itemRow(it,i,d.items)).join("") : `<li class="gnone">עוד אין תרגילים באזור הזה ביום הזה.</li>`); }
+    if (on) html += (G.rows.length ? ssRows(G.rows, d.items) : `<li class="gnone">עוד אין תרגילים באזור הזה ביום הזה.</li>`); }
   return html;
+}
+// supersets: rows next to each other with the same it.ss are joined by a bracket on the left marked "סופרסט";
+// the small link button between two rows joins them, tapping "סופרסט" takes the set apart
+function ssRows(rows, list){
+  const same = (a, b) => !!(a && b && a[0].ss && a[0].ss === b[0].ss);
+  return rows.map(([it,i], k) => { const pv = rows[k-1], nx = rows[k+1], up = same(pv, [it]), dn = same([it], nx);
+    let tail = "";
+    if (up || dn) tail += `<span class="ssbr ${!up ? "ssf" : !dn ? "ssl" : "ssm"}" aria-hidden="true"></span>`;
+    if (!up && dn) tail += `<button type="button" class="sstag" data-act="ssoff" data-i="${i}" aria-label="ביטול הסופרסט">סופרסט</button>`;
+    if (nx && !dn) tail += `<button type="button" class="sslk" data-act="sslink" data-a="${i}" data-b="${nx[1]}" aria-label="סופרסט עם התרגיל הבא"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></button>`;
+    return itemRow(it, i, list, {cls: up || dn ? " ssin" : "", tail}); }).join("");
 }
 let panelKey = "";
 function renderPanel(){
@@ -5377,10 +5396,10 @@ function planN(d){ const k = d.items.filter(it => it.plan).length; return k ? ` 
 // exercises opened in the program (by trainee, day and exercise, so it survives re-sorting and syncs); closed by default
 const OPENS = new Set(), okey = it => activeId + "|" + (curDay().id || activeDay) + "|" + it.x;
 const OPENIT = {has: it => OPENS.has(okey(it)), add: it => OPENS.add(okey(it)), delete: it => OPENS.delete(okey(it))};
-function itemRow(it,i,list){
+function itemRow(it,i,list,x={}){
   const n = list.length, r = rank(it);
   const e = BYID[it.x] || {he:it.he||"תרגיל שנמחק", en:"", lvl:1};
-  return `<li class="it sw${it.done?" done":""}${OPENIT.has(it)?"":" fold"}" data-i="${i}"><button type="button" class="swdel" data-act="rm" data-i="${i}" aria-label="מחק את ${esc(e.he)}">מחק</button><div class="swl"><button type="button" class="swmv" data-act="itmove" data-i="${i}">העבר</button><button type="button" class="swcp" data-act="itcopy" data-i="${i}">העתק</button></div>
+  return `<li class="it sw${it.done?" done":""}${OPENIT.has(it)?"":" fold"}${x.cls||""}" data-i="${i}">${x.tail||""}<button type="button" class="swdel" data-act="rm" data-i="${i}" aria-label="מחק את ${esc(e.he)}">מחק</button><div class="swl"><button type="button" class="swmv" data-act="itmove" data-i="${i}">העבר</button><button type="button" class="swcp" data-act="itcopy" data-i="${i}">העתק</button></div>
     <div class="ith" data-act="itfold" data-i="${i}" role="button" aria-expanded="${OPENIT.has(it)?"true":"false"}" aria-label="סטים, חזרות ומשקל"><span class="itn" data-act="info" data-id="${esc(it.x)}" role="button" aria-label="פתיחת התרגיל ${esc(e.he)}">${i+1}</span><span class="itt"><span class="itlink"><span class="fit1">${esc(e.he)}</span></span><span class="itbtns"><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}" aria-label="נעשה היום">${it.plan?"✓ ":""}היום</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}" aria-label="עשינו היום">${it.done?"✓ ":""}בוצע</button></span></span><span class="itthw">${e.own||!e.id?`<span class="itth"></span>`:`<img class="itth" draggable="false" data-act="info" data-id="${esc(it.x)}" src="ex/${esc(e.id)}.webp?v=4" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'itth'}))">`}</span></div>
     <div class="sets">
       <div class="shead"><span>סט</span><span>${isTL(it)?"זמן (דק')":`<button type="button" class="sunit" data-act="sunit" data-i="${i}" aria-label="החלפה בין חזרות לשניות">${isSec(it)?"שניות":"חזרות"}<i aria-hidden="true">⇅</i></button>`}</span><span>${isTL(it)?"רמה":"משקל (ק\"ג)"}</span></div>
@@ -6888,6 +6907,10 @@ document.addEventListener("click", ev => {
     case "sdel": { const it = curDay().items[+b.dataset.i]; if (!it) break; const S = setsArr(it);
       if (S.length > 1) S.splice(+b.dataset.si, 1); syncSets(it); save(activeId); renderPanel(); break; }
     case "easier": swap(+b.dataset.i, -1); break;
+    case "sslink": { const L = curDay().items, a = L[+b.dataset.a], c = L[+b.dataset.b]; if (a && c){
+        const id = a.ss || c.ss || "s" + uid(), old = c.ss && c.ss !== id ? c.ss : a.ss && a.ss !== id ? a.ss : null;
+        L.forEach(it => { if (old && it.ss === old) it.ss = id; }); a.ss = c.ss = id; save(activeId); renderPanel(); } break; }
+    case "ssoff": { const L = curDay().items, s = (L[+b.dataset.i] || {}).ss; if (s){ L.forEach(it => { if (it.ss === s) delete it.ss; }); save(activeId); renderPanel(); } break; }
     case "todo": { const it = curDay().items[+b.dataset.i]; if (it){ it.plan = !it.plan; save(activeId); renderPanel(); renderBar(); } break; }
     case "done": { const it = curDay().items[+b.dataset.i]; if (it){ it.done = !it.done; save(activeId); renderPanel(); if (it.done) improveNote(it); } break; }
     case "cleardone": { const tt = cur(); if (tt){ tt.days.forEach(x => x.items.forEach(it => { delete it.done; delete it.plan; })); save(activeId); renderPanel(); toast("הסימונים נוקו"); } break; }
@@ -7041,7 +7064,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797787315";
+const APPV = "1797787690";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
