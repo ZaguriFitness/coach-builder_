@@ -826,7 +826,7 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
 /* exercise tiles: picture in a dark circle, the name under it, add / added in the corner */
 .list.tgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media (min-width:640px){.list.tgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
-.tile{position:relative;height:100%;background:var(--card);border:1px solid var(--glass-b);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.tile{position:relative;height:100%;background:var(--card);border:1px solid var(--glass-b);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .tile.on{border-color:var(--accent);box-shadow:0 0 0 1.5px var(--accent),var(--shadow)}
 .tlb{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;height:100%;padding:12px 6px 12px;cursor:pointer;text-align:center;-webkit-tap-highlight-color:transparent}
 .tlim{display:grid;place-items:center;width:84%;aspect-ratio:1;border-radius:50%;overflow:hidden;background:radial-gradient(90% 90% at 50% 40%,#2a2d36,#121318);border:1px solid rgba(255,255,255,.10)}
@@ -4538,6 +4538,7 @@ let BASE = [];
 })();
 let CUSTOM = [];
 let NAMES = {};
+let HID = {};            // built-in exercises deleted from the library (long press): {id: 1}; programs keep them
 let CATS = {};           // your own category for built-in exercises: {id: "group.sub"}          // your own wording for built-in exercises: {id: name}
 let EX = [], BYID = {};
 // own exercises the coach wrote that the library now has in full (picture, 3D, how-to): they open as the library one
@@ -4554,6 +4555,7 @@ function rebuild(){
     BYID[e.id] = e;
   }
   for (const c of CUSTOM){ const to = ownAs(c); if (to && BYID[to]) BYID[c.id] = BYID[to]; }
+  EX = EX.filter(e => e.own || !HID[e.id]);
 }
 rebuild();
 
@@ -4588,7 +4590,7 @@ const pending = {}, timers = {}, chain = {};
 function loadLocal(){
   let d = {};
   try{ d = JSON.parse(localStorage.getItem(LS) || "{}") || {}; }catch(e){}
-  Object.assign(T, d.trainees || {}); CUSTOM = d.custom || []; NAMES = d.names || {}; CATS = d.cats || {}; rebuild();
+  Object.assign(T, d.trainees || {}); CUSTOM = d.custom || []; NAMES = d.names || {}; CATS = d.cats || {}; HID = d.hid || {}; rebuild();
 }
 // ===================== animation fixes (made in the animation editor: coach-builder.html?anim) =====================
 // id -> {k: per-key joint moves, m: in-between moves, t: when saved}. Baked ones come from anim-fix.json; the
@@ -4603,7 +4605,7 @@ function animSave(id, f){ ANIMFIX[id] = Object.assign({}, f, {t: Date.now()});
   return db ? db.doc("custom/animfix").set({json: JSON.stringify(mine)}).then(() => "cloud", () => "local") : Promise.resolve("local"); }
 try { animMerge(JSON.parse(localStorage.getItem("cb-animfix") || "{}")); } catch(e){}
 fetch("anim-fix.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : {}).then(animMerge).catch(() => {});
-function saveLocal(){ try{ localStorage.setItem(LS, JSON.stringify({trainees:T, custom:CUSTOM, names:NAMES, cats:CATS})); }catch(e){} }
+function saveLocal(){ try{ localStorage.setItem(LS, JSON.stringify({trainees:T, custom:CUSTOM, names:NAMES, cats:CATS, hid:HID})); }catch(e){} }
 function save(id){
   if (!db){ saveLocal(); return; }
   pending[id] = true;
@@ -4622,7 +4624,7 @@ function flush(id){
 let customBusy = Promise.resolve();
 function saveCustom(){
   if (!db){ saveLocal(); return; }
-  customBusy = customBusy.then(() => db.doc("custom/exercises").set({list:CUSTOM, names:NAMES, cats:CATS}).catch(() => toast("השמירה נכשלה. בדקו חיבור ונסו שוב.")));
+  customBusy = customBusy.then(() => db.doc("custom/exercises").set({list:CUSTOM, names:NAMES, cats:CATS, hid:HID}).catch(() => toast("השמירה נכשלה. בדקו חיבור ונסו שוב.")));
 }
 function attachDb(d){
   db = d;
@@ -4642,6 +4644,7 @@ function attachDb(d){
     CUSTOM = s.exists ? (s.data().list || []).map(x => ({...x})) : [];
     NAMES = s.exists ? {...(s.data().names || {})} : {};
     CATS = s.exists ? {...(s.data().cats || {})} : {};
+    HID = s.exists ? {...(s.data().hid || {})} : {};
     rebuild(); renderLibrary(); renderPanel();
   }, () => {});
 }
@@ -4689,7 +4692,7 @@ async function initCloud(){
         const snap = await wrap.collection("trainees").get(), have = new Set(snap.docs.map(d => d.id));
         const b = fs.batch(); let n = 0;
         for (const [id, t] of Object.entries(T)) if (!have.has(id)){ b.set(wrap.collection("trainees").doc(id), JSON.parse(JSON.stringify(t))); n++; }
-        if (snap.empty && (CUSTOM.length || Object.keys(NAMES).length || Object.keys(CATS).length)){ b.set(wrap.doc("custom/exercises"), {list:CUSTOM, names:NAMES, cats:CATS}); n++; }
+        if (snap.empty && (CUSTOM.length || Object.keys(NAMES).length || Object.keys(CATS).length || Object.keys(HID).length)){ b.set(wrap.doc("custom/exercises"), {list:CUSTOM, names:NAMES, cats:CATS, hid:HID}); n++; }
         if (n) await b.commit();
         pref(mk, "1");
       }
@@ -5516,6 +5519,21 @@ function itemRow(it,i,list){
   document.addEventListener("pointerup", end, true); document.addEventListener("pointercancel", end, true);
   document.addEventListener("click", ev => { if (Date.now() < noClick && ev.target.closest(".it")){ noClick = 0; ev.stopImmediatePropagation(); ev.preventDefault(); } }, true);
   document.addEventListener("contextmenu", ev => { if (ev.target.closest && ev.target.closest(".it .ith")) ev.preventDefault(); });
+}
+// long press on an exercise in the library (or right-click) → ask whether to delete it from the library
+function askDelEx(id){ const e = BYID[id]; if (!e) return;
+  openModal(`<h2>למחוק את ${esc(e.he)}?</h2>
+    <div class="macts"><button type="button" class="danger arm" data-act="${e.own ? "delown" : "delex"}" data-id="${esc(e.id)}">מחק</button><button type="button" class="ghost" data-act="cancel">ביטול</button></div>`); }
+{ let lpT = null, lpFired = false, lpX = 0, lpY = 0;
+  const stop = () => { clearTimeout(lpT); lpT = null; }, tileOf = ev => ev.target.closest && ev.target.closest(".tile");
+  document.addEventListener("pointerdown", ev => { const t = tileOf(ev); if (!t || ev.target.closest(".tlp")) return; const b = t.querySelector("[data-id]"); if (!b) return;
+    lpFired = false; lpX = ev.clientX; lpY = ev.clientY; const id = b.dataset.id;
+    stop(); lpT = setTimeout(() => { lpFired = true; lpT = null; try { navigator.vibrate && navigator.vibrate(15); } catch(e){} askDelEx(id); }, 550); });
+  document.addEventListener("pointermove", ev => { if (lpT && Math.hypot(ev.clientX - lpX, ev.clientY - lpY) > 10) stop(); });
+  for (const t of ["pointerup","pointercancel"]) document.addEventListener(t, stop);
+  // the tap that ends a long press must not also open the exercise
+  document.addEventListener("click", ev => { if (lpFired && tileOf(ev)){ ev.stopPropagation(); ev.preventDefault(); lpFired = false; } }, true);
+  document.addEventListener("contextmenu", ev => { const t = tileOf(ev); if (!t) return; ev.preventDefault(); const b = t.querySelector("[data-id]"); stop(); if (b && !lpFired) askDelEx(b.dataset.id); });
 }
 // long press on a trainee card (or right-click) → ask whether to delete that trainee
 function askDelT(id){ const x = T[id]; if (!x) return;
@@ -6812,6 +6830,10 @@ document.addEventListener("click", ev => {
     case "ownsame": { // the coach's own exercise is a library one: it opens as that one everywhere (programs too)
       const c = CUSTOM.find(c => c.id === b.dataset.id), to = BYID[b.dataset.to]; if (!c || !to) break;
       c.as = to.id; rebuild(); saveCustom(); closeModal(); renderAll(); toast(`${c.he} ← ${to.he}`); break; }
+    case "askdelex": askDelEx(b.dataset.id); break;
+    case "delex": { // a built-in exercise leaves the library (programs that have it keep it)
+      const id = b.dataset.id, e = BYID[id]; HID[id] = 1; rebuild(); saveCustom();
+      closeModal(); renderAll(); toast(`${e ? e.he : "התרגיל"} נמחק מהספרייה`); break; }
     case "delown": { // your own exercise: first tap asks, second deletes it from the library (programs keep their copy)
       if (!b.classList.contains("arm")){ b.classList.add("arm"); b.textContent = "למחוק את התרגיל?"; break; }
       const id = b.dataset.id, e = BYID[id]; CUSTOM = CUSTOM.filter(c => c.id !== id); rebuild(); saveCustom();
@@ -7015,7 +7037,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797757669";
+const APPV = "1797757880";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
