@@ -5522,8 +5522,8 @@ function itemRow(it,i,list){
 }
 // long press on an exercise in the library (or right-click) → ask whether to delete it from the library
 function askDelEx(id){ const e = BYID[id]; if (!e) return;
-  openModal(`<h2>למחוק את ${esc(e.he)}?</h2>
-    <div class="macts"><button type="button" class="danger arm" data-act="${e.own ? "delown" : "delex"}" data-id="${esc(e.id)}">מחק</button><button type="button" class="ghost" data-act="cancel">ביטול</button></div>`); }
+  openModal(`<h2>${esc(e.he)}</h2>
+    <div class="macts"><button type="button" class="primary" data-act="rename" data-q="1" data-id="${esc(e.id)}">✎ שינוי שם</button><button type="button" class="danger" data-act="${e.own ? "delown" : "delex"}" data-id="${esc(e.id)}">מחק</button><button type="button" class="ghost" data-act="cancel">ביטול</button></div>`); }
 { let lpT = null, lpFired = false, lpX = 0, lpY = 0;
   const stop = () => { clearTimeout(lpT); lpT = null; }, tileOf = ev => ev.target.closest && ev.target.closest(".tile");
   document.addEventListener("pointerdown", ev => { const t = tileOf(ev); if (!t || ev.target.closest(".tlp")) return; const b = t.querySelector("[data-id]"); if (!b) return;
@@ -5878,7 +5878,7 @@ function openInfo(id){
         ${harder.length?`<div class="altrow"><span class="ft">קשה יותר</span>${harder.map(chip).join("")}</div>`:""}
         ${alt.length?`<div class="altrow"><span class="ft">ציוד אחר</span>${alt.map(chip).join("")}</div>`:""}</div></div>`:""}
     </div>
-    <div class="dfoot"><span class="tgt" id="dtgt">${esc(b.tgt)}</span><button type="button" class="ghost" data-act="recat" data-id="${esc(id)}">⇄ קטגוריה</button>${e.own?`<button type="button" class="danger" data-act="delown" data-id="${esc(id)}">מחק תרגיל</button>`:""}<button type="button" class="primary${b.on?" on":""}" id="dbtn" data-act="dadd" data-id="${esc(id)}">${b.txt}</button></div>`, true);
+    <div class="dfoot"><span class="tgt" id="dtgt">${esc(b.tgt)}</span><button type="button" class="ghost" data-act="rename" data-id="${esc(id)}">✎ שם</button><button type="button" class="ghost" data-act="recat" data-id="${esc(id)}">⇄ קטגוריה</button>${e.own?`<button type="button" class="danger" data-act="delown" data-id="${esc(id)}">מחק תרגיל</button>`:""}<button type="button" class="primary${b.on?" on":""}" id="dbtn" data-act="dadd" data-id="${esc(id)}">${b.txt}</button></div>`, true);
   if (fr){ const host = $("tdhost"); if (host) TD.mount(host, fr, false, {mus, en:e.en, eq:e.eq, id:e.id}); }
   if (e.own){ const c = CUSTOM.find(c => c.id === id); if (c && c.nb) nbThumbs($("d-nbth"), c.nb);
     // the coach's own text, kept as it is typed
@@ -6819,7 +6819,7 @@ document.addEventListener("click", ev => {
       // closing an exercise explanation from the picker: straight back to that exercise's sets in the program
       if (back && !$("picker").hidden && inDay(back)) goToItem(back); break; }
     case "info": case "open": if (a === "info" && !$("picker").hidden && inDay(b.dataset.id)){ goToItem(b.dataset.id); break; } openInfo(b.dataset.id); break;
-    case "rename": openRename(b.dataset.id); break;
+    case "rename": openRename(b.dataset.id, !!b.dataset.q); break;
     case "recat": openRecat(b.dataset.id); break;
     case "recatreset": recatEx(b.dataset.id, ""); break;
     case "renreset": renameEx(b.dataset.id, "", !!b.dataset.q); break;
@@ -6831,7 +6831,8 @@ document.addEventListener("click", ev => {
       const c = CUSTOM.find(c => c.id === b.dataset.id), to = BYID[b.dataset.to]; if (!c || !to) break;
       c.as = to.id; rebuild(); saveCustom(); closeModal(); renderAll(); toast(`${c.he} ← ${to.he}`); break; }
     case "askdelex": askDelEx(b.dataset.id); break;
-    case "delex": { // a built-in exercise leaves the library (programs that have it keep it)
+    case "delex": { // a built-in exercise leaves the library (programs that have it keep it); first tap asks
+      if (!b.classList.contains("arm")){ b.classList.add("arm"); b.textContent = "למחוק את התרגיל?"; break; }
       const id = b.dataset.id, e = BYID[id]; HID[id] = 1; rebuild(); saveCustom();
       closeModal(); renderAll(); toast(`${e ? e.he : "התרגיל"} נמחק מהספרייה`); break; }
     case "delown": { // your own exercise: first tap asks, second deletes it from the library (programs keep their copy)
@@ -7037,7 +7038,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797757880";
+const APPV = "1797758118";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
