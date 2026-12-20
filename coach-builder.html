@@ -1014,6 +1014,12 @@ body[data-v="ana"]{overflow:hidden}
 #panel .sstag{position:absolute;left:-27px;bottom:-5px;transform:translateY(50%);z-index:3;writing-mode:vertical-rl;transform:translateY(50%) rotate(180deg);padding:9px 3px;width:22px;border:0;border-radius:999px;background:var(--accent);color:#fff;font:700 .72rem/1 inherit;letter-spacing:.02em;box-shadow:0 2px 8px -2px rgba(0,0,0,.4)}
 #panel .sslk{position:absolute;left:-29px;bottom:-5px;transform:translateY(50%);z-index:3;width:26px;height:26px;padding:0;display:grid;place-items:center;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--accent) 55%,transparent);background:var(--surface,var(--card));color:var(--accent);opacity:.8}
 #panel .sslk::before{content:"";position:absolute;inset:-8px}
+#panel .items>li.it:has(+li.gh) .sslk,#panel .items>li.it:last-child .sslk{bottom:-2px}
+.sspl{display:grid;gap:8px;margin:6px 0 12px;max-height:55vh;overflow:auto}
+.sspk{display:flex;align-items:center;gap:10px;text-align:start;padding:8px 10px;border-radius:12px;border:1px solid var(--glass-b);background:var(--glass);color:inherit}
+.sspk.nx{border-color:var(--accent)}
+.sspk img,.sspk>span:first-child{width:44px;height:44px;flex:none;border-radius:10px;object-fit:contain;background:radial-gradient(90% 90% at 50% 40%,#2a2d36,#121318)}
+.sspk>span:last-child{display:grid;gap:2px;min-width:0}.sspk small{opacity:.65}
 #panel .items>li.gnone::before{bottom:50%}
 #panel .items>.gh.open+li.it,#panel .items>.gh.open+li.gnone{margin-top:2px}
 #panel .items>li.it:has(+li.gh),#panel .items>li.gnone{margin-bottom:10px}
@@ -5236,7 +5242,7 @@ const b64u = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s +
 const ub64u = s => { s = s.replace(/-/g,"+").replace(/_/g,"/"); const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 async function packProg(t){
   const own = new Set(), days = t.days.map(d => ({name:d.name, items:d.items.map(it => { const e = BYID[it.x]; if (e && e.own) own.add(it.x);
-    return {x:it.x, he:(e||{he:it.he||""}).he, g:it.g, s:it.s, r:it.r, w:it.w, sets:setsArr(it), i:it.i, rest:it.rest, n:it.n, u:it.u, done:it.done||undefined, plan:it.plan||undefined, ss:it.ss||undefined}; })}));
+    return {x:it.x, he:(e||{he:it.he||""}).he, g:it.g, s:it.s, r:it.r, w:it.w, sets:setsArr(it), i:it.i, rest:it.rest, n:it.n, u:it.u, done:it.done||undefined, plan:it.plan||undefined, ss:it.ss||undefined, ssg0:it.ssg0}; })}));
   const data = {v:1, from:(CLOUD.user&&CLOUD.user.displayName)||"", name:t.name, goal:t.goal, level:t.level, days, custom:CUSTOM.filter(c => own.has(c.id))};
   const z = await new Response(new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer();
   return b64u(new Uint8Array(z)); }
@@ -5353,7 +5359,7 @@ function ssRows(rows, list){
     let tail = "";
     if (up || dn) tail += `<span class="ssbr ${!up ? "ssf" : !dn ? "ssl" : "ssm"}" aria-hidden="true"></span>`;
     if (!up && dn) tail += `<button type="button" class="sstag" data-act="ssoff" data-i="${i}" aria-label="ביטול הסופרסט">סופרסט</button>`;
-    if (nx && !dn) tail += `<button type="button" class="sslk" data-act="sslink" data-a="${i}" data-b="${nx[1]}" aria-label="סופרסט עם התרגיל הבא"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></button>`;
+    if (!dn) tail += `<button type="button" class="sslk" data-act="sspick" data-a="${i}" data-b="${nx ? nx[1] : ""}" aria-label="סופרסט עם התרגיל הבא"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></button>`;
     return itemRow(it, i, list, {cls: up || dn ? " ssin" : "", tail}); }).join("");
 }
 let panelKey = "";
@@ -6907,10 +6913,19 @@ document.addEventListener("click", ev => {
     case "sdel": { const it = curDay().items[+b.dataset.i]; if (!it) break; const S = setsArr(it);
       if (S.length > 1) S.splice(+b.dataset.si, 1); syncSets(it); save(activeId); renderPanel(); break; }
     case "easier": swap(+b.dataset.i, -1); break;
-    case "sslink": { const L = curDay().items, a = L[+b.dataset.a], c = L[+b.dataset.b]; if (a && c){
-        const id = a.ss || c.ss || "s" + uid(), old = c.ss && c.ss !== id ? c.ss : a.ss && a.ss !== id ? a.ss : null;
-        L.forEach(it => { if (old && it.ss === old) it.ss = id; }); a.ss = c.ss = id; save(activeId); renderPanel(); } break; }
-    case "ssoff": { const L = curDay().items, s = (L[+b.dataset.i] || {}).ss; if (s){ L.forEach(it => { if (it.ss === s) delete it.ss; }); save(activeId); renderPanel(); } break; }
+    case "sspick": { const L = curDay().items, a = L[+b.dataset.a]; if (!a) break;
+        const nx = b.dataset.b !== "" ? +b.dataset.b : -1, row = j => { const it = L[j], e = BYID[it.x] || {he:it.he||""}, G = GROUPS.find(g => g.k === areaOf(it));
+          return `<button type="button" class="sspk${j === nx ? " nx" : ""}" data-act="sslink" data-a="${b.dataset.a}" data-b="${j}">${e.id && !e.own ? `<img src="ex/${esc(e.id)}.webp?v=4" alt="" loading="lazy">` : `<span></span>`}<span><b>${esc(e.he)}</b><small>${G ? esc(G.he) : "אחר"}</small></span></button>`; };
+        const js = L.map((_, j) => j).filter(j => j !== +b.dataset.a && (!a.ss || L[j].ss !== a.ss)).sort((x, y) => (y === nx) - (x === nx));
+        openModal(`<h2>סופרסט עם…</h2><div class="sspl">${js.map(row).join("") || `<p>אין עוד תרגילים ביום הזה</p>`}</div><div class="macts"><button type="button" class="ghost" data-act="cancel">ביטול</button></div>`); break; }
+    case "sslink": { const L = curDay().items, a = L[+b.dataset.a], c = L[+b.dataset.b]; if (a && c && a !== c){
+        const id = a.ss || "s" + uid(), ga = areaOf(a), mem = c.ss ? L.filter(it => it.ss === c.ss) : [c];
+        // the partners come right after the exercise (and its set); from another body area they are shown in this one until the set is taken apart
+        mem.forEach(it => { L.splice(L.indexOf(it), 1); if (areaOf(it) !== ga){ if (!("ssg0" in it)) it.ssg0 = it.g || ""; it.g = ga; } it.ss = id; });
+        a.ss = id; let at = L.indexOf(a); while (L[at + 1] && L[at + 1].ss === id) at++;
+        L.splice(at + 1, 0, ...mem); if ($("mbox").querySelector(".sspl")) closeModal(); save(activeId); renderPanel(); } break; }
+    case "ssoff": { const L = curDay().items, s = (L[+b.dataset.i] || {}).ss; if (s){ L.forEach(it => { if (it.ss === s){ delete it.ss;
+        if ("ssg0" in it){ if (it.ssg0) it.g = it.ssg0; else delete it.g; delete it.ssg0; } } }); save(activeId); renderPanel(); } break; }
     case "todo": { const it = curDay().items[+b.dataset.i]; if (it){ it.plan = !it.plan; save(activeId); renderPanel(); renderBar(); } break; }
     case "done": { const it = curDay().items[+b.dataset.i]; if (it){ it.done = !it.done; save(activeId); renderPanel(); if (it.done) improveNote(it); } break; }
     case "cleardone": { const tt = cur(); if (tt){ tt.days.forEach(x => x.items.forEach(it => { delete it.done; delete it.plan; })); save(activeId); renderPanel(); toast("הסימונים נוקו"); } break; }
@@ -7064,7 +7079,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797787690";
+const APPV = "1797788146";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
