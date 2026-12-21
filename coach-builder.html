@@ -3077,29 +3077,46 @@ function makeModel(M,act,drawn,shorts){   // the coach asked for the Calisthenic
   if(drawn){const mat=new T.MeshPhysicalMaterial({color:0x0b0b0d,normalMap:M.nor,normalScale:new T.Vector2(1.45,1.45),roughness:0.58,metalness:0,clearcoat:0.35,clearcoatRoughness:0.3,envMapIntensity:0.35,skinning:true});
     if(shorts) shortsAttr(M);
     mat.onBeforeCompile=sh=>{addCurl(sh,cu);sh.uniforms.gMap={value:M.grp};sh.uniforms.aMap={value:at};
-      if(shorts){sh.vertexShader="attribute vec2 cbCl;\nvarying vec2 vCl;\nvarying vec3 vB;\n"+sh.vertexShader.replace("void main() {","void main() {\nvCl=cbCl;vB=position;");
+      if(shorts){sh.vertexShader="attribute vec2 cbCl;\nvarying vec2 vCl;\nvarying vec3 vB;\n"+sh.vertexShader.replace("void main() {","void main() {\nvCl=cbCl;vB=position;")
+          // loose pants, not tights: each leg becomes a smooth roomy tube round the leg bones (wide at the thigh, gathered
+          // at the ankle cuff); above the legs the cloth just stands off the skin, fitted at the waist
+          .replace("void main() {",`vec3 cbLeg(vec3 p,out float d0,out vec3 dir){float s=p.x<0.0?-1.0:1.0;vec3 H=vec3(9.5*s,89.0,1.0),K=vec3(13.3*s,48.0,-1.0),A=vec3(17.2*s,9.0,-6.5);
+ vec3 a=p.y>48.0?H:K,b=p.y>48.0?K:A,ab=b-a;float t=clamp(dot(p-a,ab)/dot(ab,ab),0.0,1.0);vec3 c=a+ab*t,r=p-c;d0=length(r);dir=r/max(d0,1e-4);return c;}
+void main() {`)
+          .replace("#include <beginnormal_vertex>",`#include <beginnormal_vertex>
+ float cbPm=(1.0-smoothstep(0.25,0.5,cbCl.x))*smoothstep(11.0,12.0,position.y)*(1.0-smoothstep(99.0,100.5,position.y));
+ float cbWl=smoothstep(86.0,74.0,position.y)*cbPm;float cbD0;vec3 cbDir;vec3 cbC=cbLeg(position,cbD0,cbDir);
+ objectNormal=normalize(mix(objectNormal,cbDir,cbWl*0.85));vCl.y=mix(cbCl.y,cbDir.x*(position.x<0.0?-1.0:1.0),cbWl);`)
+          .replace("#include <skinning_vertex>",`{float y=position.y;
+ float inf=mix(0.7,2.4,smoothstep(97.0,84.0,y));
+ float R=mix(7.4,9.0,smoothstep(20.0,50.0,y));R=mix(R,11.0,smoothstep(50.0,84.0,y));
+ float nd=max(cbD0+0.8,R);nd=mix(nd,cbD0+0.6,smoothstep(17.5,13.0,y));
+ transformed=mix(transformed+normalize(objectNormal)*inf*cbPm,cbC+cbDir*nd,cbWl);}
+#include <skinning_vertex>`);
         sh.fragmentShader="varying vec2 vCl;\nvarying vec3 vB;\n#define CB_SHORTS\n"+sh.fragmentShader;}
       sh.fragmentShader="uniform sampler2D gMap;\nuniform sampler2D aMap;\nfloat cbSh=0.0;\n"+sh.fragmentShader.replace("#include <normal_fragment_maps>",`vec3 cbN=normal;
 #include <normal_fragment_maps>
- normal=normalize(mix(normal,cbN,cbSh*0.6));`).replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
+ normal=normalize(mix(normal,cbN,cbSh*0.92));`).replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
  roughnessFactor=mix(roughnessFactor,0.85,cbSh);`).replace("#include <lights_physical_fragment>",`#include <lights_physical_fragment>
 #ifdef CLEARCOAT
  material.clearcoat*=1.0-cbSh;
 #endif
  material.specularColor*=1.0-0.8*cbSh;material.specularRoughness=mix(material.specularRoughness,0.9,cbSh);`).replace("#include <lights_fragment_maps>",`#include <lights_fragment_maps>
- radiance*=mix(1.0,0.15,cbSh);`).replace("#include <map_fragment>",`#include <map_fragment>
+ radiance*=mix(1.0,0.15,cbSh);`).replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
+ totalEmissiveRadiance+=diffuseColor.rgb*0.55*cbSh;`).replace("#include <map_fragment>",`#include <map_fragment>
  float g0=floor(texture2D(gMap,vUv).r*255.0+0.5); float dd=1.6/1024.0; float sd=0.0;
  sd+=step(0.5,abs(floor(texture2D(gMap,vUv+vec2(dd,0.0)).r*255.0+0.5)-g0)); sd+=step(0.5,abs(floor(texture2D(gMap,vUv-vec2(dd,0.0)).r*255.0+0.5)-g0));
  sd+=step(0.5,abs(floor(texture2D(gMap,vUv+vec2(0.0,dd)).r*255.0+0.5)-g0)); sd+=step(0.5,abs(floor(texture2D(gMap,vUv-vec2(0.0,dd)).r*255.0+0.5)-g0));
  diffuseColor.rgb*=1.0-0.55*min(sd,1.0);
 #ifdef CB_SHORTS
- // black joggers: from the waist down to ribbed cuffs at the ankles, a waistband and a white side stripe
+ // loose orange track pants: waistband, gathered cuffs at the ankles, a dark side stripe and soft folds
  float y=vB.y; cbSh=(1.0-smoothstep(0.25,0.5,vCl.x))*smoothstep(11.2,11.8,y)*(1.0-smoothstep(99.2,100.0,y));
- vec3 fab=vec3(0.0026,0.0027,0.0032);
- float wb=smoothstep(95.6,96.2,y); fab=mix(fab,vec3(0.006,0.0062,0.007),wb);
- float cuff=1.0-smoothstep(15.6,16.2,y); fab=mix(fab,vec3(0.005,0.0052,0.006),cuff);
- float rib=cuff*step(0.5,fract(atan(vB.z,vB.x-sign(vB.x)*12.0)*12.0)); fab*=1.0-0.35*rib;
- float st=smoothstep(0.84,0.93,vCl.y)*(1.0-wb)*(1.0-cuff); fab=mix(fab,vec3(0.5,0.52,0.56),st);
+ vec3 fab=vec3(0.44,0.1,0.01);
+ float fold=0.5+0.5*sin(y*0.55+sin(vB.z*0.5+vB.x*0.3)*2.5); fab*=0.9+0.1*fold;
+ float wb=smoothstep(95.6,96.2,y); fab=mix(fab,vec3(0.4,0.1,0.008),wb);
+ float cuff=1.0-smoothstep(15.6,16.2,y); fab=mix(fab,vec3(0.4,0.1,0.008),cuff);
+ float rib=(wb+cuff)*step(0.5,fract(atan(vB.z,vB.x-sign(vB.x)*12.0)*14.0)); fab*=1.0-0.25*rib;
+ float st=smoothstep(0.9,0.95,vCl.y)*(1.0-wb)*(1.0-cuff); fab=mix(fab,vec3(0.006,0.006,0.007),st);
  diffuseColor.rgb=mix(diffuseColor.rgb,fab,cbSh);
 #endif`);};
     const mesh=new T.SkinnedMesh(M.geo,mat);return finishModel(M,bones,list,mesh,mat,at,uTime,cu);}
@@ -7215,7 +7232,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797880704";
+const APPV = "1797882914";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
