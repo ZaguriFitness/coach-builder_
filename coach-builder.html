@@ -729,6 +729,14 @@ body.npopen .panel{padding-bottom:262px}body.npopen .pfoot{display:none}
 .tmdial{touch-action:none;cursor:grab}
 .tmdial .tmprog,.tmdial .tmknob,.tmdial.drag .tmtk{transition:none}
 .tmdial.drag .tmknob{r:15px}
+.tmmode{display:flex;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--ink) 8%,transparent);border:1px solid var(--glass-b)}
+.tmmode button{font:inherit;font-weight:700;border:0;background:none;color:var(--ink);opacity:.7;padding:7px 16px;border-radius:999px;min-height:36px;cursor:pointer}
+.tmmode button[aria-selected="true"]{background:var(--grad);color:#fff;opacity:1}
+.swnum{font-size:clamp(2.5rem,12vw,3.6rem)!important}
+.tmb:disabled{opacity:.45}
+.swlaps{list-style:none;margin:8px 0 0;padding:0;max-height:160px;overflow:auto;display:grid}
+.swlaps li{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:9px 6px;border-top:1px solid var(--glass-b);font-variant-numeric:tabular-nums}
+.swlaps b,.swlaps small{direction:ltr}.swlaps small{opacity:.55}
 .tmpre{display:flex;justify-content:center;gap:6px;margin:0 0 16px;flex-wrap:wrap}
 .tmpre button{font:inherit;font-weight:700;font-variant-numeric:tabular-nums;direction:ltr;min-height:40px;padding:6px 10px;border-radius:999px;border:1px solid var(--glass-b);background:var(--glass);color:var(--ink);cursor:pointer}
 .tmring b{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(3rem,15vw,4.4rem);font-weight:300;letter-spacing:.02em;font-variant-numeric:tabular-nums;direction:ltr}
@@ -6340,16 +6348,45 @@ function tmSvg(){ let t = ""; for (let i = 0; i < 60; i++){ const a = i/60*2*Mat
     t += `<line class="tmtk${i % 5 ? "" : " big"}" x1="${(130+r0*Math.cos(a)).toFixed(1)}" y1="${(130+r0*Math.sin(a)).toFixed(1)}" x2="${(130+r1*Math.cos(a)).toFixed(1)}" y2="${(130+r1*Math.sin(a)).toFixed(1)}"/>`; }
   return `<svg viewBox="0 0 260 260" aria-hidden="true"><defs><linearGradient id="tmg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--k5)"/><stop offset="1" style="stop-color:var(--k3)"/></linearGradient></defs>
     <g id="tmticks">${t}</g><circle cx="130" cy="130" r="${TMR}" class="tmtrack"/><circle cx="130" cy="130" r="${TMR}" class="tmprog" id="tmprog"/><circle r="12" class="tmknob" id="tmknob" cx="${130+TMR}" cy="130"/></svg>`; }
+const tmModes = () => `<div class="tmmode" role="tablist"><button type="button" role="tab" data-act="tmmode" data-m="tm" aria-selected="${TM.mode !== "sw"}">טיימר</button><button type="button" role="tab" data-act="tmmode" data-m="sw" aria-selected="${TM.mode === "sw"}">סטופר</button></div>`;
+// stopwatch: counts up from 0 (the ring goes round once a minute); הקפה keeps the lap times, איפוס clears
+const SW = {st:"idle", t0:0, acc:0, laps:[], raf:0};
+const swNow = () => SW.acc + (SW.st === "run" ? Date.now() - SW.t0 : 0);
+function fmtSw(ms){ const c = Math.floor(ms / 10), s = Math.floor(c / 100); return String(Math.floor(s / 60)).padStart(2,"0") + ":" + String(s % 60).padStart(2,"0") + "." + String(c % 100).padStart(2,"0"); }
+function swRender(box){
+  box.innerHTML = `<div class="rshead"><span></span>${tmModes()}<button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
+    <div class="tmring">${tmSvg()}<b id="rsnum" class="swnum" role="timer"></b></div>
+    <div class="tmbtns"><button type="button" class="tmb tmreset" data-act="swlap"></button><button type="button" class="tmb tmgo" data-act="swgo"></button></div>
+    <ol class="swlaps" id="swlaps"></ol>`;
+  swPaint(); }
+function swPaint(){ const ms = swNow(), n = $("rsnum"); if (!n || TM.mode !== "sw") return;
+  n.textContent = fmtSw(ms);
+  const pr = $("tmprog"), f = (ms % 60000) / 60000; if (pr){ const C = 2*Math.PI*TMR; pr.style.strokeDasharray = C; pr.style.strokeDashoffset = String(C*(1-f)); pr.style.transition = "none"; }
+  const k = $("tmknob"), a = f * 2 * Math.PI; if (k){ k.style.transition = "none"; k.setAttribute("cx", (130 + TMR*Math.cos(a)).toFixed(1)); k.setAttribute("cy", (130 + TMR*Math.sin(a)).toFixed(1)); k.classList.toggle("off", !ms); }
+  const tk = $("tmticks"); if (tk) [...tk.children].forEach((x, i) => x.classList.toggle("on", i < Math.floor(f * 60) || (ms >= 60000 && i === 0)));
+  const g = document.querySelector('[data-act="swgo"]'); if (g) g.textContent = SW.st === "run" ? "עצור" : SW.acc ? "המשך" : "התחל";
+  const l = document.querySelector('[data-act="swlap"]'); if (l){ l.textContent = SW.st === "run" ? "הקפה" : "איפוס"; l.disabled = SW.st !== "run" && !SW.acc; }
+  const L = $("swlaps"); if (L && L.childElementCount !== SW.laps.length){ let prev = 0;
+    L.innerHTML = SW.laps.map((t, i) => { const d = t - prev; prev = t; return `<li><span>הקפה ${i+1}</span><b>${fmtSw(d)}</b><small>${fmtSw(t)}</small></li>`; }).reverse().join(""); } }
+function swTick(){ cancelAnimationFrame(SW.raf); if (SW.st !== "run") return; swPaint(); tmTab(); SW.raf = requestAnimationFrame(swTick); }
+function swAct(a){
+  if (a === "swgo"){ if (SW.st === "run"){ SW.acc += Date.now() - SW.t0; SW.st = "pause"; cancelAnimationFrame(SW.raf); } else { SW.t0 = Date.now(); SW.st = "run"; swTick(); } }
+  if (a === "swlap"){ if (SW.st === "run") SW.laps.push(swNow()); else { SW.acc = 0; SW.laps = []; SW.st = "idle"; } }
+  swPaint(); tmTab(); }
+// the tab shows the running countdown, or else the running stopwatch
+function tmTab(){ const on = TM.st === "run" || TM.st === "pause", sw = SW.st === "run";
+  $("tmlbl").textContent = on ? fmtSec(tmLeft()) : sw ? fmtSec(swNow() / 1000 - .5) : "טיימר"; $("tabTimer").classList.toggle("on", on || sw); }
 function tmRender(){ const box = $("tmbox"); if (!box) return;
+  if (TM.mode === "sw"){ swRender(box); return; }
   if (TM.view === "pick"){
     const pre = [30,60,90,120,180];
-    box.innerHTML = `<div class="rshead"><span></span><button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
+    box.innerHTML = `<div class="rshead"><span></span>${tmModes()}<button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
       <div class="tmring tmdial" id="tmdial">${tmSvg()}<b id="rsnum" role="timer"></b></div>
       <div class="tmpre">${pre.map(v => `<button type="button" data-act="tmset" data-v="${v}">${fmtSec(v)}</button>`).join("")}</div>
       <button type="button" class="primary rsgo" data-act="tmpick">התחל</button>`;
     tmDial($("tmdial"));
   } else {
-    box.innerHTML = `<div class="rshead"><button type="button" class="tmback" data-act="tmback">→ חזור</button><button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
+    box.innerHTML = `<div class="rshead"><button type="button" class="tmback" data-act="tmback">→ חזור</button>${tmModes()}<button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
       <div class="tmring">${tmSvg()}<b id="rsnum" role="timer"></b></div>
       <div class="tmbtns"><button type="button" class="tmb tmreset" data-act="tmreset">איפוס</button><button type="button" class="tmb tmgo" data-act="tmgo"></button></div>`;
   }
@@ -6369,7 +6406,7 @@ function tmDial(el){ let on = null;
   el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up); }
 // the wheels' number is the time (kept on this device)
 function tmKeep(){ if (!$("rsm")) return; const v = rsRead(); if (v > 0){ TM.total = v; try { localStorage.setItem("cb-rest", String(v)); } catch(e){} } }
-function tmPaint(){ const left = tmLeft(), on = TM.st === "run" || TM.st === "pause";
+function tmPaint(){ if (TM.mode === "sw" && $("tmbox")){ tmTab(); return; } const left = tmLeft(), on = TM.st === "run" || TM.st === "pause";
   const pick = TM.view === "pick" && $("tmdial");
   if ($("rsnum")) $("rsnum").textContent = fmtBig(pick ? TM.total : left);
   // choosing: the ring shows the chosen time (a full turn = 5 minutes); counting down: it empties as the time runs out
@@ -6378,7 +6415,7 @@ function tmPaint(){ const left = tmLeft(), on = TM.st === "run" || TM.st === "pa
     const k = $("tmknob"), a = f * 2 * Math.PI; if (k){ k.setAttribute("cx", (130 + TMR*Math.cos(a)).toFixed(1)); k.setAttribute("cy", (130 + TMR*Math.sin(a)).toFixed(1)); k.classList.toggle("off", !pick && f <= 0); }
     const tk = $("tmticks"); if (tk) [...tk.children].forEach((x, i) => x.classList.toggle("on", i < Math.round(f * 60))); }
   const g = document.querySelector('[data-act="tmgo"]'); if (g) g.textContent = TM.st === "run" ? "השהה" : TM.st === "pause" ? "המשך" : "התחל";
-  $("tmlbl").textContent = on ? fmtSec(left) : "טיימר"; $("tabTimer").classList.toggle("on", on); }
+  tmTab(); }
 function tmRun(sec){ // start counting down from sec
   try { TM.audio = TM.audio || new (window.AudioContext||window.webkitAudioContext)(); TM.audio.resume && TM.audio.resume(); } catch(e){ TM.audio = null; }
   cancelAnimationFrame(TM.raf); TM.st = "run"; TM.end = Date.now() + sec*1000; TM.left = sec; tmTick(); }
@@ -6968,6 +7005,8 @@ document.addEventListener("click", ev => {
     case "itfold": { const it = curDay().items[+b.dataset.i]; if (!it) break; if (OPENIT.has(it)) OPENIT.delete(it); else OPENIT.add(it);
       const li = b.closest(".it"); li.classList.toggle("fold", !OPENIT.has(it)); li.querySelector(".ith").setAttribute("aria-expanded", OPENIT.has(it)); break; }
     case "tmset": tmSetTotal(+b.dataset.v); break;
+    case "tmmode": TM.mode = b.dataset.m; tmRender(); break;
+    case "swgo": case "swlap": swAct(a); break;
     case "tmpick": case "tmgo": case "tmreset": case "tmback": tmAct(a); break;
     case "sunit": { const it = curDay().items[+b.dataset.i]; if (!it) break; it.u = isSec(it) ? "r" : "s"; save(activeId); renderPanel(); break; }
     case "sadd": { const it = curDay().items[+b.dataset.i]; if (!it) break; const S = setsArr(it), last = S[S.length-1] || {r:"", w:""};
@@ -7141,7 +7180,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797864427";
+const APPV = "1797866307";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
