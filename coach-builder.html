@@ -3088,8 +3088,8 @@ void main() {`)
  float cbWl=smoothstep(86.0,74.0,position.y)*cbPm;float cbD0;vec3 cbDir;vec3 cbC=cbLeg(position,cbD0,cbDir);
  objectNormal=normalize(mix(objectNormal,cbDir,cbWl*0.85));vCl.y=mix(cbCl.y,cbDir.x*(position.x<0.0?-1.0:1.0),cbWl);`)
           .replace("#include <skinning_vertex>",`{float y=position.y;
- float inf=mix(0.7,2.4,smoothstep(97.0,84.0,y));
- float R=mix(7.4,9.0,smoothstep(20.0,50.0,y));R=mix(R,11.0,smoothstep(50.0,84.0,y));
+ float inf=mix(0.8,3.6,smoothstep(97.0,82.0,y));
+ float R=mix(6.8,8.6,smoothstep(18.0,40.0,y));R=mix(R,13.6,smoothstep(40.0,64.0,y));R=mix(R,12.6,smoothstep(76.0,86.0,y));
  float nd=max(cbD0+0.8,R);nd=mix(nd,cbD0+0.6,smoothstep(17.5,13.0,y));
  transformed=mix(transformed+normalize(objectNormal)*inf*cbPm,cbC+cbDir*nd,cbWl);}
 #include <skinning_vertex>`);
@@ -3117,6 +3117,13 @@ void main() {`)
  float cuff=1.0-smoothstep(15.6,16.2,y); fab=mix(fab,vec3(0.4,0.1,0.008),cuff);
  float rib=(wb+cuff)*step(0.5,fract(atan(vB.z,vB.x-sign(vB.x)*12.0)*14.0)); fab*=1.0-0.25*rib;
  float st=smoothstep(0.9,0.95,vCl.y)*(1.0-wb)*(1.0-cuff); fab=mix(fab,vec3(0.006,0.006,0.007),st);
+ // printed scribbles: wavy marker lines, loops and dots in black, white and electric blue
+ float pr=(1.0-wb)*(1.0-cuff)*(1.0-st); vec2 q=vec2(vB.x*0.9+vB.z*0.6,y*0.5);
+ float l1=abs(sin(q.x*0.55+sin(q.y*0.9)*2.2+q.y*0.35)); l1=1.0-smoothstep(0.05,0.11,l1)*1.0; l1*=step(0.35,fract(q.y*0.083+q.x*0.03));
+ float l2=abs(sin(q.y*0.7+sin(q.x*1.1+q.y*0.2)*1.8)); l2=1.0-smoothstep(0.04,0.09,l2); l2*=step(0.55,fract(q.x*0.11+q.y*0.05));
+ vec2 cell=fract(q*vec2(0.22,0.3))-0.5; float dots=1.0-smoothstep(0.08,0.11,length(cell)); dots*=step(0.6,fract(sin(dot(floor(q*vec2(0.22,0.3)),vec2(12.9,78.2)))*43758.5));
+ vec2 c2=fract(q*vec2(0.13,0.16)+0.3)-0.5; float ring=1.0-smoothstep(0.02,0.045,abs(length(c2)-0.28)); ring*=step(0.7,fract(sin(dot(floor(q*vec2(0.13,0.16)+0.3),vec2(39.3,11.7)))*24634.6));
+ fab=mix(fab,vec3(0.004),l1*pr); fab=mix(fab,vec3(0.8,0.82,0.86),l2*pr); fab=mix(fab,vec3(0.02,0.25,0.9),max(dots,ring)*pr);
  diffuseColor.rgb=mix(diffuseColor.rgb,fab,cbSh);
 #endif`);};
     const mesh=new T.SkinnedMesh(M.geo,mat);return finishModel(M,bones,list,mesh,mat,at,uTime,cu);}
@@ -7232,7 +7239,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797882914";
+const APPV = "1797882965";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
