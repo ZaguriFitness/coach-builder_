@@ -4046,7 +4046,7 @@ function build(host,frames,opt){opt=opt||{};
   // anatomy model in place of the mannequin when it has loaded
   let Mo=null;const f00=frames[0]||{};
   let mCfg=null;
-  if(opt.model){try{Mo=makeModel(opt.model,opt.act||new Float32Array(32),opt.drawn,opt.hero);
+  if(opt.model){try{Mo=makeModel(opt.model,opt.act||new Float32Array(32),opt.drawn,false);
     // chest presses, push-ups and flys: the chest muscle follows the arm forward (not for arms overhead)
     if(Mo.uPecF) Mo.uPecF.value=/bench press|chest press|floor press|dumbbell press|squeeze press|svend|push-up|\bfly\b|crossover|pec deck/i.test(opt.en||"")&&!/overhead|shoulder|military|arnold|landmine|pike|handstand/i.test(opt.en||"")?1:0;scene.add(Mo.grp);mCfg=modelCfg(frames,keys,opt.model);if(/^(bb|db|kb)$/.test(opt.eq||"")) mCfg.grip=true;if(opt.eq==="bb") mCfg.bar=true;if(opt.eq==="db"&&/\bfly\b/i.test(opt.en||"")&&!/reverse|rear|cable|band|machine|pec deck/i.test(opt.en||"")) mCfg.fly=true;
     for(const s of segs) s.m.visible=false;for(const n in joints) joints[n].m.visible=false;head.visible=false;}catch(e){Mo=null;}}
@@ -7239,7 +7239,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797883718";
+const APPV = "1797884048";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
