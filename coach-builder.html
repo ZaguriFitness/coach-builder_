@@ -5748,7 +5748,7 @@ function toggle(id){
   if (i >= 0){ d.items.splice(i,1); toast(`${e.he} הוסר מ${d.name}`); }
   else { // added from inside an area of the program: it goes into that area, whatever its own category is
     const it = makeItem(e), area = !$("picker").hidden && PK.g && PK.g !== e.g ? PK.g : null; if (area) it.g = area;
-    d.items.push(it); sortDay(d); const ag = area || e.g; if (!OPEN.has(ag)){ OPEN.add(ag); saveOpen(); } const G = GROUPS.find(x=>x.k===ag); toast(`${e.he} נוסף ל${t.name} · ${d.name} · ${G?G.he:""}`); }
+    d.items.unshift(it); sortDay(d); const ag = area || e.g; if (!OPEN.has(ag)){ OPEN.add(ag); saveOpen(); } const G = GROUPS.find(x=>x.k===ag); toast(`${e.he} נוסף ל${t.name} · ${d.name} · ${G?G.he:""}`); }
   save(activeId); renderTrainees(); renderLibrary(); renderPanel(); renderBar(); if (!$("picker").hidden) renderPicker(); if (VIEW === "care") renderCare();
 }
 function swap(i, dir){
@@ -5850,7 +5850,7 @@ function itTransfer(i, mv, pid, k){ const t = cur(), src = curDay(), it = src &&
   const where = pid === t.cur ? d.name : progName(t, pid);
   if (d.items.some(x => x.x === it.x)){ toast(`${e.he} כבר נמצא ב${where}`); closeModal(); return; }
   const o = JSON.parse(JSON.stringify(it)), back = JSON.parse(JSON.stringify(it)), tid = activeId, spid = t.cur, sday = src.id, dday = d.id;
-  d.items.push(o); sortDay(d); if (mv) src.items.splice(i, 1);
+  d.items.unshift(o); sortDay(d); if (mv) src.items.splice(i, 1);
   save(activeId); closeModal(); renderAll(); $("panel").classList.add("open");
   // a few seconds to take it back (like Gmail): בטל puts everything as it was, ✕ lets the chance go
   snack((mv ? "הועבר ל" : "הועתק ל") + where, () => {
@@ -5873,7 +5873,7 @@ function addToProgram(tid, pid, day, g, id){
   const G = GROUPS.find(x => x.k === g);
   if (d.items.some(it => it.x === id)){ toast(`${e.he} כבר נמצא בתוכנית של ${t.name}`); closeModal(); return; }
   const it = makeItem(e); if (g !== e.g) it.g = g;
-  d.items.push(it); sortDay(d); save(tid); closeModal(); renderTrainees();
+  d.items.unshift(it); sortDay(d); save(tid); closeModal(); renderTrainees();
   if (tid === activeId) renderAll();
   toast(`${e.he} נוסף ל${t.name}${t.progs.length > 1 ? " · " + progName(t, pid) : ""}${D.length > 1 ? " · " + d.name : ""} · ${G ? G.he : ""}`);
 }
@@ -6017,7 +6017,7 @@ function openTrainee(edit){
       T[id] = {name, goal:goalVal(), level:+$("t-level").value, notes:$("t-notes").value.trim(), bw, bwLog:bw ? [{d:new Date().toISOString().slice(0,10), w:bw}] : [], created:Date.now(),
         days: planNames(+$("t-plan").value).map(n => ({id:uid(), name:n, items:[]}))};
       activeId = id; activeDay = 0; setView("lib"); setTimeout(() => $("panel").classList.add("open"), 0);
-      if (pendingAdd && BYID[pendingAdd]) T[id].days[0].items.push(makeItem(BYID[pendingAdd]));
+      if (pendingAdd && BYID[pendingAdd]) T[id].days[0].items.unshift(makeItem(BYID[pendingAdd]));
       pendingAdd = null; save(id);
       toast(`${name} נוצר. בחרו תרגילים`);
     }
@@ -7098,7 +7098,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797789256";
+const APPV = "1797863859";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
