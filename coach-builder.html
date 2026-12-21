@@ -721,6 +721,16 @@ body.npopen .panel{padding-bottom:262px}body.npopen .pfoot{display:none}
 .tmring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .tmtrack{fill:none;stroke:color-mix(in srgb,var(--ink) 10%,transparent);stroke-width:10}
 .tmprog{fill:none;stroke:url(#tmg);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.tmtk{stroke:color-mix(in srgb,var(--ink) 22%,transparent);stroke-width:2;stroke-linecap:round;transition:stroke .2s}
+.tmtk.big{stroke-width:3}
+.tmtk.on{stroke:var(--k4)}
+.tmknob{fill:#fff;stroke:var(--k4);stroke-width:4;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--k4) 70%,transparent));transition:cx .25s linear,cy .25s linear}
+.tmknob.off{opacity:0}
+.tmdial{touch-action:none;cursor:grab}
+.tmdial .tmprog,.tmdial .tmknob,.tmdial.drag .tmtk{transition:none}
+.tmdial.drag .tmknob{r:15px}
+.tmpre{display:flex;justify-content:center;gap:6px;margin:0 0 16px;flex-wrap:wrap}
+.tmpre button{font:inherit;font-weight:700;font-variant-numeric:tabular-nums;direction:ltr;min-height:40px;padding:6px 10px;border-radius:999px;border:1px solid var(--glass-b);background:var(--glass);color:var(--ink);cursor:pointer}
 .tmring b{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(3rem,15vw,4.4rem);font-weight:300;letter-spacing:.02em;font-variant-numeric:tabular-nums;direction:ltr}
 .tmbtns{display:flex;justify-content:space-between;align-items:center;padding:0 6px 6px}
 .tmb{width:96px;height:96px;border-radius:50%;font:inherit;font-size:1.1rem;font-weight:700;cursor:pointer;touch-action:manipulation;
@@ -6312,29 +6322,50 @@ function fmtBig(t){ t = Math.max(0, Math.ceil(t)); return String(Math.floor(t/60
 function tmLeft(){ return TM.st === "run" ? Math.max(0, (TM.end - Date.now())/1000) : TM.left; }
 function openRestSet(){ TM.view = TM.st === "idle" ? "pick" : "run"; openModal(`<div id="tmbox" class="tmbox"></div>`); tmRender(); }
 function tmOpen(){ return !$("modal").hidden && !!$("tmbox"); }
+// the round dial: ticks around, a ring that fills (choosing) / empties (counting down) and a knob at its end.
+// Choosing: drag the knob around (a full turn = 5 minutes, keep turning for more, up to 30) or tap a quick time.
+const TMR = 112, TMTURN = 300;
+function tmSvg(){ let t = ""; for (let i = 0; i < 60; i++){ const a = i/60*2*Math.PI, l = i % 5 ? 5 : 10, r1 = 127, r0 = r1 - l;
+    t += `<line class="tmtk${i % 5 ? "" : " big"}" x1="${(130+r0*Math.cos(a)).toFixed(1)}" y1="${(130+r0*Math.sin(a)).toFixed(1)}" x2="${(130+r1*Math.cos(a)).toFixed(1)}" y2="${(130+r1*Math.sin(a)).toFixed(1)}"/>`; }
+  return `<svg viewBox="0 0 260 260" aria-hidden="true"><defs><linearGradient id="tmg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--k5)"/><stop offset="1" style="stop-color:var(--k3)"/></linearGradient></defs>
+    <g id="tmticks">${t}</g><circle cx="130" cy="130" r="${TMR}" class="tmtrack"/><circle cx="130" cy="130" r="${TMR}" class="tmprog" id="tmprog"/><circle r="12" class="tmknob" id="tmknob" cx="${130+TMR}" cy="130"/></svg>`; }
 function tmRender(){ const box = $("tmbox"); if (!box) return;
   if (TM.view === "pick"){
+    const pre = [30,60,90,120,180];
     box.innerHTML = `<div class="rshead"><span></span><button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
-      <div class="rspick" id="rspick" dir="ltr"><small dir="rtl">דק'</small><div class="rscol" id="rsm" aria-label="דקות">${rsCol(31)}</div><span></span><small dir="rtl">שני'</small><div class="rscol" id="rss" aria-label="שניות">${rsCol(60)}</div></div>
-      <button type="button" class="primary rsgo" data-act="tmpick">בחר</button>`;
-    const H = 44; $("rsm").scrollTop = Math.min(30, Math.floor(TM.total/60)) * H; $("rss").scrollTop = (TM.total % 60) * H;
-    for (const c of [$("rsm"), $("rss")]){ let t = 0; c.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(tmKeep, 150); }, {passive:true});
-      // tapping a number turns the wheel to it
-      c.addEventListener("click", ev => { const d = ev.target.closest(".rscol > div:not(.rspad)"); if (!d) return; const k = [...c.children].indexOf(d) - 1; c.scrollTo({top:k*H, behavior:"smooth"}); }); }
+      <div class="tmring tmdial" id="tmdial">${tmSvg()}<b id="rsnum" role="timer"></b></div>
+      <div class="tmpre">${pre.map(v => `<button type="button" data-act="tmset" data-v="${v}">${fmtSec(v)}</button>`).join("")}</div>
+      <button type="button" class="primary rsgo" data-act="tmpick">התחל</button>`;
+    tmDial($("tmdial"));
   } else {
     box.innerHTML = `<div class="rshead"><button type="button" class="tmback" data-act="tmback">→ חזור</button><button type="button" class="xbtn" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
-      <div class="tmring"><svg viewBox="0 0 260 260" aria-hidden="true"><defs><linearGradient id="tmg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--k5)"/><stop offset="1" style="stop-color:var(--k3)"/></linearGradient></defs>
-        <circle cx="130" cy="130" r="118" class="tmtrack"/><circle cx="130" cy="130" r="118" class="tmprog" id="tmprog"/></svg>
-        <b id="rsnum" role="timer"></b></div>
+      <div class="tmring">${tmSvg()}<b id="rsnum" role="timer"></b></div>
       <div class="tmbtns"><button type="button" class="tmb tmreset" data-act="tmreset">איפוס</button><button type="button" class="tmb tmgo" data-act="tmgo"></button></div>`;
   }
   tmPaint(); }
+function tmSetTotal(v){ TM.total = Math.max(5, Math.min(1800, Math.round(v/5)*5)); try { localStorage.setItem("cb-rest", String(TM.total)); } catch(e){} tmPaint(); }
+function tmDial(el){ let on = null;
+  const frac = ev => { const r = el.getBoundingClientRect(), dx = ev.clientX - (r.left + r.width/2), dy = ev.clientY - (r.top + r.height/2);
+    let a = Math.atan2(dx, -dy) / (2*Math.PI); if (a < 0) a += 1; return a; };
+  el.addEventListener("pointerdown", ev => { const r = el.getBoundingClientRect(), d = Math.hypot(ev.clientX - (r.left + r.width/2), ev.clientY - (r.top + r.height/2));
+    if (d < r.width * 0.28) return;              // the middle is just the time
+    ev.preventDefault(); el.setPointerCapture(ev.pointerId); const f = frac(ev), base = Math.floor((TM.total - 1) / TMTURN) * TMTURN;
+    on = {last:f, v: base + f * TMTURN}; el.classList.add("drag"); tmSetTotal(on.v); try { navigator.vibrate && navigator.vibrate(5); } catch(e){} });
+  el.addEventListener("pointermove", ev => { if (!on) return; const f = frac(ev); let d = f - on.last; if (d > .5) d -= 1; if (d < -.5) d += 1; on.last = f;
+    on.v = Math.max(5, Math.min(1800, on.v + d * TMTURN)); const old = TM.total; tmSetTotal(on.v);
+    if (TM.total !== old && TM.total % 60 === 0){ try { navigator.vibrate && navigator.vibrate(8); } catch(e){} } });
+  const up = () => { if (!on) return; on = null; el.classList.remove("drag"); };
+  el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up); }
 // the wheels' number is the time (kept on this device)
 function tmKeep(){ if (!$("rsm")) return; const v = rsRead(); if (v > 0){ TM.total = v; try { localStorage.setItem("cb-rest", String(v)); } catch(e){} } }
 function tmPaint(){ const left = tmLeft(), on = TM.st === "run" || TM.st === "pause";
-  if ($("rsnum")) $("rsnum").textContent = fmtBig(left);
-  // the ring empties as the time runs out (full when chosen, empty after איפוס / the end)
-  const pr = $("tmprog"); if (pr){ const C = 2*Math.PI*118, f = TM.total ? Math.min(1, left/TM.total) : 0; pr.style.strokeDasharray = C; pr.style.strokeDashoffset = String(C*(1-f)); }
+  const pick = TM.view === "pick" && $("tmdial");
+  if ($("rsnum")) $("rsnum").textContent = fmtBig(pick ? TM.total : left);
+  // choosing: the ring shows the chosen time (a full turn = 5 minutes); counting down: it empties as the time runs out
+  const pr = $("tmprog"); if (pr){ const C = 2*Math.PI*TMR, f = pick ? (TM.total % TMTURN ? (TM.total % TMTURN) / TMTURN : 1) : TM.total ? Math.min(1, left/TM.total) : 0;
+    pr.style.strokeDasharray = C; pr.style.strokeDashoffset = String(C*(1-f));
+    const k = $("tmknob"), a = f * 2 * Math.PI; if (k){ k.setAttribute("cx", (130 + TMR*Math.cos(a)).toFixed(1)); k.setAttribute("cy", (130 + TMR*Math.sin(a)).toFixed(1)); k.classList.toggle("off", !pick && f <= 0); }
+    const tk = $("tmticks"); if (tk) [...tk.children].forEach((x, i) => x.classList.toggle("on", i < Math.round(f * 60))); }
   const g = document.querySelector('[data-act="tmgo"]'); if (g) g.textContent = TM.st === "run" ? "השהה" : TM.st === "pause" ? "המשך" : "התחל";
   $("tmlbl").textContent = on ? fmtSec(left) : "טיימר"; $("tabTimer").classList.toggle("on", on); }
 function tmRun(sec){ // start counting down from sec
@@ -6347,7 +6378,7 @@ function tmTick(){ cancelAnimationFrame(TM.raf); if (TM.st !== "run") return;
   tmPaint(); TM.raf = requestAnimationFrame(tmTick); }
 function tmAct(a){
   // "בחר": the countdown starts at once from the chosen time
-  if (a === "tmpick"){ tmKeep(); if (!rsRead()){ toast("בחרו זמן"); return; } TM.view = "run"; tmRender(); tmRun(TM.total); return; }
+  if (a === "tmpick"){ if (!TM.total){ toast("בחרו זמן"); return; } TM.view = "run"; tmRender(); tmRun(TM.total); return; }
   if (a === "tmgo"){
     if (TM.st === "run"){ tmStop("pause", Math.max(0, (TM.end - Date.now())/1000)); return; }
     if (TM.st === "pause" && TM.left > 0){ tmRun(TM.left); return; }
@@ -6925,6 +6956,7 @@ document.addEventListener("click", ev => {
     case "up": case "down": { const d = curDay(), i = +b.dataset.i, j = a==="up"?i-1:i+1; [d.items[i], d.items[j]] = [d.items[j], d.items[i]]; save(activeId); renderPanel(); break; }
     case "itfold": { const it = curDay().items[+b.dataset.i]; if (!it) break; if (OPENIT.has(it)) OPENIT.delete(it); else OPENIT.add(it);
       const li = b.closest(".it"); li.classList.toggle("fold", !OPENIT.has(it)); li.querySelector(".ith").setAttribute("aria-expanded", OPENIT.has(it)); break; }
+    case "tmset": tmSetTotal(+b.dataset.v); break;
     case "tmpick": case "tmgo": case "tmreset": case "tmback": tmAct(a); break;
     case "sunit": { const it = curDay().items[+b.dataset.i]; if (!it) break; it.u = isSec(it) ? "r" : "s"; save(activeId); renderPanel(); break; }
     case "sadd": { const it = curDay().items[+b.dataset.i]; if (!it) break; const S = setsArr(it), last = S[S.length-1] || {r:"", w:""};
@@ -7098,7 +7130,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797863859";
+const APPV = "1797864086";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
