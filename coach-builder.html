@@ -937,7 +937,7 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
   -webkit-mask:radial-gradient(80% 60% at 50% 45%,#000,transparent);mask:radial-gradient(80% 60% at 50% 45%,#000,transparent)}
 #sphost{position:absolute;inset:0;opacity:0;transition:opacity .6s ease;translate:0 -3vh}
 #sphost.on{opacity:1}
-#sphost canvas{display:block;pointer-events:none}
+#sphost canvas{display:block;pointer-events:none;filter:contrast(1.08) saturate(1.06)}
 .spchev{position:absolute;left:50%;top:46%;width:64px;height:120px;margin-left:-32px;pointer-events:none;transition:opacity .2s;translate:0 -3vh}
 .spchev i{position:absolute;left:12px;width:40px;height:40px;border-top:6px solid #6fb4ff;border-left:6px solid #6fb4ff;border-radius:4px;transform:rotate(45deg);
   filter:drop-shadow(0 0 8px rgba(80,160,255,.9));opacity:0;animation:spv 1.5s ease-in-out infinite}
@@ -3054,7 +3054,14 @@ function fixArmWeights(M){if(M.geo._armfix) return;M.geo._armfix=1;const B=n=>M.
         const b2=SI[i*4+lo];if(b2!==c){mv+=SW[i*4+lo];SI[i*4+lo]=c;SW[i*4+lo]=0;}jc=lo;}
       SW[i*4+jc]+=mv;}}
   M.geo.attributes.skinWeight.needsUpdate=true;M.geo.attributes.skinIndex.needsUpdate=true;}
-function makeModel(M,act,drawn){   // the coach asked for the Calisthenics app's rig as is: its own skin weights, no reweighting here
+// athletic shorts for the opening screen: per vertex (x) how much it belongs to an arm (hands hang at hip height in
+// the model's rest pose) and (y) how much its surface faces outward (the side stripe); the cut comes from the rest height
+function shortsAttr(M){const T=window.THREE,g=M.geo;if(g.attributes.cbCl) return;
+  const nb=M.meta.bones.map(b=>b.name),arm=new Set(["uarmL","uarmR","farmL","farmR","handL","handR","fingL","fingR","ftipL","ftipR"].map(n=>nb.indexOf(n)));
+  const si=g.attributes.skinIndex.array,sw=g.attributes.skinWeight.array,P=g.attributes.position.array,N=g.attributes.normal.array,n=g.attributes.position.count,a=new Float32Array(n*2);
+  for(let i=0;i<n;i++){let w=0;for(let j=0;j<4;j++) if(arm.has(si[i*4+j])) w+=sw[i*4+j];a[i*2]=w;a[i*2+1]=N[i*3]*Math.sign(P[i*3]||1);}
+  g.setAttribute("cbCl",new T.BufferAttribute(a,2));}
+function makeModel(M,act,drawn,shorts){   // the coach asked for the Calisthenics app's rig as is: its own skin weights, no reweighting here
   const T=window.THREE, bones={}, list=[];
   for(const bd of M.meta.bones){const bn=new T.Bone();bn.name=bd.name;bones[bd.name]=bn;list.push(bn);
     const p=bd.parent?M.meta.bones.find(x=>x.name===bd.parent).head:[0,0,0];
@@ -3068,12 +3075,33 @@ function makeModel(M,act,drawn){   // the coach asked for the Calisthenics app's
   const uTime={value:0},cu=null;   // fingers bend on their own bones (knuckles, middle joints) as in the Calisthenics app
   // the drawn look of the home-screen cards: polished graphite with the muscle seams drawn in, the working muscles bright
   if(drawn){const mat=new T.MeshPhysicalMaterial({color:0x0b0b0d,normalMap:M.nor,normalScale:new T.Vector2(1.45,1.45),roughness:0.58,metalness:0,clearcoat:0.35,clearcoatRoughness:0.3,envMapIntensity:0.35,skinning:true});
+    if(shorts) shortsAttr(M);
     mat.onBeforeCompile=sh=>{addCurl(sh,cu);sh.uniforms.gMap={value:M.grp};sh.uniforms.aMap={value:at};
-      sh.fragmentShader="uniform sampler2D gMap;\nuniform sampler2D aMap;\n"+sh.fragmentShader.replace("#include <map_fragment>",`#include <map_fragment>
+      if(shorts){sh.vertexShader="attribute vec2 cbCl;\nvarying vec2 vCl;\nvarying vec3 vB;\n"+sh.vertexShader.replace("void main() {","void main() {\nvCl=cbCl;vB=position;");
+        sh.fragmentShader="varying vec2 vCl;\nvarying vec3 vB;\n#define CB_SHORTS\n"+sh.fragmentShader;}
+      sh.fragmentShader="uniform sampler2D gMap;\nuniform sampler2D aMap;\nfloat cbSh=0.0;\n"+sh.fragmentShader.replace("#include <normal_fragment_maps>",`vec3 cbN=normal;
+#include <normal_fragment_maps>
+ normal=normalize(mix(normal,cbN,cbSh*0.6));`).replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
+ roughnessFactor=mix(roughnessFactor,0.85,cbSh);`).replace("#include <lights_physical_fragment>",`#include <lights_physical_fragment>
+#ifdef CLEARCOAT
+ material.clearcoat*=1.0-cbSh;
+#endif
+ material.specularColor*=1.0-0.8*cbSh;material.specularRoughness=mix(material.specularRoughness,0.9,cbSh);`).replace("#include <lights_fragment_maps>",`#include <lights_fragment_maps>
+ radiance*=mix(1.0,0.15,cbSh);`).replace("#include <map_fragment>",`#include <map_fragment>
  float g0=floor(texture2D(gMap,vUv).r*255.0+0.5); float dd=1.6/1024.0; float sd=0.0;
  sd+=step(0.5,abs(floor(texture2D(gMap,vUv+vec2(dd,0.0)).r*255.0+0.5)-g0)); sd+=step(0.5,abs(floor(texture2D(gMap,vUv-vec2(dd,0.0)).r*255.0+0.5)-g0));
  sd+=step(0.5,abs(floor(texture2D(gMap,vUv+vec2(0.0,dd)).r*255.0+0.5)-g0)); sd+=step(0.5,abs(floor(texture2D(gMap,vUv-vec2(0.0,dd)).r*255.0+0.5)-g0));
- diffuseColor.rgb*=1.0-0.55*min(sd,1.0);`);};
+ diffuseColor.rgb*=1.0-0.55*min(sd,1.0);
+#ifdef CB_SHORTS
+ // black joggers: from the waist down to ribbed cuffs at the ankles, a waistband and a white side stripe
+ float y=vB.y; cbSh=(1.0-smoothstep(0.25,0.5,vCl.x))*smoothstep(11.2,11.8,y)*(1.0-smoothstep(99.2,100.0,y));
+ vec3 fab=vec3(0.0026,0.0027,0.0032);
+ float wb=smoothstep(95.6,96.2,y); fab=mix(fab,vec3(0.006,0.0062,0.007),wb);
+ float cuff=1.0-smoothstep(15.6,16.2,y); fab=mix(fab,vec3(0.005,0.0052,0.006),cuff);
+ float rib=cuff*step(0.5,fract(atan(vB.z,vB.x-sign(vB.x)*12.0)*12.0)); fab*=1.0-0.35*rib;
+ float st=smoothstep(0.84,0.93,vCl.y)*(1.0-wb)*(1.0-cuff); fab=mix(fab,vec3(0.5,0.52,0.56),st);
+ diffuseColor.rgb=mix(diffuseColor.rgb,fab,cbSh);
+#endif`);};
     const mesh=new T.SkinnedMesh(M.geo,mat);return finishModel(M,bones,list,mesh,mat,at,uTime,cu);}
   // sculpt look, as in the Calisthenics app: dark grey clay, the working muscles lit light grey with a thin outline
   const mat=new T.MeshStandardMaterial({map:M.col,normalMap:M.nor,normalScale:new T.Vector2(1.6,1.6),roughness:0.45,metalness:0.08,skinning:true});
@@ -3839,8 +3867,8 @@ function gymProps(T,scene,cx,FY,dl,cy){const G=new T.Group();
 function build(host,frames,opt){opt=opt||{};
   const T=window.THREE, W=()=>host.clientWidth||300, HG=()=>opt.fill?(host.clientHeight||290):(opt.h||290);
   const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
-  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.setSize(W(),HG());
-  if(opt.model){renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=opt.drawn?0.85:1.15;}
+  renderer.setPixelRatio(Math.min(opt.hero?3:2,window.devicePixelRatio||1));renderer.setSize(W(),HG());
+  if(opt.model){renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=opt.hero?1.0:opt.drawn?0.85:1.15;}
   const cv=renderer.domElement;cv.className="tdcv";host.prepend(cv);
   const scene=new T.Scene(), cam=new T.PerspectiveCamera(opt.fov||35,W()/HG(),1,4000);let shadowsOn=false;
   const hemi=new T.HemisphereLight(0xffffff,0x667070,0.95);scene.add(hemi);
@@ -3994,7 +4022,7 @@ function build(host,frames,opt){opt=opt||{};
   // anatomy model in place of the mannequin when it has loaded
   let Mo=null;const f00=frames[0]||{};
   let mCfg=null;
-  if(opt.model){try{Mo=makeModel(opt.model,opt.act||new Float32Array(32),opt.drawn);
+  if(opt.model){try{Mo=makeModel(opt.model,opt.act||new Float32Array(32),opt.drawn,opt.hero);
     // chest presses, push-ups and flys: the chest muscle follows the arm forward (not for arms overhead)
     if(Mo.uPecF) Mo.uPecF.value=/bench press|chest press|floor press|dumbbell press|squeeze press|svend|push-up|\bfly\b|crossover|pec deck/i.test(opt.en||"")&&!/overhead|shoulder|military|arnold|landmine|pike|handstand/i.test(opt.en||"")?1:0;scene.add(Mo.grp);mCfg=modelCfg(frames,keys,opt.model);if(/^(bb|db|kb)$/.test(opt.eq||"")) mCfg.grip=true;if(opt.eq==="bb") mCfg.bar=true;if(opt.eq==="db"&&/\bfly\b/i.test(opt.en||"")&&!/reverse|rear|cable|band|machine|pec deck/i.test(opt.en||"")) mCfg.fly=true;
     for(const s of segs) s.m.visible=false;for(const n in joints) joints[n].m.visible=false;head.visible=false;}catch(e){Mo=null;}}
@@ -4131,6 +4159,10 @@ function build(host,frames,opt){opt=opt||{};
     Object.assign(dl.shadow.camera,{left:-170,right:170,top:170,bottom:-170,near:150,far:750});dl.shadow.camera.updateProjectionMatrix();
     const sf=new T.Mesh(new T.PlaneGeometry(420,420),new T.ShadowMaterial({opacity:0.55,depthWrite:false}));sf.rotation.x=-Math.PI/2;sf.position.set(cx-20,FY,0);sf.receiveShadow=true;sf.renderOrder=0;if(!opt.gym)scene.add(sf);
     shadowsOn=true;
+    // the opening screen: a stronger key light with crisper shadows, and a warm spot from above that models the body
+    if(opt.hero){dl.intensity*=1.3;dl.shadow.mapSize.set(4096,4096);dl.shadow.radius=3;sf.material.opacity=0.7;
+      const sp=new T.SpotLight(0xffeedd,1.5,1400,0.42,0.55,1);sp.position.set(cx+10,cy+460,40);sp.target.position.set(cx,cy,0);scene.add(sp.target);scene.add(sp);
+      sp.castShadow=true;sp.shadow.mapSize.set(2048,2048);sp.shadow.bias=-0.0004;sp.shadow.normalBias=0.6;sp.shadow.radius=4;sp.shadow.camera.near=150;sp.shadow.camera.far=1000;}
     if(opt.gym) gymProps(T,scene,cx,FY,dl,cy);}
     for(const q of f0.props3d||[]) if(q.slab){const [a,c,wd,th]=q.slab,len=Math.hypot(c[0]-a[0],c[1]-a[1]),m=new T.Mesh(new T.BoxGeometry(len,th,wd),mEq);
       m.position.set((a[0]+c[0])/2,(a[1]+c[1])/2,0);m.rotation.z=Math.atan2(c[1]-a[1],c[0]-a[0]);scene.add(m);}
@@ -4446,7 +4478,10 @@ async function hero(host,h){
   // feet planted wide, knees out, shins upright
   const f3=ILLV.frames3d(fr,false).map(f=>{if(!f.K) return f;const K={...f.K},w=(n,z)=>{if(K[n]) K[n]=[K[n][0],K[n][1],z];};
     const FZ=[17,18];w("knL",FZ[0]);w("knR",-FZ[0]);w("ftL",FZ[1]);w("ftR",-FZ[1]);return {...f,K};});
-  return build(host,f3,{model:M,act:M?muscleAct(mus,M.meta.groups):null,eq:e.eq,en:e.en,x3d:fr.x3d,h,fov:46,drawn:true,studio:true});
+  // the coach asked: the splash starts with the bar ON the chest (elbows down below the body), not at 90° elbows
+  if(f3[0]&&f3[0].K){const K=f3[0].K,B=window.SPBOT||{el:[48,-188,31],wr:[47,-162,33]};for(const s of ["L","R"]){const z=s==="L"?1:-1;
+    if(K["el"+s]) K["el"+s]=[B.el[0],B.el[1],B.el[2]*z];if(K["wr"+s]) K["wr"+s]=[B.wr[0],B.wr[1],B.wr[2]*z];}}
+  return build(host,f3,{model:M,act:M?muscleAct(mus,M.meta.groups):null,eq:e.eq,en:e.en,x3d:fr.x3d,h,fov:46,drawn:true,studio:true,hero:true});
 }
 return {mount, stop, hero, dbg:{load,loadModel,makeModel,poseModel,to3d,modelCfg,lerpKeys,build,muscleAct,get cur(){return cur;}}};
 })();
@@ -7180,7 +7215,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797866307";
+const APPV = "1797880704";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
