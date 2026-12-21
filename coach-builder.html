@@ -664,7 +664,11 @@ body.npopen .panel{padding-bottom:262px}body.npopen .pfoot{display:none}
 .it.fold{padding-bottom:10px}
 .it .ith{margin:-12px -12px 0;padding:12px 12px 0;border-radius:var(--r-md) var(--r-md) 0 0}
 .it.fold .ith{margin-bottom:-10px;padding-bottom:10px;border-radius:var(--r-md)}
-#tabTimer.on{color:var(--accent,var(--k2));font-variant-numeric:tabular-nums}
+.tmrow{display:flex;justify-content:flex-end;margin-top:8px}
+#tabTimer{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:999px;font-weight:700;font-size:1rem;
+  color:#fff;background:linear-gradient(180deg,var(--accent,#3b82f6),color-mix(in srgb,var(--accent,#3b82f6) 70%,#000));box-shadow:0 4px 16px color-mix(in srgb,var(--accent,#3b82f6) 45%,transparent)}
+#tabTimer svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#tabTimer.on{font-variant-numeric:tabular-nums}
 .restbtn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:4px;border:1px solid var(--glass-b);background:var(--glass);color:var(--ink);border-radius:10px;padding:9px 8px;font:inherit;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}
 .rshead{display:flex;align-items:center;justify-content:space-between;gap:10px}.rshead h2{margin:0}
 .rsstep{display:flex;align-items:center;justify-content:center;gap:18px;margin:18px 0}
@@ -1099,7 +1103,7 @@ body::before{opacity:.12}
       <div class="searchbar"><div class="search">
           <input id="q" type="search" placeholder="חיפוש תרגיל" autocomplete="off" enterkeyhint="search" aria-label="חיפוש תרגיל">
           <button class="ghost accent" id="newEx" type="button">+ תרגיל משלי</button>
-        </div></div>
+        </div><div class="tmrow"><button type="button" id="tabTimer" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.5l2.3 1.6M10 3h4M12 3v3.5"/></svg><span id="tmlbl">טיימר</span></button></div></div>
       <div class="groups" id="groups"></div>
       <div class="filters" hidden>
         <div class="fhead"><button type="button" class="ftog" id="ftog" data-act="ftog" aria-expanded="false"><span>סינון</span><small id="fcount"></small><i aria-hidden="true">⌄</i></button><div class="factive" id="factive"></div></div>
@@ -1122,7 +1126,7 @@ body::before{opacity:.12}
   <button type="button" class="tab" data-v="tr" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2c2.3.2 4 2 4 4.3"/></svg><span>מתאמנים</span></button>
   <button type="button" class="tab" data-v="care" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M9 11h6M12 8v6"/></svg><span>שיקום</span></button>
   <button type="button" class="tab" data-v="ana" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.4" r="2.2"/><path d="M12 7.5v7M7 9.5l5 1.5 5-1.5M12 14.5l-3 6.5M12 14.5l3 6.5"/><path d="M3.5 12a8.5 3 0 0 0 17 0" opacity=".55"/></svg><span>אנטומיה</span></button>
-  <button type="button" class="tab" id="tabTimer" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.5l2.3 1.6M10 3h4M12 3v3.5"/></svg><span id="tmlbl">טיימר</span></button>
+  <button type="button" class="tab" data-v="flex" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4.2" r="2"/><path d="M12.5 7.5 9 13l5 2.5 1.5 5.5M9 13l-4.5 1.5M12.5 7.5l5.5 3"/></svg><span>מתיחות</span></button>
 </nav>
 <div class="bar" id="bar"><div class="bt"><b id="barT">אין מתאמן נבחר</b><span id="barS"></span></div><button type="button" id="barBtn">לתוכנית</button></div>
 <div class="picker" id="picker" hidden dir="rtl" role="dialog" aria-modal="true" aria-labelledby="pktitle">
@@ -3321,7 +3325,7 @@ let REST=null;
 const GRIPFIT={};window.GRIPFIT=GRIPFIT;
 function gripFit(r,s){const key=s+r.toFixed(2);if(GRIPFIT[key])return GRIPFIT[key];const T=window.THREE;
   // measured on the model's own hand mesh (largest snug circle inside the curled fingers), in the hand's palm plane
-  const tab=window.__gtab||{1.6:[1.5,1.4,10,2.4],1.7:[1.5,1.4,10,2.4],2.2:[1.5,1.4,10,2.4]};
+  const tab=window.__gtab||{1.45:[1.5,1.4,12,2.4],1.6:[1.5,1.4,10,2.4],1.7:[1.5,1.4,10,2.4],2.2:[1.5,1.4,10,2.4]};
   const rs=Object.keys(tab).map(Number).sort((a,b)=>Math.abs(a-r)-Math.abs(b-r)),[k,m,f,n]=tab[rs[0]];
   const F=new T.Vector3(...HAND_F[s]).normalize(),N=new T.Vector3(...HAND_N[s]).normalize(),ax=new T.Vector3().crossVectors(F,N).normalize();
   const a=new T.Vector3(...PALM[s]).dot(ax);
@@ -3688,7 +3692,7 @@ function poseModel(Mo,k,cfg){
     const flat=t.c&&(t.c.t==="flat"||t.c.t==="wall"),ax=new T.Vector3().crossVectors(v(HAND_F[s]),v(HAND_N[s])).normalize();
     // a barbell, dumbbell or kettlebell in the hands: the fingers wrap round the handle
     const held=!grip&&cfg.grip&&!flat;
-    const gf=grip||held?gripFit(held?1.6:t.c.t==="ring"?1.6:t.c.thick?BAR_R+0.5:t.c.t==="pole"?2.2:BAR_R,s):null;
+    Mo._bar=!!cfg.bar;const gf=grip||held?gripFit(held?(cfg.bar?1.45:1.6):t.c.t==="ring"?1.6:t.c.thick?BAR_R+0.5:t.c.t==="pole"?2.2:BAR_R,s):null;
     const th=held?gf.k:grip?0.25+(gf.k-0.25)*t.w:(flat?0.25*(1-t.w)+0.05*t.w:0.25), th2=held?gf.m:grip?0.2+(gf.m-0.2)*t.w:(flat?0.2*(1-t.w):0.2);
     fb.quaternion.setFromAxisAngle(ax,th);if(B["ftip"+s]) B["ftip"+s].quaternion.setFromAxisAngle(ax,th2);}
   Mo.grp.updateMatrixWorld(true);
@@ -3726,7 +3730,7 @@ function ringPose(g){const T=window.THREE,up=new T.Vector3(0,1,0);
 // where a hand holds something: just in front of the palm, inside the closed fingers (world)
 function gripPoint(Mo,s){const T=window.THREE,q=new T.Quaternion(),p=new T.Vector3();Mo.bones["hand"+s].getWorldQuaternion(q);Mo.bones["hand"+s].getWorldPosition(p);
   const n=new T.Vector3(...HAND_N[s]).applyQuaternion(q);
-  if(REST&&!window.__oldgrip){const g=gripFit(1.6,s),fw=(Mo.tg&&Mo.tg["uarm"+s]&&Mo.tg["uarm"+s].fgw)||0,F=new T.Vector3(...HAND_F[s]).normalize(),N=new T.Vector3(...HAND_N[s]).normalize();
+  if(REST&&!window.__oldgrip){const g=gripFit(Mo._bar?1.45:1.6,s),fw=(Mo.tg&&Mo.tg["uarm"+s]&&Mo.tg["uarm"+s].fgw)||0,F=new T.Vector3(...HAND_F[s]).normalize(),N=new T.Vector3(...HAND_N[s]).normalize();
     const c=g.c.clone().lerp(F.clone().multiplyScalar(window.__fgf||4.5).addScaledVector(N,window.__fgn||3.6).add(new T.Vector3(...PALM[s]).projectOnVector(new T.Vector3().crossVectors(F,N))),fw);
     return {p:p.clone().add(c.applyQuaternion(q).multiplyScalar(MS)),n,f:new T.Vector3(...HAND_F[s]).applyQuaternion(q),fgw:fw,ax:new T.Vector3().crossVectors(F,N).normalize().applyQuaternion(q)};}
   return {p:p.add(new T.Vector3(...PALM[s]).applyQuaternion(q).multiplyScalar(MS)).addScaledVector(n,GRIPT.off),n,f:new T.Vector3(...HAND_F[s]).applyQuaternion(q)};}
@@ -3944,8 +3948,8 @@ function build(host,frames,opt){opt=opt||{};
     db(){const g=new T.Group();g.add(cylZ(1.5,13,mSteel));for(const z of [-9.8,9.8]) g.add(cylZ(6.2,6.5,mIron,z,6));for(const z of [-6.3,6.3]) g.add(cylZ(2.6,0.8,mSteel,z));return g;},
     bb(){const g=new T.Group(),K=bbTex();
       // Olympic bar: smooth middle, knurled grip zones, inner collars, grooved sleeves with end caps
-      g.add(cylZ(1.25,103,mSteel));
-      for(const sd of [-1,1]){const kz=cylZ(1.27,40,K.knurl,sd*27);g.add(kz);
+      g.add(cylZ(1.4,103,mSteel));
+      for(const sd of [-1,1]){const kz=cylZ(1.45,40,K.knurl,sd*27);g.add(kz);
         g.add(latheZ([[1.2,-1.6],[3.1,-1.6],[3.4,-1.2],[3.4,1.2],[3.1,1.6],[1.2,1.6]],mSteel,sd*51.5));
         g.add(cylZ(2.45,37,K.sleeve,sd*71.3,32));g.add(latheZ([[0,-0.5],[2.3,-0.5],[2.6,-0.2],[2.6,0.2],[2.3,0.5],[0,0.5]],mIron,sd*90));
         // a bumper plate (about 20 kg): raised outer rim, recessed face with its weight, steel hub
@@ -4434,7 +4438,11 @@ function build(host,frames,opt){opt=opt||{};
     const a=keys[x.a], b=keys[x.b];
     if(tt<x.hold) return a;
     const u=Math.min(1,(tt-x.hold)/x.move), e=opt.neg&&x.b!==0?u:(u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2);
-    return midFix(lerpK(a,b,e),x,e);
+    const o=midFix(lerpK(a,b,e),x,e);
+    // both hands on one bar: the grip does not slide along it between keys (the limbs' swing about the shoulder
+    // bowed the wrists outward mid-rep)
+    if(opt.eq==="bb"&&!a._ry&&!b._ry&&a.wrL&&b.wrL&&a.wrR&&b.wrR&&o.wrL&&o.wrR) for(const s of ["L","R"]) o["wr"+s]=[o["wr"+s][0],o["wr"+s][1],a["wr"+s][2]+(b["wr"+s][2]-a["wr"+s][2])*e];
+    return o;
   }
   // an in-between fix rises from nothing at the keys to its full size at the moment it was made (u, on the a<b move)
   function midFix(o,x,e){const F=opt.fix&&opt.fix.m;if(!F) return o;const L=F[Math.min(x.a,x.b)+"-"+Math.max(x.a,x.b)];if(!L||!L.length) return o;
@@ -4503,7 +4511,7 @@ async function hero(host,h){
   const f3=ILLV.frames3d(fr,false).map(f=>{if(!f.K) return f;const K={...f.K},w=(n,z)=>{if(K[n]) K[n]=[K[n][0],K[n][1],z];};
     const FZ=[17,18];w("knL",FZ[0]);w("knR",-FZ[0]);w("ftL",FZ[1]);w("ftR",-FZ[1]);return {...f,K};});
   // the coach asked: the splash starts with the bar ON the chest (elbows down below the body), not at 90° elbows
-  if(f3[0]&&f3[0].K){const K=f3[0].K,B=window.SPBOT||{el:[48,-188,31],wr:[47,-162,33]};for(const s of ["L","R"]){const z=s==="L"?1:-1;
+  if(f3[0]&&f3[0].K){const K=f3[0].K,B=window.SPBOT||{el:[48,-188,33],wr:[47,-162,37]};for(const s of ["L","R"]){const z=s==="L"?1:-1;
     if(K["el"+s]) K["el"+s]=[B.el[0],B.el[1],B.el[2]*z];if(K["wr"+s]) K["wr"+s]=[B.wr[0],B.wr[1],B.wr[2]*z];}}
   return build(host,f3,{model:M,act:M?muscleAct(mus,M.meta.groups):null,eq:e.eq,en:e.en,x3d:fr.x3d,h,fov:46,drawn:true,studio:true,hero:true});
 }
@@ -5050,7 +5058,7 @@ function wheelSVG(){ return wheelSVG0(GROUPS.filter(g => !WHEEL_OUT.includes(g.k
 // home: the body areas as cards; each shows the body with its own area lit (pictures rendered from the 3D model,
 // a dark and a light set); a tapped card flashes its area orange, then opens the area. Nothing changes on touch-down:
 // iPhone Safari drops a short tap when something appears under the finger at that moment
-const BODY_CARDS = ["shoulders","chest","back","arms","core","legs","flex"];
+const BODY_CARDS = ["shoulders","chest","back","arms","core","legs"];
 function bodyCards(){
   return `<div class="bcards" role="group" aria-label="בחרו אזור">${BODY_CARDS.map(k => { const g = GROUPS.find(x => x.k === k); if (!g) return "";
     const im = (s, c) => `<img class="${c}" src="anatomy/parts/${k}-${s}.webp?r=15" alt="" loading="lazy" decoding="async">`;
@@ -5129,7 +5137,7 @@ function renderCare(){ const el = $("vcare"), c = CARE_SETS.find(x => x.k === CA
   const t = cur();
   el.innerHTML = `<div class="cathead"><h2>${esc(c.he)} <small class="en" dir="ltr">${c.en}</small></h2><button type="button" class="xbtn gbackb" data-act="careback" aria-label="חזרה"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
     ${grid(careList(c))}`; }
-function renderLibrary(){
+function renderLibrary(){ try { renderTabs(); } catch(e){}
   renderGroups(); renderFilters();
   if (F.m && MUSMAP[F.m]){ const m = MUSMAP[F.m], list = musList(m), t0 = cur(), d0 = curDay();
     $("catbox").hidden = false; $("cattitle").innerHTML = `${esc(m.he)} <small class="en" dir="ltr">${esc(m.en)}</small>`;
@@ -5787,16 +5795,19 @@ function showAna(on){ let w = $("vana");
 addEventListener("message", ev => { if (ev.origin !== location.origin || !ev.data || !ev.data.cbmus) return; const k = ev.data.cbmus; if (!MUSMAP[k]) return;
   setView("lib"); openMuscle(k, true); window.scrollTo(0, 0); });
 function renderTabs(){
-  const open = $("panel").classList.contains("open"), v = open ? "prog" : VIEW, t = cur();
+  const open = $("panel").classList.contains("open"), v = open ? "prog" : VIEW === "lib" && F.g === "flex" ? "flex" : VIEW, t = cur();
   document.querySelectorAll("#tabs .tab[data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v));
 
 }
 new MutationObserver(() => renderTabs()).observe($("panel"), {attributes:true, attributeFilter:["class"]});
+$("tabTimer").addEventListener("click", ev => { const b = ev.currentTarget;
+  if (VTOK && !vtPass){ vtRun("m", () => b.click()); return; } openRestSet(); });
 $("tabs").addEventListener("click", ev => {
   const b = ev.target.closest(".tab"); if (!b) return;
   if (VTOK && !vtPass){ vtRun(b.id === "tabTimer" ? "m" : "t", () => b.click()); return; }
-  if (b.id === "tabTimer"){ openRestSet(); return; }
   const v = b.dataset.v;
+  if (v === "flex"){ if (!$("picker").hidden) $("picker").hidden = true; $("panel").classList.remove("open"); setView("lib");
+    F.m = null; F.g = "flex"; F.sub = "all"; F.q = ""; $("q").value = ""; F.q2 = ""; $("q2").value = ""; F.type.clear(); F.eq.clear(); renderLibrary(); renderTabs(); window.scrollTo(0, 0); return; }
   if (!$("picker").hidden) $("picker").hidden = true;
   if (v === "ana"){ $("panel").classList.remove("open"); setView("ana"); return; }
   if (v === "care"){ $("panel").classList.remove("open"); CARE.k = null; setView("care"); window.scrollTo(0, 0); return; }
@@ -7239,7 +7250,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797884048";
+const APPV = "1797884698";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
