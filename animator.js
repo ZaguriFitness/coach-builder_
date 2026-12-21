@@ -45,6 +45,13 @@ const css = `
 #ae .bdg.w{background:#3a1d22;color:#ff8a94}#ae .bdg.f{background:#1d3a2c;color:#6fe0a6}#ae .bdg.q{background:#1b1e28;color:#4c5368}
 #ae .vp{grid-area:vp;position:relative;min-height:0;background:radial-gradient(90% 80% at 50% 40%,#1a1d26,#0b0c10)}
 #ae .vp .host{position:absolute;inset:0}
+#ae .vid{position:absolute;inset:0;z-index:20;background:#0b0c10f2;display:flex;flex-direction:column;gap:8px;padding:10px;overflow:auto}
+#ae .vid .vbox{position:relative;align-self:center;max-width:100%}
+#ae .vid video{display:block;max-width:100%;max-height:52vh;border-radius:10px;background:#000}
+#ae .vid canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+#ae .vid .vrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center}
+#ae .vid input[type=range]{width:100%}
+#ae .vid .btn.done{border-color:#5fd39a;color:#5fd39a}
 #ae .vp .host canvas{display:block;touch-action:none}
 #ae .vp .tdmsg{position:absolute;inset:auto 0 50% 0;text-align:center;color:#8a93a8}
 #ae .vp .aetag{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none}
@@ -197,6 +204,7 @@ root.innerHTML = `
   <span class="st" id="aeSt"></span>
   <button class="btn sm" data-a="undo" title="ביטול">↶ ביטול</button>
   <button class="btn sm" data-a="redo" title="חזרה">↷ חזרה</button>
+  <button class="btn sm" data-a="vid">🎥 תנועה מסרטון</button>
   <button class="btn pri" data-a="save" id="aeSave" disabled>💾 שמירה</button>
   <button class="btn sm" data-a="export" title="הורדת כל התיקונים כקובץ">⬇ ייצוא</button>
   <button class="btn sm" data-a="exit">✕ לאפליקציה</button>
@@ -727,6 +735,11 @@ root.addEventListener("click", e => {
     clean(); applyFix(); scanTimeline(); show(S.t); status(); renderCtl(); }
   if (act === "rall"){ if (!confirm("לאפס את כל התיקונים בתרגיל הזה?")) return; pushUndo(); S.fix = {}; applyFix(); scanTimeline(); show(S.t); status(); renderCtl(); }
   if (act === "save") save();
+  if (act === "vid") vidOpen();
+  if (act === "vclose") vidClose();
+  if (act === "vfile") $("aeVF").click();
+  if (act === "vkey") vidToKey(+a.dataset.i);
+  if (act === "vstep"){ const v = $("aeVV"); if (v){ v.pause(); v.currentTime = clamp(v.currentTime + (+a.dataset.v) / 30, 0, v.duration || 0); } }
   if (act === "rotL" || act === "rotR"){ const c = S.ed.cam3(); S.ed.setCam(c.az + (act === "rotL" ? -1 : 1) * Math.PI / 2, c.el, null); show(S.t); }
   if (act === "top"){ const c = S.ed.cam3(); S.ed.setCam(c.az, c.el > 1 ? 0.22 : 1.18, null); show(S.t); }
   if (act === "zin" || act === "zout"){ const c = S.ed.cam3(); S.ed.setCam(null, null, c.dist * (act === "zin" ? 0.85 : 1.18)); show(S.t); }
@@ -744,6 +757,130 @@ addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z"){ e.preventDefault(); root.querySelector(`[data-a=${e.shiftKey ? "redo" : "undo"}]`).click(); }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s"){ e.preventDefault(); save(); }
 }, true);
+
+
+// ---------------------------------------------------------------- motion from a video
+// The joints of a person in a video (MediaPipe pose) become key poses: each key keeps the model's own limb lengths,
+// and takes the directions of the limbs from the chosen video frame.
+const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+const MPM = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
+const VD = {pl: null, loading: null, res: null, url: null, used: {}};
+function vidLoad(){
+  if (VD.loading) return VD.loading;
+  VD.loading = (async () => {
+    const m = await import(MP + "/vision_bundle.mjs");
+    const fs = await m.FilesetResolver.forVisionTasks(MP + "/wasm");
+    VD.pl = await m.PoseLandmarker.createFromOptions(fs, {baseOptions: {modelAssetPath: MPM}, runningMode: "IMAGE", numPoses: 1});
+    return VD.pl;
+  })();
+  VD.loading.catch(() => { VD.loading = null; });
+  return VD.loading;
+}
+function vidOpen(){
+  stopPlay();
+  let box = $("aeVid");
+  if (!box){
+    box = el("div", "vid"); box.id = "aeVid";
+    box.innerHTML = `<div class="vrow"><button class="btn pri" data-a="vfile">📂 בחירת סרטון</button><button class="btn sm" data-a="vclose">✕ סגירה</button><span class="st" id="aeVS"></span></div>
+      <input type="file" id="aeVF" accept="video/*" style="display:none">
+      <div class="vbox" id="aeVB" style="display:none"><video id="aeVV" playsinline muted></video><canvas id="aeVC"></canvas></div>
+      <div id="aeVT" style="display:none"><input type="range" id="aeVR" min="0" max="1000" value="0">
+        <div class="vrow"><button class="btn sm" data-a="vstep" data-v="-1">‹ פריים</button><button class="btn sm" data-a="vstep" data-v="1">פריים ›</button></div></div>
+      <div class="vrow" id="aeVK"></div>`;
+    $("aeHost").parentNode.appendChild(box);
+    $("aeVF").addEventListener("change", e => { const f = e.target.files[0]; if (f) vidFile(f); e.target.value = ""; });
+    $("aeVR").addEventListener("input", e => { const v = $("aeVV"); if (v.duration) v.currentTime = +e.target.value / 1000 * v.duration; });
+    const v = $("aeVV");
+    v.addEventListener("seeked", vidDetect);
+    v.addEventListener("loadeddata", () => { $("aeVB").style.display = ""; $("aeVT").style.display = ""; v.currentTime = 0.01; });
+  }
+  box.style.display = ""; vidKeys();
+  vidLoad().then(() => vidStatus()).catch(() => vidStatus("אין חיבור לזיהוי התנועה כרגע"));
+  vidStatus();
+}
+function vidClose(){ const b = $("aeVid"); if (b) b.style.display = "none"; if (S.ed) show(S.t); }
+function vidStatus(msg){ const s = $("aeVS"); if (!s) return;
+  s.textContent = msg || (!VD.pl ? "טוען זיהוי תנועה…" : !VD.url ? "" : VD.res ? "✓ זוהה" : "לא זוהה אדם בפריים הזה"); }
+function vidFile(f){
+  if (VD.url) URL.revokeObjectURL(VD.url);
+  VD.url = URL.createObjectURL(f); VD.res = null; VD.used = {};
+  const v = $("aeVV"); v.src = VD.url; v.load(); vidKeys(); vidStatus();
+}
+function vidKeys(){
+  const box = $("aeVK"); if (!box) return;
+  box.innerHTML = !S.ed ? "" : S.ed.keys.map((k, i) => `<button class="btn sm${VD.used[i] ? " done" : ""}" data-a="vkey" data-i="${i}">${VD.used[i] ? "✓ " : ""}תנוחה ${i + 1} ← הפריים הזה</button>`).join("");
+}
+async function vidDetect(){
+  const v = $("aeVV"), r = $("aeVR"); if (v.duration) r.value = Math.round(v.currentTime / v.duration * 1000);
+  VD.res = null; vidDraw();
+  try { await vidLoad(); } catch(err){ vidStatus("אין חיבור לזיהוי התנועה כרגע"); return; }
+  const out = VD.pl.detect(v);
+  VD.res = out && out.landmarks && out.landmarks[0] ? {lm: out.landmarks[0], w: out.worldLandmarks[0]} : null;
+  vidDraw(); vidStatus();
+}
+const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32],[7,8]];
+function vidDraw(){
+  const v = $("aeVV"), c = $("aeVC"), W = v.clientWidth, Hh = v.clientHeight; if (!W) return;
+  c.width = W; c.height = Hh; const g = c.getContext("2d"); g.clearRect(0, 0, W, Hh);
+  if (!VD.res) return; const P = VD.res.lm;
+  g.lineWidth = 3;
+  for (const [a, b] of BONES){ g.strokeStyle = (a % 2 && b % 2) ? "#4da3ff" : (!(a % 2) && !(b % 2)) ? "#ff9f43" : "#b69cff";
+    g.beginPath(); g.moveTo(P[a].x * W, P[a].y * Hh); g.lineTo(P[b].x * W, P[b].y * Hh); g.stroke(); }
+  g.fillStyle = "#fff"; for (const i of [0,11,12,13,14,15,16,23,24,25,26,27,28]){ g.beginPath(); g.arc(P[i].x * W, P[i].y * Hh, 4, 0, 7); g.fill(); }
+}
+// the video pose → target joint positions for key i
+function vidPose(i, base){
+  const W = VD.res.w, k = base[i];
+  const P = n => [W[n].x, -W[n].y, -W[n].z];                       // y up
+  const bodyL = S.sideOf.L === "שמאל";                              // key L = the body's left
+  const id = {L: bodyL ? {sh: 11, el: 13, wr: 15, hp: 23, kn: 25, an: 27, ear: 7} : {sh: 12, el: 14, wr: 16, hp: 24, kn: 26, an: 28, ear: 8}};
+  id.R = bodyL ? {sh: 12, el: 14, wr: 16, hp: 24, kn: 26, an: 28, ear: 8} : {sh: 11, el: 13, wr: 15, hp: 23, kn: 25, an: 27, ear: 7};
+  const mid = (a, b) => mul(add(a, b), 0.5), hz = a => [a[0], 0, a[2]];
+  // turn the video about the vertical so its left-right matches the key's
+  const vLat = hz(add(sub(P(id.L.hp), P(id.R.hp)), sub(P(id.L.sh), P(id.R.sh))));
+  const kLat = hz(add(sub(k.hpL || k.pelv, k.hpR || k.pelv), sub(k.shL, k.shR)));
+  let yaw = 0; if (len(vLat) > 0.02 && len(kLat) > 0.5) yaw = Math.atan2(kLat[2], kLat[0]) - Math.atan2(vLat[2], vLat[0]);
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const R = a => [a[0] * cy - a[2] * sy, a[1], a[0] * sy + a[2] * cy];
+  const Q = n => R(P(n));
+  const dir = (a, b) => nrm(sub(Q(b), Q(a)));
+  const out = {};
+  const kHp = k.hpL && k.hpR ? mid(k.hpL, k.hpR) : k.pelv, vHp = mid(Q(id.L.hp), Q(id.R.hp));
+  const kSh = mid(k.shL, k.shR), vSh = mid(Q(id.L.sh), Q(id.R.sh));
+  const torso = nrm(sub(vSh, vHp));
+  const hipC = kHp, latH = nrm(sub(Q(id.L.hp), Q(id.R.hp))), latS = nrm(sub(Q(id.L.sh), Q(id.R.sh)));
+  out.pelv = add(hipC, mul(torso, dot(sub(k.pelv, kHp), nrm(sub(kSh, kHp)))));
+  if (k.hpL){ const hw = len(sub(k.hpL, k.hpR)) / 2; out.hpL = add(hipC, mul(latH, hw)); out.hpR = add(hipC, mul(latH, -hw)); }
+  const shC = add(hipC, mul(torso, len(sub(kSh, kHp)))), sw = len(sub(k.shL, k.shR)) / 2;
+  out.shL = add(shC, mul(latS, sw)); out.shR = add(shC, mul(latS, -sw));
+  const nk = sub(k.neck, kSh); out.neck = add(shC, mul(torso, Math.max(0, dot(nk, nrm(sub(kSh, kHp))))));
+  const vHead = mid(Q(id.L.ear), Q(id.R.ear));
+  out.head = add(out.neck, mul(nrm(sub(vHead, vSh)), len(sub(k.head, k.neck))));
+  for (const s of ["L", "R"]){ const J = id[s];
+    out["el" + s] = add(out["sh" + s], mul(dir(J.sh, J.el), len(sub(k["el" + s], k["sh" + s]))));
+    out["wr" + s] = add(out["el" + s], mul(dir(J.el, J.wr), len(sub(k["wr" + s], k["el" + s]))));
+    const hp0 = k["hp" + s] || k.pelv, hp1 = out["hp" + s] || out.pelv;
+    out["kn" + s] = add(hp1, mul(dir(J.hp, J.kn), len(sub(k["kn" + s], hp0))));
+    out["ft" + s] = add(out["kn" + s], mul(dir(J.kn, J.an), len(sub(k["ft" + s], k["kn" + s])))); }
+  // standing: the feet stay where they were on the floor; otherwise the hips stay put
+  if (Math.abs(nrm(sub(kSh, kHp))[1]) > 0.6){
+    const kF = mid(k.ftL, k.ftR), oF = mid(out.ftL, out.ftR);
+    const d = [kF[0] - oF[0], Math.min(k.ftL[1], k.ftR[1]) - Math.min(out.ftL[1], out.ftR[1]), kF[2] - oF[2]];
+    for (const n in out) out[n] = add(out[n], d);
+  }
+  return out;
+}
+function vidToKey(i){
+  if (!S.ed) return;
+  if (!VD.res){ vidStatus("לא זוהה אדם בפריים הזה"); return; }
+  const keep = copy(S.fix); S.ed.setFix({}); const base = copy(S.ed.keys); S.ed.setFix(keep);
+  const tgt = vidPose(i, base);
+  pushUndo(); S.fix.k = S.fix.k || {}; const d = S.fix.k[i] = S.fix.k[i] || {};
+  for (const n in tgt){ const b = base[i][n]; if (!Array.isArray(b)) continue; d[n] = sub(tgt[n], b).map(x => Math.round(x * 10) / 10); }
+  clean(); applyFix(); scanTimeline();
+  const K = keyTimes().find(x => x.i === i); show(K ? (K.t0 + K.t1) / 2 : S.t); status(); renderCtl();
+  VD.used[i] = true; vidKeys(); vidStatus("✓ תנוחה " + (i + 1) + " עודכנה");
+}
 
 // ---------------------------------------------------------------- saving
 async function save(){
