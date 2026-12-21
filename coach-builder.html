@@ -4438,12 +4438,13 @@ function build(host,frames,opt){opt=opt||{};
     const a=keys[x.a], b=keys[x.b];
     if(tt<x.hold) return a;
     const u=Math.min(1,(tt-x.hold)/x.move), e=opt.neg&&x.b!==0?u:(u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2);
-    const o=midFix(lerpK(a,b,e),x,e);
-    // both hands on one bar: the grip does not slide along it between keys (the limbs' swing about the shoulder
-    // bowed the wrists outward mid-rep)
-    if(opt.eq==="bb"&&!a._ry&&!b._ry&&a.wrL&&b.wrL&&a.wrR&&b.wrR&&o.wrL&&o.wrR) for(const s of ["L","R"]) o["wr"+s]=[o["wr"+s][0],o["wr"+s][1],a["wr"+s][2]+(b["wr"+s][2]-a["wr"+s][2])*e];
-    return o;
+    return barLock(a,b,midFix(lerpK(a,b,e),x,e),e);
   }
+  // both hands on one bar: the grip does not slide along it between keys (the limbs' swing about the shoulder
+  // bowed the wrists outward mid-rep)
+  function barLock(a,b,o,e){
+    if(opt.eq==="bb"&&!a._ry&&!b._ry&&a.wrL&&b.wrL&&a.wrR&&b.wrR&&o.wrL&&o.wrR) for(const s of ["L","R"]) o["wr"+s]=[o["wr"+s][0],o["wr"+s][1],a["wr"+s][2]+(b["wr"+s][2]-a["wr"+s][2])*e];
+    return o;}
   // an in-between fix rises from nothing at the keys to its full size at the moment it was made (u, on the a<b move)
   function midFix(o,x,e){const F=opt.fix&&opt.fix.m;if(!F) return o;const L=F[Math.min(x.a,x.b)+"-"+Math.max(x.a,x.b)];if(!L||!L.length) return o;
     const u=x.a<x.b?e:1-e;
@@ -4480,7 +4481,7 @@ function build(host,frames,opt){opt=opt||{};
       scene.traverse(o=>{if(!vis(o)) return;if(o.userData&&o.userData.kit) out.add("kit:"+o.userData.kit);if(o.isMesh&&M.has(o.material)) out.add(M.get(o.material));});return [...out];},
     // splash: the pose between the first and the second key (u 0..1), from a chosen camera; returns the hands' point on screen
     mix(u,a,e,dm){playing=false;cancelAnimationFrame(raf);if(a!=null){az=a;el=e;if(dm) dist=size*2.25*dm;camUpdate();}
-      const k=keys.length>1?lerpK(keys[0],keys[1],u):keys[0];pose(k);renderer.render(scene,cam);
+      const k=keys.length>1?barLock(keys[0],keys[1],lerpK(keys[0],keys[1],u),u):keys[0];pose(k);renderer.render(scene,cam);
       if(!k.wrL||!k.wrR) return null;const w=V(k.wrL).add(V(k.wrR)).multiplyScalar(0.5).project(cam);
       return {x:(w.x+1)/2*W(),y:(1-w.y)/2*HG()};},
     size(w,h){renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();},
@@ -7250,7 +7251,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797884698";
+const APPV = "1797885107";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
