@@ -664,11 +664,11 @@ body.npopen .panel{padding-bottom:262px}body.npopen .pfoot{display:none}
 .it.fold{padding-bottom:10px}
 .it .ith{margin:-12px -12px 0;padding:12px 12px 0;border-radius:var(--r-md) var(--r-md) 0 0}
 .it.fold .ith{margin-bottom:-10px;padding-bottom:10px;border-radius:var(--r-md)}
-.tmrow{display:flex;justify-content:flex-end;margin-top:8px}
-#tabTimer{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:999px;font-weight:700;font-size:1rem;
-  color:#fff;background:linear-gradient(180deg,var(--accent,#3b82f6),color-mix(in srgb,var(--accent,#3b82f6) 70%,#000));box-shadow:0 4px 16px color-mix(in srgb,var(--accent,#3b82f6) 45%,transparent)}
-#tabTimer svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#tabTimer.on{font-variant-numeric:tabular-nums}
+#tabTimer{height:44px;min-width:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 11px;border-radius:14px;
+  border:1px solid var(--glass-b);background:var(--glass);color:var(--ink);cursor:pointer;font:inherit;font-weight:700;font-size:1rem;font-variant-numeric:tabular-nums}
+#tabTimer svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tabTimer:not(.on) #tmlbl{display:none}
+#tabTimer.on{color:#fff;border-color:var(--accent,#3b82f6);background:color-mix(in srgb,var(--accent,#3b82f6) 30%,var(--glass))}
 .restbtn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:4px;border:1px solid var(--glass-b);background:var(--glass);color:var(--ink);border-radius:10px;padding:9px 8px;font:inherit;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}
 .rshead{display:flex;align-items:center;justify-content:space-between;gap:10px}.rshead h2{margin:0}
 .rsstep{display:flex;align-items:center;justify-content:center;gap:18px;margin:18px 0}
@@ -1086,6 +1086,7 @@ body::before{opacity:.12}
       <image href="icons/logo-fig.webp?v=4" x="7" y="7" width="34" height="34"/></svg>
     <div class="htxt"><h1 dir="ltr">CoachBuilder</h1></div></a>
     <button type="button" class="skinbtn" data-act="skins" aria-label="צבעים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.9.7-1.5 1.6-1.5H16a5 5 0 0 0 5-5c0-4.3-4-7.8-9-7.8z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg></button>
+    <button type="button" id="tabTimer" aria-label="טיימר" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.5l2.3 1.6M10 3h4M12 3v3.5"/></svg><span id="tmlbl">טיימר</span></button>
     <div class="hcloud" id="cloud"></div>
   </header>
   <div class="addbar" id="addbar" hidden><div><small>מוסיף תרגילים ל</small><b id="addname"></b></div><button type="button" class="primary" data-act="backprog">חזרה לתוכנית</button></div>
@@ -1103,7 +1104,7 @@ body::before{opacity:.12}
       <div class="searchbar"><div class="search">
           <input id="q" type="search" placeholder="חיפוש תרגיל" autocomplete="off" enterkeyhint="search" aria-label="חיפוש תרגיל">
           <button class="ghost accent" id="newEx" type="button">+ תרגיל משלי</button>
-        </div><div class="tmrow"><button type="button" id="tabTimer" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.5l2.3 1.6M10 3h4M12 3v3.5"/></svg><span id="tmlbl">טיימר</span></button></div></div>
+        </div></div>
       <div class="groups" id="groups"></div>
       <div class="filters" hidden>
         <div class="fhead"><button type="button" class="ftog" id="ftog" data-act="ftog" aria-expanded="false"><span>סינון</span><small id="fcount"></small><i aria-hidden="true">⌄</i></button><div class="factive" id="factive"></div></div>
@@ -2985,6 +2986,39 @@ function curlRig(M){let fAttr=M.geo.attributes.cbF?M.geo.attributes.cbF.array:nu
   u.ji=[M.meta.bones.findIndex(b=>b.name==="uarmL"),M.meta.bones.findIndex(b=>b.name==="uarmR")];u.ti=["chest","clavL","clavR","spine","neck"].map(n=>M.meta.bones.findIndex(b=>b.name===n)).filter(i=>i>=0);u.uJL={value:new T.Vector3()};u.uJR={value:new T.Vector3()};
   // the shoulder joints at rest (model space): the chest muscle round them follows the arm part of the way
   const jh=n=>{const b=M.meta.bones.find(x=>x.name===n);return new T.Vector3(...(b?b.head:[0,0,0]));};u.uJbL={value:jh("uarmL")};u.uJbR={value:jh("uarmR")};u.uPecF={value:0};return u;}
+// shoulders: the skin shared by the trunk and the arm turns round the joint (dual-quaternion blend) instead of
+// sliding along a straight line between the two bones, which collapsed it into a fold behind the shoulder and pulled
+// the lats out into flat wings whenever the arm went up
+function addDQS(sh,M){const nb=M.meta.bones.map(b=>b.name),ids=["uarmL","uarmR","clavL","clavR"].map(n=>nb.indexOf(n)).filter(i=>i>=0);if(!ids.length) return;
+  const B=n=>M.meta.bones.find(b=>b.name===n),a=B("uarmL").head,e=B("farmL").head,UL=nb.indexOf("uarmL"),UR=nb.indexOf("uarmR"),KL=nb.indexOf("clavL"),KR=nb.indexOf("clavR"),CH=nb.indexOf("chest"),f=x=>x.toFixed(2);
+  const slope=f((e[0]-a[0])/Math.max(1,a[1]-e[1]));
+  const hit=["x","y","z","w"].map(c=>"("+ids.map(i=>`abs(skinIndex.${c}-${i.toFixed(1)})<0.5`).join("||")+")&&skinWeight."+c+">0.0").join("||");
+  sh.uniforms.uLatK={value:window.__latK!=null?window.__latK:0.85};sh.vertexShader=sh.vertexShader.replace("void main() {",`vec4 cbQ(mat4 m){float tr=m[0][0]+m[1][1]+m[2][2];float s;
+ if(tr>0.0){s=sqrt(tr+1.0)*2.0;return vec4((m[1][2]-m[2][1])/s,(m[2][0]-m[0][2])/s,(m[0][1]-m[1][0])/s,0.25*s);}
+ if(m[0][0]>m[1][1]&&m[0][0]>m[2][2]){s=sqrt(1.0+m[0][0]-m[1][1]-m[2][2])*2.0;return vec4(0.25*s,(m[1][0]+m[0][1])/s,(m[2][0]+m[0][2])/s,(m[1][2]-m[2][1])/s);}
+ if(m[1][1]>m[2][2]){s=sqrt(1.0+m[1][1]-m[0][0]-m[2][2])*2.0;return vec4((m[1][0]+m[0][1])/s,0.25*s,(m[2][1]+m[1][2])/s,(m[2][0]-m[0][2])/s);}
+ s=sqrt(1.0+m[2][2]-m[0][0]-m[1][1])*2.0;return vec4((m[2][0]+m[0][2])/s,(m[2][1]+m[1][2])/s,0.25*s,(m[0][1]-m[1][0])/s);}
+uniform float uLatK;
+void cbAdd(mat4 m,float w,vec4 q0,inout vec4 b0,inout vec4 be){if(w<=0.0) return;vec4 q=cbQ(m);if(dot(q,q0)<0.0) q=-q;vec3 t=m[3].xyz;
+ vec4 d=0.5*vec4(q.w*t+cross(t,q.xyz),-dot(t,q.xyz));b0+=w*q;be+=w*d;}
+vec3 cbRot(vec4 q,vec3 v){return v+2.0*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
+void main() {`).replace("#include <skinnormal_vertex>",`vec3 cbN0=objectNormal;
+#include <skinnormal_vertex>
+ vec4 cbB0=vec4(0.0),cbBe=vec4(0.0);bool cbOn=${hit};
+ if(cbOn){vec4 q0=cbQ(boneMatX);cbAdd(boneMatX,skinWeight.x,q0,cbB0,cbBe);cbAdd(boneMatY,skinWeight.y,q0,cbB0,cbBe);cbAdd(boneMatZ,skinWeight.z,q0,cbB0,cbBe);cbAdd(boneMatW,skinWeight.w,q0,cbB0,cbBe);
+  // the side of the trunk below the armpit (inside the arm's line): most of its arm / shoulder-blade share goes to the chest
+  {float x=abs(position.x),y=position.y,ax=${f(a[0])}+(${f(a[1])}-y)*${slope}-4.5;
+   float k=uLatK*smoothstep(ax+1.0,ax-3.0,x)*smoothstep(2.0,12.0,${f(a[1])}-y);
+   if(k>0.001){float mv=0.0;vec4 W=skinWeight;
+    if(abs(skinIndex.x-${UL}.0)<0.5||abs(skinIndex.x-${UR}.0)<0.5||abs(skinIndex.x-${KL}.0)<0.5||abs(skinIndex.x-${KR}.0)<0.5){mv+=W.x*k;W.x*=1.0-k;}
+    if(abs(skinIndex.y-${UL}.0)<0.5||abs(skinIndex.y-${UR}.0)<0.5||abs(skinIndex.y-${KL}.0)<0.5||abs(skinIndex.y-${KR}.0)<0.5){mv+=W.y*k;W.y*=1.0-k;}
+    if(abs(skinIndex.z-${UL}.0)<0.5||abs(skinIndex.z-${UR}.0)<0.5||abs(skinIndex.z-${KL}.0)<0.5||abs(skinIndex.z-${KR}.0)<0.5){mv+=W.z*k;W.z*=1.0-k;}
+    if(abs(skinIndex.w-${UL}.0)<0.5||abs(skinIndex.w-${UR}.0)<0.5||abs(skinIndex.w-${KL}.0)<0.5||abs(skinIndex.w-${KR}.0)<0.5){mv+=W.w*k;W.w*=1.0-k;}
+    if(mv>0.0){cbB0=vec4(0.0);cbBe=vec4(0.0);mat4 mc=getBoneMatrix(${CH}.0);vec4 q0=cbQ(mc);cbAdd(mc,mv,q0,cbB0,cbBe);
+     cbAdd(boneMatX,W.x,q0,cbB0,cbBe);cbAdd(boneMatY,W.y,q0,cbB0,cbBe);cbAdd(boneMatZ,W.z,q0,cbB0,cbBe);cbAdd(boneMatW,W.w,q0,cbB0,cbBe);}}}
+  float l=length(cbB0);if(l<1e-5) cbOn=false;else{cbB0/=l;cbBe/=l;objectNormal=(bindMatrixInverse*vec4(cbRot(cbB0,(bindMatrix*vec4(cbN0,0.0)).xyz),0.0)).xyz;}}`)
+   .replace("#include <skinning_vertex>",`#include <skinning_vertex>
+ if(cbOn){vec3 p=skinVertex.xyz;p=cbRot(cbB0,p)+2.0*(cbB0.w*cbBe.xyz-cbBe.w*cbB0.xyz+cross(cbB0.xyz,cbBe.xyz));transformed=(bindMatrixInverse*vec4(p,1.0)).xyz;}`);}
 function addCurl(sh,cu){if(!cu) return;Object.assign(sh.uniforms,{uCurl:cu.uCurl,uKL:cu.uKL,uKR:cu.uKR,uCL:cu.uCL,uCR:cu.uCR,uAL:cu.uAL,uAR:cu.uAR,uJL:cu.uJL,uJR:cu.uJR,uJbL:cu.uJbL,uJbR:cu.uJbR,uPecF:cu.uPecF});
   // shoulder: skin shared by the trunk and the upper arm is blended round the shoulder joint (keeping its distance
   // from it) instead of along a straight line, so a raised arm does not pull the side of the chest out into a sheet
@@ -3080,7 +3114,7 @@ function makeModel(M,act,drawn,shorts){   // the coach asked for the Calisthenic
   // the drawn look of the home-screen cards: polished graphite with the muscle seams drawn in, the working muscles bright
   if(drawn){const mat=new T.MeshPhysicalMaterial({color:0x0b0b0d,normalMap:M.nor,normalScale:new T.Vector2(1.45,1.45),roughness:0.58,metalness:0,clearcoat:0.35,clearcoatRoughness:0.3,envMapIntensity:0.35,skinning:true});
     if(shorts) shortsAttr(M);
-    mat.onBeforeCompile=sh=>{addCurl(sh,cu);sh.uniforms.gMap={value:M.grp};sh.uniforms.aMap={value:at};
+    mat.onBeforeCompile=sh=>{addCurl(sh,cu);if(!window.__noDQS) addDQS(sh,M);sh.uniforms.gMap={value:M.grp};sh.uniforms.aMap={value:at};
       if(shorts){sh.vertexShader="attribute vec2 cbCl;\nvarying vec2 vCl;\nvarying vec3 vB;\n"+sh.vertexShader.replace("void main() {","void main() {\nvCl=cbCl;vB=position;")
           // loose pants, not tights: each leg becomes a smooth roomy tube round the leg bones (wide at the thigh, gathered
           // at the ankle cuff); above the legs the cloth just stands off the skin, fitted at the waist
@@ -3133,7 +3167,7 @@ void main() {`)
     const mesh=new T.SkinnedMesh(M.geo,mat);return finishModel(M,bones,list,mesh,mat,at,uTime,cu);}
   // sculpt look, as in the Calisthenics app: dark grey clay, the working muscles lit light grey with a thin outline
   const mat=new T.MeshStandardMaterial({map:M.col,normalMap:M.nor,normalScale:new T.Vector2(1.6,1.6),roughness:0.45,metalness:0.08,skinning:true});
-  mat.onBeforeCompile=sh=>{addCurl(sh,cu);
+  mat.onBeforeCompile=sh=>{addCurl(sh,cu);if(!window.__noDQS) addDQS(sh,M);
     sh.uniforms.gMap={value:M.grp};sh.uniforms.aMap={value:at};sh.uniforms.uTime=uTime;sh.uniforms.uLit={value:0.37};
     sh.fragmentShader="uniform sampler2D gMap;\nuniform sampler2D aMap;\nuniform float uTime;\nuniform float uLit;\nfloat gidAt(vec2 u){return floor(texture2D(gMap,u).r*255.0+0.5);}\nfloat actAt(float g){return g>30.5?0.0:texture2D(aMap,vec2((g+0.5)/32.0,0.5)).r;}\n"+sh.fragmentShader
       .replace("#include <map_fragment>",`#include <map_fragment>
@@ -7251,7 +7285,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797961163";
+const APPV = "1797961723";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
