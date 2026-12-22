@@ -1302,9 +1302,8 @@ const sbBot={H:[84,152],t:-55,A:[98,110],eb:[-1,-1],L:[86,224],kb:[1,0.3],pr:[ba
 
 // ---------- SIDE: pike & handstand ----------
 function pike(F,W,pr){const H=tri(F,W,73,104), t=Math.atan2(W[1]-H[1],W[0]-H[0])*180/Math.PI;
-  // bottom: the head goes down in front of the hands, forearms about vertical, elbows bent well past 90°;, the hips follow them 50 away
-  const Sb=[W[0]+18,W[1]-19],dh=Math.hypot(H[0]-Sb[0],H[1]-Sb[1]),H2=[Sb[0]+(H[0]-Sb[0])*50/dh,Sb[1]+(H[1]-Sb[1])*50/dh],t2=Math.atan2(Sb[1]-H2[1],Sb[0]-H2[0])*180/Math.PI;
-  return [{H,t,A:W,L:F,g:1,pr:pr||[],face:-1},{H:H2,t:t2,A:W,eb:[0,-1],L:F,g:1,pr:pr||[],face:-1}];}
+  const H2=[H[0]+14,H[1]+6], St=[W[0]-6,W[1]-30], t2=Math.atan2(St[1]-H2[1],St[0]-H2[0])*180/Math.PI;
+  return [{H,t,A:W,L:F,g:1,pr:pr||[],face:-1},{H:H2,t:t2,A:W,eb:[-1,-0.4],L:F,g:1,pr:pr||[],face:-1}];}
 const PIKE=pike([30,200],[130,200]);
 const PIKE_EL=pike([28,165],[118,200],[box(8,168.5,40)]);
 const PIKE_DEF=pike([28,165],[118,186],[box(8,168.5,40),box(108,189.5,20)]);
@@ -3035,7 +3034,7 @@ void main() {`).replace("#include <skinnormal_vertex>",`vec3 cbN0=objectNormal;
  if(cbOn){vec4 q0=cbQ(boneMatX);cbAdd(boneMatX,skinWeight.x,q0,cbB0,cbBe);cbAdd(boneMatY,skinWeight.y,q0,cbB0,cbBe);cbAdd(boneMatZ,skinWeight.z,q0,cbB0,cbBe);cbAdd(boneMatW,skinWeight.w,q0,cbB0,cbBe);
   // the side of the trunk below the armpit (inside the arm's line): most of its arm / shoulder-blade share goes to the chest
   {float x=abs(position.x),y=position.y,ax=${f(a[0])}+(${f(a[1])}-y)*${slope}-4.5;
-   float k=uLatK*smoothstep(ax+5.0,ax-1.0,x)*smoothstep(2.0,12.0,${f(a[1])}-y);
+   float k=uLatK*smoothstep(ax+1.0,ax-3.0,x)*smoothstep(2.0,12.0,${f(a[1])}-y);
    if(k>0.001){float mv=0.0;vec4 W=skinWeight;
     if(abs(skinIndex.x-${UL}.0)<0.5||abs(skinIndex.x-${UR}.0)<0.5||abs(skinIndex.x-${KL}.0)<0.5||abs(skinIndex.x-${KR}.0)<0.5){mv+=W.x*k;W.x*=1.0-k;}
     if(abs(skinIndex.y-${UL}.0)<0.5||abs(skinIndex.y-${UR}.0)<0.5||abs(skinIndex.y-${KL}.0)<0.5||abs(skinIndex.y-${KR}.0)<0.5){mv+=W.y*k;W.y*=1.0-k;}
@@ -7315,7 +7314,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797969005";
+const APPV = "1797969278";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
