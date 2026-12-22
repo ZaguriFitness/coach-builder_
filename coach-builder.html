@@ -4190,7 +4190,7 @@ function build(host,frames,opt){opt=opt||{};
     // the opening screen: a stronger key light with crisper shadows, and a warm spot from above that models the body
     if(opt.hero){dl.intensity*=1.3;dl.shadow.mapSize.set(4096,4096);dl.shadow.radius=3;sf.material.opacity=0.7;
       const sp=new T.SpotLight(0xffeedd,1.5,1400,0.42,0.55,1);sp.position.set(cx+10,cy+460,40);sp.target.position.set(cx,cy,0);scene.add(sp.target);scene.add(sp);
-      sp.castShadow=true;sp.shadow.mapSize.set(2048,2048);sp.shadow.bias=-0.0004;sp.shadow.normalBias=0.6;sp.shadow.radius=4;sp.shadow.camera.near=150;sp.shadow.camera.far=1000;}
+      }
     if(opt.gym) gymProps(T,scene,cx,FY,dl,cy);}
     for(const q of f0.props3d||[]) if(q.slab){const [a,c,wd,th]=q.slab,len=Math.hypot(c[0]-a[0],c[1]-a[1]),m=new T.Mesh(new T.BoxGeometry(len,th,wd),mEq);
       m.position.set((a[0]+c[0])/2,(a[1]+c[1])/2,0);m.rotation.z=Math.atan2(c[1]-a[1],c[0]-a[0]);scene.add(m);}
@@ -7251,7 +7251,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797885107";
+const APPV = "1797961163";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
