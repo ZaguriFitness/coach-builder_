@@ -1302,8 +1302,9 @@ const sbBot={H:[84,152],t:-55,A:[98,110],eb:[-1,-1],L:[86,224],kb:[1,0.3],pr:[ba
 
 // ---------- SIDE: pike & handstand ----------
 function pike(F,W,pr){const H=tri(F,W,73,104), t=Math.atan2(W[1]-H[1],W[0]-H[0])*180/Math.PI;
-  const H2=[H[0]+14,H[1]+6], St=[W[0]-6,W[1]-30], t2=Math.atan2(St[1]-H2[1],St[0]-H2[0])*180/Math.PI;
-  return [{H,t,A:W,L:F,g:1,pr:pr||[],face:-1},{H:H2,t:t2,A:W,eb:[-1,-0.4],L:F,g:1,pr:pr||[],face:-1}];}
+  // bottom: the head goes down in front of the hands, forearms about vertical, elbows bent well past 90°;, the hips follow them 50 away
+  const Sb=[W[0]+18,W[1]-19],dh=Math.hypot(H[0]-Sb[0],H[1]-Sb[1]),H2=[Sb[0]+(H[0]-Sb[0])*50/dh,Sb[1]+(H[1]-Sb[1])*50/dh],t2=Math.atan2(Sb[1]-H2[1],Sb[0]-H2[0])*180/Math.PI;
+  return [{H,t,A:W,L:F,g:1,pr:pr||[],face:-1},{H:H2,t:t2,A:W,eb:[0,-1],L:F,g:1,pr:pr||[],face:-1}];}
 const PIKE=pike([30,200],[130,200]);
 const PIKE_EL=pike([28,165],[118,200],[box(8,168.5,40)]);
 const PIKE_DEF=pike([28,165],[118,186],[box(8,168.5,40),box(108,189.5,20)]);
@@ -2744,7 +2745,33 @@ function equipFix(fr,e){
 // exercises drawn with another exercise's movement (same rig / position)
 const Z3AS={"Ankle Weight Donkey Kick": "Donkey Kick", "Ankle Weight Fire Hydrant": "Fire Hydrant", "Ankle Weight Standing Hip Extension": "Cable Hip Extension", "Ankle Weight Standing Kickback": "Cable Glute Kickback", "Ankle Weight Side-Lying Hip Abduction": "Side-Lying Hip Abduction", "Ankle Weight Standing Hip Abduction": "Cable Hip Abduction", "Ankle Weight Side-Lying Adduction": "Side-Lying Adduction", "Ankle Weight Prone Leg Curl": "Band Leg Curl", "Ankle Weight Standing Leg Curl": "Cable Leg Curl", "Ankle Weight Seated Knee Extension": "Seated Band Knee Extension", "Ankle Weight Straight Leg Raise": "Straight Leg Raise", "Ankle Weight Leg Raise": "Leg Raise", "Ankle Weight Flutter Kicks": "Flutter Kicks", "Ankle Weight Lying Knee Raise": "Lying Knee Raise", "Ankle Weight Dead Bug": "Dead Bug", "Ankle Weight Hanging Knee Raise": "Hanging Knee Raise", "Ankle Weight Bird Dog": "Bird Dog","Roman Chair Hip Extension":"45-Degree Back Extension Hamstring","Roman Chair Single-Leg Hip Extension":"45-Degree Back Extension Hamstring",
   "Roman Chair Leg Raise":"Captain's Chair Knee Raise","Roman Chair Sit-Up":"Decline Sit-Up","Roman Chair Side Bend":"Side Plank Hip Dip"};
-function zframes(e){if(Z3AS[e.en]) e=Object.assign({},e,{en:Z3AS[e.en]});const k=zpat(e);if(!k||!ZP[k]) return null;try{const fr=equipFix(cableize(ZP[k](e),e),e);if(!fr||!fr.length) return null;const o=zL(fr);if(fr.x3d) o.x3d=fr.x3d;if(Z3AZ[e.en]&&o[0]) Object.assign(o[0],Z3AZ[e.en]);return o;}catch(err){return null;}}
+// one side only (single-arm / single-leg): where the shared pose moves both sides, the right arm hangs loose
+// (or lies along the trunk when the body is not upright) and the right leg keeps its starting shape
+const ONE_ARM=/single-arm|one-arm|single arm|one arm|kroc|meadows|suitcase|side bend/i,ONE_LEG=/single-leg|one-leg|single leg|one leg/i;
+function zOne(fr,e){const n=e.en||"",arm=ONE_ARM.test(n),leg=ONE_LEG.test(n);if(!arm&&!leg) return fr;
+  const sub=(a,b)=>a.map((v,i)=>v-b[i]),plus=(a,b)=>a.map((v,i)=>v+b[i]),f0=fr[0],raw0=f0.kind==="raw";
+  const symR=f=>{const K=f.K,m=(a,b)=>a&&b&&Math.hypot(a[0]-b[0],a[1]-b[1],a[2]+b[2])<3;return {a:m(K.wrL,K.wrR)&&m(K.elL,K.elR),l:m(K.ftL,K.ftR)&&m(K.knL,K.knR)};};
+  const sym2=f=>({a:!(f.A2||f.ua2!=null),l:!(f.L2||f.th2!=null)});
+  const doA=arm&&fr.every(f=>(f.kind==="raw"?symR(f):sym2(f)).a),doL=leg&&fr.every(f=>(f.kind==="raw"?symR(f):sym2(f)).l);
+  if(!doA&&!doL){if(arm) fr.one="arm";return fr;}
+  const J0=raw0?null:sideJ(f0),K0=raw0?f0.K:null;
+  const out=fr.map(f=>{
+    if(f.kind==="raw"){const K=Object.assign({},f.K);
+      if(doA&&K.shR){const up=K.neck&&K.pelv?K.neck[1]-K.pelv[1]>25:true;
+        if(up||!K0){K.elR=plus(K.shR,[1,-27,-1]);K.wrR=plus(K.shR,[2,-53,-2]);}
+        else if(K.neck&&K.pelv){const d=sub(K.pelv,K.neck),l=Math.hypot(...d)||1,u=d.map(v=>v/l);K.elR=plus(K.shR,[u[0]*27,u[1]*27,-5]);K.wrR=plus(K.shR,[u[0]*52,u[1]*52,-8]);}
+        else{K.elR=plus(K.shR,sub(K0.elR,K0.shR));K.wrR=plus(K.shR,sub(K0.wrR,K0.shR));}}
+      if(doL&&K.hpR&&K0){K.knR=plus(K.hpR,sub(K0.knR,K0.hpR));K.ftR=plus(K.hpR,sub(K0.ftR,K0.hpR));}
+      return X(f,{K});}
+    const J=sideJ(f),o={};
+    if(doA){if(J.H[1]-J.S[1]>25||!J0){o.A2=[J.S[0]+2,J.S[1]+52];o.eb2=[0,1];}
+      else{const d=sub(J.H,J.S),l=Math.hypot(...d)||1;o.A2=[J.S[0]+d[0]/l*52,J.S[1]+d[1]/l*52];o.eb2=[d[1]/l,-d[0]/l];}
+      o.ua2=null;o.fa2=null;}
+    if(doL&&J0){o.L2=plus(J.H,sub(J0.F,J0.H));o.kb2=sub(J0.K,[(J0.H[0]+J0.F[0])/2,(J0.H[1]+J0.F[1])/2]);o.th2=null;o.sh2=null;}
+    return X(f,o);});
+  for(const k in fr) if(isNaN(+k)) out[k]=fr[k];
+  out.one=doA?"arm":"leg";return out;}
+function zframes(e){if(Z3AS[e.en]) e=Object.assign({},e,{en:Z3AS[e.en]});const k=zpat(e);if(!k||!ZP[k]) return null;try{const fr=zOne(equipFix(cableize(ZP[k](e),e),e),e);if(!fr||!fr.length) return null;const o=zL(fr);if(fr.x3d) o.x3d=fr.x3d;if(fr.one) o.one=fr.one;if(Z3AZ[e.en]&&o[0]) Object.assign(o[0],Z3AZ[e.en]);return o;}catch(err){return null;}}
 // a camera of its own where the default one hides the body (e.g. a barbell seen from the side)
 const Z3AZ={"Barbell Spider Curl":{az:1.2,el:0.45},"EZ-Bar Spider Curl":{az:1.2,el:0.45}};
 
@@ -3008,7 +3035,7 @@ void main() {`).replace("#include <skinnormal_vertex>",`vec3 cbN0=objectNormal;
  if(cbOn){vec4 q0=cbQ(boneMatX);cbAdd(boneMatX,skinWeight.x,q0,cbB0,cbBe);cbAdd(boneMatY,skinWeight.y,q0,cbB0,cbBe);cbAdd(boneMatZ,skinWeight.z,q0,cbB0,cbBe);cbAdd(boneMatW,skinWeight.w,q0,cbB0,cbBe);
   // the side of the trunk below the armpit (inside the arm's line): most of its arm / shoulder-blade share goes to the chest
   {float x=abs(position.x),y=position.y,ax=${f(a[0])}+(${f(a[1])}-y)*${slope}-4.5;
-   float k=uLatK*smoothstep(ax+1.0,ax-3.0,x)*smoothstep(2.0,12.0,${f(a[1])}-y);
+   float k=uLatK*smoothstep(ax+5.0,ax-1.0,x)*smoothstep(2.0,12.0,${f(a[1])}-y);
    if(k>0.001){float mv=0.0;vec4 W=skinWeight;
     if(abs(skinIndex.x-${UL}.0)<0.5||abs(skinIndex.x-${UR}.0)<0.5||abs(skinIndex.x-${KL}.0)<0.5||abs(skinIndex.x-${KR}.0)<0.5){mv+=W.x*k;W.x*=1.0-k;}
     if(abs(skinIndex.y-${UL}.0)<0.5||abs(skinIndex.y-${UR}.0)<0.5||abs(skinIndex.y-${KL}.0)<0.5||abs(skinIndex.y-${KR}.0)<0.5){mv+=W.y*k;W.y*=1.0-k;}
@@ -4009,7 +4036,7 @@ function build(host,frames,opt){opt=opt||{};
   const bonePos=n=>{const w=new T.Vector3();Mo.bones[n].getWorldPosition(w);return w;};
   const boneFwd=n=>{const q=new T.Quaternion();Mo.bones[n].getWorldQuaternion(q);return new T.Vector3(0,0,1).applyQuaternion(q);};
   // place a carried weight on the model: in the hands (W), across the upper back / front rack (S) or the hips (H)
-  function placeKit(kit,where,w){const {a,b}=kit;a.visible=true;if(b) b.visible=false;
+  function placeKit(kit,where,w,kk){const {a,b}=kit;a.visible=true;if(b) b.visible=false;
     if(!(Mo&&Mo.side)){a.position.set(...w);return;}
     const up=bonePos("neck").sub(bonePos("root")).normalize(),lat=bonePos("uarmL").sub(bonePos("uarmR")).normalize(),fwd=boneFwd("chest");
     if(where==="S"){const sh=bonePos("uarmL").add(bonePos("uarmR")).multiplyScalar(0.5);
@@ -4024,6 +4051,9 @@ function build(host,frames,opt){opt=opt||{};
     const kbOrient=(o,g)=>{const press=g.f.y>0.35,bd=press?g.n.clone().negate():new T.Vector3(0,-1,0),Y=bd.clone().negate().normalize();
       let X=new T.Vector3().crossVectors(g.f,g.n);X.addScaledVector(Y,-X.dot(Y));if(X.lengthSq()<1e-4) X=lat.clone();X.normalize();
       o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(X,Y,new T.Vector3().crossVectors(X,Y)));o.position.copy(g.p);};
+    // one hand only: the weight in the working (left) hand, none in the other
+    if(opt.one==="arm"&&(KIND==="db"||KIND==="kb")){if(b) b.visible=false;// the working hand: the one nearer the key's left wrist (the working side)
+      const kw=kk&&kk.wrL?new T.Vector3(...kk.wrL):null,g=kw&&gR.p.distanceTo(kw)<gL.p.distanceTo(kw)?gR:gL;if(KIND==="db"){a.position.copy(g.p);aim(a,new T.Vector3().crossVectors(g.f,g.n));}else kbOrient(a,g);return;}
     if(PAIR&&(dist<15||/goblet/i.test(opt.en||""))){// both hands on one dumbbell / kettlebell (goblet)
       a.position.copy(mid);
       if(KIND==="db"){const fa=/extension/i.test(opt.en||"")?bonePos("handL").add(bonePos("handR")).sub(bonePos("farmL")).sub(bonePos("farmR")):null;aim(a,fa&&fa.lengthSq()>1?fa:up);}
@@ -4385,7 +4415,7 @@ function build(host,frames,opt){opt=opt||{};
         let gL,gR;if(Mo&&Mo.side){gL=gripPoint(Mo,"L").p;gR=gripPoint(Mo,"R").p;}else{gL=V(k.wrL);gR=V(k.wrR);}
         const mid=gL.clone().add(gR).multiplyScalar(0.5),ax=gR.clone().sub(gL);d.bar.position.copy(mid);aim(d.bar,ax.lengthSq()>1?ax:new T.Vector3(0,0,1));
         place(d.m,mid,d.top,0.7);continue;}
-      if(d.held){placeKit(d.kit,"W",k.wrL);continue;}
+      if(d.held){placeKit(d.kit,"W",k.wrL,k);continue;}
       if(d.ankw){// ankle weights: a thick soft cuff just above each ankle
         for(const [m,s] of [[d.m1,"L"],[d.m2,"R"]]){const a=V(k["kn"+s]).lerp(V(k["ft"+s]),0.8),b=V(k["kn"+s]).lerp(V(k["ft"+s]),0.93);place(m,a,b,3.6);}continue;}
       if(d.kband){// a mini band around both thighs just above the knees: two strands, one on each side of the thighs
@@ -4422,7 +4452,7 @@ function build(host,frames,opt){opt=opt||{};
         else {// looped over the bar / anchor, two strands down to the body part and around it
           const bp=bodyPt(k,d.kind),A=V(a),l=bp.lat.clone().multiplyScalar(2.5);bandMesh(d.m,loopPts(A.clone().add(l),A.clone().sub(l),bp));}}
       else if(d.wt!=null){const w=k["w"+d.wt];
-        if(w) placeKit(d.kit,k["_wa"+d.wt]||"",w);else {d.kit.a.visible=false;if(d.kit.b) d.kit.b.visible=false;}}
+        if(w) placeKit(d.kit,k["_wa"+d.wt]||"",w,k);else {d.kit.a.visible=false;if(d.kit.b) d.kit.b.visible=false;}}
       else if(d.fband){// looped over the bar (or the rings' straps) between the hands, both feet stand in the loop
         const bp=bodyPt(k,"feet"),y=-d.by;bandMesh(d.m,loopPts(new T.Vector3(-3,y+1,0),new T.Vector3(3,y+1,0),bp));}
       else if(d.fw){const p=k.pelv;d.m.position.set(p[0],p[1]-14,4);}
@@ -4532,7 +4562,7 @@ async function mount(host,fr,ring,info){
   let M=null;try{M=await loadModel();}catch(e){M=null;}
   if(!host.isConnected) return;
   const en=info.en||"";
-  try{cur=build(host,ILLV.frames3d(fr,ring),{model:M,act:M?muscleAct(info.mus,M.meta.groups):null,neg:/Negative/i.test(en),eq:info.eq,en,x3d:fr.x3d,
+  try{cur=build(host,ILLV.frames3d(fr,ring),{model:M,act:M?muscleAct(info.mus,M.meta.groups):null,neg:/Negative/i.test(en),eq:info.eq,en,x3d:fr.x3d,one:fr.one,
       fix:info.fix!==undefined?info.fix:(info.id&&window.animFix?animFix(info.id):null),fill:info.fill,fov:info.fov});
     host.querySelector(".tdmsg").innerHTML="";}
   catch(e){fallback(host,fr,ring,"התלת-ממד לא נתמך במכשיר הזה");}
@@ -7285,7 +7315,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797961723";
+const APPV = "1797969005";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
