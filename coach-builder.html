@@ -636,6 +636,10 @@ li:has(> .ex.sw){overflow-x:clip}
 /* sets: one row per set with its own reps and weight */
 .sets{display:grid;gap:6px;margin:10px 0 8px}
 .shead,.srow{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}
+.shead.stm,.srow.stm{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 44px}
+.shead.stm::after{content:""}
+.settm{width:44px;height:44px;border-radius:14px;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);display:grid;place-items:center;cursor:pointer;padding:0}
+.settm svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .shead span{font-size:.78rem;color:var(--muted);text-align:center;font-weight:600}
 .snum{width:30px;height:30px;border-radius:999px;border:1.5px solid var(--accent);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:.9rem;justify-self:center}
 .srow input{width:100%;min-width:0;text-align:center;font-size:1.05rem;padding:9px 6px;border-radius:12px}
@@ -664,11 +668,12 @@ body.npopen .panel{padding-bottom:262px}body.npopen .pfoot{display:none}
 .it.fold{padding-bottom:10px}
 .it .ith{margin:-12px -12px 0;padding:12px 12px 0;border-radius:var(--r-md) var(--r-md) 0 0}
 .it.fold .ith{margin-bottom:-10px;padding-bottom:10px;border-radius:var(--r-md)}
-#tabTimer{height:44px;min-width:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 11px;border-radius:14px;
+#tabTimer{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:43;box-shadow:0 10px 26px -8px rgba(0,0,0,.7);height:48px;min-width:48px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;border-radius:999px;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
   border:1px solid var(--glass-b);background:var(--glass);color:var(--ink);cursor:pointer;font:inherit;font-weight:700;font-size:1rem;font-variant-numeric:tabular-nums}
 #tabTimer svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #tabTimer:not(.on) #tmlbl{display:none}
-#tabTimer.on{color:#fff;border-color:var(--accent,#3b82f6);background:color-mix(in srgb,var(--accent,#3b82f6) 30%,var(--glass))}
+body:has(#panel.open) #tabTimer{bottom:calc(158px + env(safe-area-inset-bottom,0px))}
+#tabTimer.on{padding:0 9px;gap:4px;font-size:.92rem;color:#fff;border-color:var(--accent,#3b82f6);background:color-mix(in srgb,var(--accent,#3b82f6) 30%,var(--glass))}
 .restbtn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:4px;border:1px solid var(--glass-b);background:var(--glass);color:var(--ink);border-radius:10px;padding:9px 8px;font:inherit;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}
 .rshead{display:flex;align-items:center;justify-content:space-between;gap:10px}.rshead h2{margin:0}
 .rsstep{display:flex;align-items:center;justify-content:center;gap:18px;margin:18px 0}
@@ -1086,7 +1091,6 @@ body::before{opacity:.12}
       <image href="icons/logo-fig.webp?v=4" x="7" y="7" width="34" height="34"/></svg>
     <div class="htxt"><h1 dir="ltr">CoachBuilder</h1></div></a>
     <button type="button" class="skinbtn" data-act="skins" aria-label="צבעים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.9.7-1.5 1.6-1.5H16a5 5 0 0 0 5-5c0-4.3-4-7.8-9-7.8z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg></button>
-    <button type="button" id="tabTimer" aria-label="טיימר" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.5l2.3 1.6M10 3h4M12 3v3.5"/></svg><span id="tmlbl">טיימר</span></button>
     <div class="hcloud" id="cloud"></div>
   </header>
   <div class="addbar" id="addbar" hidden><div><small>מוסיף תרגילים ל</small><b id="addname"></b></div><button type="button" class="primary" data-act="backprog">חזרה לתוכנית</button></div>
@@ -1122,6 +1126,7 @@ body::before{opacity:.12}
   </div>
 </div>
 
+<button type="button" id="tabTimer" aria-label="טיימר" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.5l2.3 1.6M10 3h4M12 3v3.5"/></svg><span id="tmlbl">טיימר</span></button>
 <nav class="tabs" id="tabs" aria-label="מסכים">
   <button type="button" class="tab" data-v="lib" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><span>תרגילים</span></button>
   <button type="button" class="tab" data-v="tr" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2c2.3.2 4 2 4 4.3"/></svg><span>מתאמנים</span></button>
@@ -5573,10 +5578,11 @@ function itemRow(it,i,list,x={}){
   return `<li class="it sw${it.done?" done":""}${OPENIT.has(it)?"":" fold"}${x.cls||""}" data-i="${i}">${x.tail||""}<button type="button" class="swdel" data-act="rm" data-i="${i}" aria-label="מחק את ${esc(e.he)}">מחק</button><div class="swl"><button type="button" class="swmv" data-act="itmove" data-i="${i}">העבר</button><button type="button" class="swcp" data-act="itcopy" data-i="${i}">העתק</button></div>
     <div class="ith" data-act="itfold" data-i="${i}" role="button" aria-expanded="${OPENIT.has(it)?"true":"false"}" aria-label="סטים, חזרות ומשקל"><span class="itn" data-act="info" data-id="${esc(it.x)}" role="button" aria-label="פתיחת התרגיל ${esc(e.he)}">${i+1}</span><span class="itt"><span class="itlink"><span class="fit1">${esc(e.he)}</span></span><span class="itbtns"><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}" aria-label="נעשה היום">${it.plan?"✓ ":""}היום</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}" aria-label="עשינו היום">${it.done?"✓ ":""}בוצע</button></span></span><span class="itthw">${e.own||!e.id?`<span class="itth"></span>`:`<img class="itth" draggable="false" data-act="info" data-id="${esc(it.x)}" src="ex/${esc(e.id)}.webp?v=5" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'itth'}))">`}</span></div>
     <div class="sets">
-      <div class="shead"><span>סט</span><span>${isTL(it)?"זמן (דק')":`<button type="button" class="sunit" data-act="sunit" data-i="${i}" aria-label="החלפה בין חזרות לשניות">${isSec(it)?"שניות":"חזרות"}<i aria-hidden="true">⇅</i></button>`}</span><span>${isTL(it)?"רמה":"משקל (ק\"ג)"}</span></div>
-      ${setsArr(it).map((x,si) => `<div class="srow${it.sets.length>1?" sw":""}"><span class="snum">${si+1}</span>
+      <div class="shead${isSec(it)&&!isTL(it)?" stm":""}"><span>סט</span><span>${isTL(it)?"זמן (דק')":`<button type="button" class="sunit" data-act="sunit" data-i="${i}" aria-label="החלפה בין חזרות לשניות">${isSec(it)?"שניות":"חזרות"}<i aria-hidden="true">⇅</i></button>`}</span><span>${isTL(it)?"רמה":"משקל (ק\"ג)"}</span></div>
+      ${setsArr(it).map((x,si) => `<div class="srow${it.sets.length>1?" sw":""}${isSec(it)&&!isTL(it)?" stm":""}"><span class="snum">${si+1}</span>
         <input data-sf="r" data-i="${i}" data-si="${si}" value="${esc(x.r)}" inputmode="${isTL(it)?"decimal":isSec(it)?"numeric":"text"}" aria-label="${isTL(it)?"זמן בדקות":isSec(it)?"שניות":"חזרות"} בסט ${si+1}">
         <input data-sf="w" data-i="${i}" data-si="${si}" value="${esc(x.w)}" inputmode="decimal" placeholder="—" aria-label="${isTL(it)?"רמה":"משקל"} בסט ${si+1}">
+        ${isSec(it)&&!isTL(it)?`<button type="button" class="settm" data-act="settm" data-i="${i}" data-si="${si}" aria-label="טיימר לסט ${si+1}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.5l2.3 1.6M10 3h4M12 3v3.5"/></svg></button>`:""}
         ${it.sets.length>1?`<button type="button" class="swdel" data-act="sdel" data-i="${i}" data-si="${si}" aria-label="מחק סט ${si+1}">מחק</button>`:""}</div>`).join("")}
       <button type="button" class="sadd" data-act="sadd" data-i="${i}">+ הוסף סט</button>
       ${prevHint(it)}
@@ -7142,6 +7148,9 @@ document.addEventListener("click", ev => {
     case "tmmode": TM.mode = b.dataset.m; tmRender(); break;
     case "swgo": case "swlap": swAct(a); break;
     case "tmpick": case "tmgo": case "tmreset": case "tmback": tmAct(a); break;
+    case "settm": { const it = curDay().items[+b.dataset.i], x = it && setsArr(it)[+b.dataset.si], sec = parseInt(String(x && x.r || "").replace(/[^\d]/g, ""), 10);
+      if (!sec){ toast("כתבו כמה שניות"); break; }
+      TM.total = Math.min(1800, sec); TM.view = "run"; openModal(`<div id="tmbox" class="tmbox"></div>`); tmRender(); tmRun(TM.total); break; }
     case "sunit": { const it = curDay().items[+b.dataset.i]; if (!it) break; it.u = isSec(it) ? "r" : "s"; save(activeId); renderPanel(); break; }
     case "sadd": { const it = curDay().items[+b.dataset.i]; if (!it) break; const S = setsArr(it), last = S[S.length-1] || {r:"", w:""};
       if (S.length < 20) S.push({r:last.r, w:last.w}); syncSets(it); save(activeId); renderPanel(); break; }
@@ -7314,7 +7323,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1797971167";
+const APPV = "1798030325";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
