@@ -273,7 +273,7 @@ span.itth{background:none;border:0;box-shadow:none}
 .rxbox small{color:var(--muted);font-size:.76rem;font-weight:700}
 .alts{display:grid;gap:8px}
 .altrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.altrow .ft{font-size:.78rem;font-weight:700;color:var(--muted);min-width:78px}
+.altrow .ft{font-size:.78rem;font-weight:700;color:var(--muted);flex:0 0 100%}
 .alt{border:1.5px solid var(--line);background:var(--surface);border-radius:8px;padding:3px 10px;font-size:.88rem}
 .alt:hover{border-color:var(--accent)}
 .dfoot{position:sticky;bottom:0;background:var(--surface);border-top:1.5px solid var(--line);padding:12px 18px;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
@@ -4487,7 +4487,7 @@ function build(host,frames,opt){opt=opt||{};
   const ctr=V(mn.map((v,i)=>(v+mx[i])/2)), size=Math.max(mx[0]-mn[0],mx[1]-mn[1],110);
   // lying exercises (trunk close to level at the start): look from higher up, so face-up / face-down reads at once
   const flatBody=(()=>{const k=keys[0];if(!k||!k.neck||!k.pelv) return false;const dx=k.neck[0]-k.pelv[0],dy=k.neck[1]-k.pelv[1],dz=k.neck[2]-k.pelv[2];return Math.abs(dy)/(Math.hypot(dx,dy,dz)||1)<0.45;})();
-  let az=f0.az!=null?f0.az:f0.kind==="front"?0.55:(f0.kind==="raw"?0.35:(Mo?0.8*(f0.face||1):-0.75)), el=f0.el!=null?f0.el:flatBody?0.8:0.22, dist=size*(f0.kind==="front"?2.0:2.25);
+  let az=f0.az!=null?f0.az:f0.kind==="front"?0.55:(f0.kind==="raw"?0.35:(Mo?0.8*(f0.face||1):-0.75)), el=f0.el!=null?f0.el:flatBody?0.8:0.22, dist=size*(f0.kind==="front"?2.0:2.25)*(opt.dk||1);
   function camUpdate(){cam.position.set(ctr.x+dist*Math.sin(az)*Math.cos(el),ctr.y+dist*Math.sin(el),ctr.z+dist*Math.cos(az)*Math.cos(el));cam.lookAt(ctr);}
   camUpdate();
   let drag=null;
@@ -4568,7 +4568,7 @@ async function mount(host,fr,ring,info){
   if(!host.isConnected) return;
   const en=info.en||"";
   try{cur=build(host,ILLV.frames3d(fr,ring),{model:M,act:M?muscleAct(info.mus,M.meta.groups):null,neg:/Negative/i.test(en),eq:info.eq,en,x3d:fr.x3d,one:fr.one,
-      fix:info.fix!==undefined?info.fix:(info.id&&window.animFix?animFix(info.id):null),fill:info.fill,fov:info.fov});
+      fix:info.fix!==undefined?info.fix:(info.id&&window.animFix?animFix(info.id):null),fill:info.fill,fov:info.fov,h:info.h,dk:info.dk});
     host.querySelector(".tdmsg").innerHTML="";}
   catch(e){fallback(host,fr,ring,"התלת-ממד לא נתמך במכשיר הזה");}
 }
@@ -6096,7 +6096,7 @@ function openInfo(id){
         ${alt.length?`<div class="altrow"><span class="ft">ציוד אחר</span>${alt.map(chip).join("")}</div>`:""}</div></div>`:""}
     </div>
     <div class="dfoot"><span class="tgt" id="dtgt">${esc(b.tgt)}</span><button type="button" class="ghost" data-act="rename" data-id="${esc(id)}">✎ שם</button><button type="button" class="ghost" data-act="recat" data-id="${esc(id)}">⇄ קטגוריה</button>${e.own?`<button type="button" class="danger" data-act="delown" data-id="${esc(id)}">מחק תרגיל</button>`:""}<button type="button" class="primary${b.on?" on":""}" id="dbtn" data-act="dadd" data-id="${esc(id)}">${b.txt}</button></div>`, true);
-  if (fr){ const host = $("tdhost"); if (host) TD.mount(host, fr, false, {mus, en:e.en, eq:e.eq, id:e.id}); }
+  if (fr){ const host = $("tdhost"); if (host) TD.mount(host, fr, false, {mus, en:e.en, eq:e.eq, id:e.id, h:240, dk:0.88}); }
   if (e.own){ const c = CUSTOM.find(c => c.id === id); if (c && c.nb) nbThumbs($("d-nbth"), c.nb);
     // the coach's own text, kept as it is typed
     let tmo = 0;
@@ -7324,7 +7324,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798038200";
+const APPV = "1798038602";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
