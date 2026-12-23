@@ -7324,7 +7324,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798038726";
+const APPV = "1798043886";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
@@ -7343,7 +7343,7 @@ function openSplash(){
   let skip = ANIM || /[?&]open=/.test(location.search); try { skip = skip || sessionStorage.getItem("cb-nosplash") === "1" || sessionStorage.getItem("cb-skip1") === "1"; sessionStorage.removeItem("cb-skip1"); } catch(e){}
   if (skip){ sp.remove(); return; }
   splashOn = true;
-  const host = $("sphost"), chev = sp.querySelector(".spchev"), CAM = [0.5, 0.35, 1.3];
+  const host = $("sphost"), chev = sp.querySelector(".spchev"), CAM = [1.05, 0.45, 1.55];
   let ctl = null, u = 0, y0 = null, u0 = 0, range = 160, bot = null, done = false, raf = 0;
   const place = () => { if (!ctl) return; const b = ctl.mix(0, ...CAM), top = ctl.mix(1, ...CAM); ctl.mix(u, ...CAM);
     if (b){ bot = b; chev.style.left = b.x + "px"; chev.style.marginLeft = "-32px"; chev.style.top = (b.y - 150) + "px"; if (top) range = Math.max(150, b.y - top.y); } };
