@@ -6078,7 +6078,7 @@ function openInfo(id){
       <div class="vidrow"><span>${fr||e.own?"":"אין הדמיה לתרגיל הזה"}</span>${fr&&!e.own?`<a class="fixmv" href="${location.pathname}?anim&ex=${encodeURIComponent(id)}">✎ תיקון תנועה</a>`:""}<a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">סרטוני ביצוע ביוטיוב ↗</a></div>
       ${e.own ? `
       <div class="dsec"><h3>עובד על:</h3>${ownTa("mus", e.mus)}</div>
-      <div class="dsec"><h3>איך מבצעים</h3>${ownTa("how", e.how)}</div>
+      <div class="dsec"><h3>איך מבצעים?</h3>${ownTa("how", e.how)}</div>
       <div class="dsec"><h3>טעויות נפוצות</h3>${ownTa("errs", e.errs)}</div>` : `
       <div class="dsec"><h3>עובד על:</h3><div class="mus">${mus[0].map(m=>`<span class="p">${m}</span>`).join("")}${mus[1].map(m=>`<span>${m}</span>`).join("")}</div></div>
       ${DEEP[e.en] ? (d => `
@@ -6087,7 +6087,7 @@ function openInfo(id){
       <div class="dsec"><h3>דגשים חשובים</h3><ul class="deep cues">${d.cues.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
       <div class="dsec"><h3>נשימה</h3><p class="howp">${esc(d.breath)}</p></div>
       <div class="dsec"><h3>טעויות נפוצות</h3><ul class="errs">${d.mistakes.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`)(DEEP[e.en]) : `
-      <div class="dsec"><h3>איך מבצעים</h3><p class="howp">${esc(HOW[e.en] || (e.eq === "aw" && AWOF[e.id] && BYID[AWOF[e.id]] && !/^(cable|band|seated band)/i.test(BYID[AWOF[e.id]].en) && HOW[BYID[AWOF[e.id]].en] ? "מחברים משקולת קרסול לכל רגל. " + HOW[BYID[AWOF[e.id]].en] : "") || e.cue || fam.s.join(". "))}</p></div>
+      <div class="dsec"><h3>איך מבצעים?</h3><p class="howp">${esc(HOW[e.en] || (e.eq === "aw" && AWOF[e.id] && BYID[AWOF[e.id]] && !/^(cable|band|seated band)/i.test(BYID[AWOF[e.id]].en) && HOW[BYID[AWOF[e.id]].en] ? "מחברים משקולת קרסול לכל רגל. " + HOW[BYID[AWOF[e.id]].en] : "") || e.cue || fam.s.join(". "))}</p></div>
       <div class="dsec"><h3>טעויות נפוצות</h3><ul class="errs">${fam.e.map(x=>`<li>${x}</li>`).join("")}</ul></div>`}`}
       <div class="dsec"><h3>מינון מומלץ לרמה ${LVL[e.lvl]}</h3><div class="rxbox"><div><small>סטים</small><b>${r.s}</b></div><div><small>חזרות</small><b>${r.r}</b></div><div><small>מנוחה</small><b>${r.rest==="0"?"ללא":r.rest+" שנ'"}</b></div></div></div>
       ${(easier.length||harder.length||alt.length)?`<div class="dsec"><h3>חלופות</h3><div class="alts">
@@ -7324,7 +7324,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798038180";
+const APPV = "1798038200";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
