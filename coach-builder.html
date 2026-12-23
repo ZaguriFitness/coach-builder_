@@ -2142,7 +2142,7 @@ ZP.pulldown=e=>{const n=e.en;
     const k=(top,lab)=>{const K=zkeys(b);for(const sd of [["L",1],["R",-1]]){const sh=K["sh"+sd[0]];
       if(top){K["el"+sd[0]]=[sh[0]+2,sh[1]+27,sh[2]+sd[1]*13];K["wr"+sd[0]]=[sh[0]+4,sh[1]+50,sd[1]*38];}
       else {K["el"+sd[0]]=[sh[0]-3,sh[1]-22,sh[2]+sd[1]*17];K["wr"+sd[0]]=[sh[0]+11,sh[1]+3,sd[1]*36];}}
-      const S0=zS(a);return {kind:"raw",K,g:true,az:0.55,props3d:[{pdbar:{top:[S0[0]+4,-(GY+3.5)+232,0],x:S0[0]-26}}],flat:X(a,{label:lab})};};
+      const S0=zS(a);return {kind:"raw",K,g:true,az:0.55,props3d:[{pdbar:{top:[S0[0]+4,-(GY+3.5)+232,0],x:S0[0]+52}}],flat:X(a,{label:lab})};};
     return [k(true,"ידיים למעלה, אחיזה רחבה"),k(false,"משיכה לחזה העליון")];}
   const a=ZSEAT({H:[70,165],pr:[box(46,170.5,48)]}),s=zS(a),p=[ZC([s[0]+4,0])];
   return [zA(a,[s[0]+4,s[1]-53],[0,1],{pr:p}),zA(a,[s[0]+10,s[1]+6],[-0.6,1],{pr:p,label:"משיכה לחזה"})];
@@ -4268,7 +4268,7 @@ function build(host,frames,opt){opt=opt||{};
       if(q.k==="box"&&!(f0.props3d||[]).some(x=>x.incbench)) once(["box",q.x,q.y,q.w,q.h],()=>boxProp(q));
       else if(q.k==="wt"&&q.at==="W") once(["held"],()=>dyn.push({held:true,kit:newKit()}));}));
     for(const q of f0.props3d||[]) if(q.pdbar){const tp=q.pdbar.top,cx=q.pdbar.x,fy=-(GY+3.5);
-      cableTower(cx,tp[1]-6,-1);staticBox((cx+tp[0])/2,tp[1]+4,0,Math.abs(tp[0]-cx)+9,8,9,mDark);
+      cableTower(cx,tp[1]-6,cx>tp[0]?1:-1);staticBox((cx+tp[0])/2,tp[1]+4,0,Math.abs(tp[0]-cx)+9,8,9,mDark);
       const pu=new T.Mesh(tor,mDark);pu.position.set(tp[0],tp[1],0);pu.rotation.y=Math.PI/2;pu.scale.setScalar(0.8);scene.add(pu);
       const barM=new T.Group(),bar=new T.Mesh(cyl,mSteel);barM.add(bar);bar.scale.set(1.3,104,1.3);bar.rotation.x=Math.PI/2;
       for(const z of [-36,36]){const g=new T.Mesh(cyl,mRub);g.scale.set(1.9,16,1.9);g.rotation.x=Math.PI/2;g.position.z=z;barM.add(g);}
@@ -5101,7 +5101,7 @@ function inDay(id){ const d = curDay(); return d ? d.items.some(it => it.x === i
 function card(e){
   const on = inDay(e.id);
   return `<li><div class="ex${on?" on":""}${e.own?" sw":""}">${e.own?`<button type="button" class="swdel" data-act="askdelown" data-id="${esc(e.id)}" aria-label="מחק את ${esc(e.he)}">מחק</button>`:""}<button type="button" class="exb${e.own?"":" hasth"}" data-act="info" data-id="${esc(e.id)}">
-    ${e.own?"":`<img class="exth" src="ex/${esc(e.id)}.webp?v=5" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('hasth');this.remove()">`}<span class="exx"><span class="exl"><span class="exn fit1">${esc(e.he)}</span>${e.en?`<bdi class="exe exi" dir="ltr">${esc(e.en)}</bdi>`:""}</span>
+    ${e.own?"":`<img class="exth" src="ex/${esc(e.id)}.webp?v=6" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('hasth');this.remove()">`}<span class="exx"><span class="exl"><span class="exn fit1">${esc(e.he)}</span>${e.en?`<bdi class="exe exi" dir="ltr">${esc(e.en)}</bdi>`:""}</span>
     ${e.cue?`<span class="exc">${esc(e.cue)}</span>`:""}
     <span class="exm">${e.own?`<span class="tag own">שלי</span>${simOf(e).length?`<span class="tag dup">כפול?</span>`:""}`:""}<span class="more">הסבר והדמיה ›</span></span></span></button>
     <button type="button" class="plus" data-act="toggle" data-id="${esc(e.id)}" aria-pressed="${on}" aria-label="${on?"הסר מהתוכנית":"הוסף לתוכנית"}: ${esc(e.he)}">${on?"✓":"+"}</button></div></li>`;
@@ -5111,7 +5111,7 @@ function card(e){
 function tile(e){
   const on = inDay(e.id), dup = e.own && simOf(e).length;
   return `<li><div class="tile${on?" on":""}"><button type="button" class="tlb" data-act="info" data-id="${esc(e.id)}" aria-label="${esc(e.he)}">
-    <span class="tlim">${e.own?`<b aria-hidden="true">${esc(String(e.he||"?").trim().charAt(0))}</b>`:`<img src="ex/${esc(e.id)}.webp?v=5" alt="" loading="lazy" decoding="async" onerror="this.remove()">`}</span>
+    <span class="tlim">${e.own?`<b aria-hidden="true">${esc(String(e.he||"?").trim().charAt(0))}</b>`:`<img src="ex/${esc(e.id)}.webp?v=6" alt="" loading="lazy" decoding="async" onerror="this.remove()">`}</span>
     <span class="tln">${esc(e.he)}</span>${e.own?`<span class="tlt"><span class="tag own">שלי</span>${dup?`<span class="tag dup">כפול?</span>`:""}</span>`:""}</button>
     <button type="button" class="tlp" data-act="toggle" data-id="${esc(e.id)}" aria-pressed="${on}" aria-label="${on?"הסר מהתוכנית":"הוסף לתוכנית"}: ${esc(e.he)}">${on?"✓":"+"}</button></div></li>`;
 }
@@ -5576,7 +5576,7 @@ function itemRow(it,i,list,x={}){
   const n = list.length, r = rank(it);
   const e = BYID[it.x] || {he:it.he||"תרגיל שנמחק", en:"", lvl:1};
   return `<li class="it sw${it.done?" done":""}${OPENIT.has(it)?"":" fold"}${x.cls||""}" data-i="${i}">${x.tail||""}<button type="button" class="swdel" data-act="rm" data-i="${i}" aria-label="מחק את ${esc(e.he)}">מחק</button><div class="swl"><button type="button" class="swmv" data-act="itmove" data-i="${i}">העבר</button><button type="button" class="swcp" data-act="itcopy" data-i="${i}">העתק</button></div>
-    <div class="ith" data-act="itfold" data-i="${i}" role="button" aria-expanded="${OPENIT.has(it)?"true":"false"}" aria-label="סטים, חזרות ומשקל"><span class="itn" data-act="info" data-id="${esc(it.x)}" role="button" aria-label="פתיחת התרגיל ${esc(e.he)}">${i+1}</span><span class="itt"><span class="itlink"><span class="fit1">${esc(e.he)}</span></span><span class="itbtns"><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}" aria-label="נעשה היום">${it.plan?"✓ ":""}היום</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}" aria-label="עשינו היום">${it.done?"✓ ":""}בוצע</button></span></span><span class="itthw">${e.own||!e.id?`<span class="itth"></span>`:`<img class="itth" draggable="false" data-act="info" data-id="${esc(it.x)}" src="ex/${esc(e.id)}.webp?v=5" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'itth'}))">`}</span></div>
+    <div class="ith" data-act="itfold" data-i="${i}" role="button" aria-expanded="${OPENIT.has(it)?"true":"false"}" aria-label="סטים, חזרות ומשקל"><span class="itn" data-act="info" data-id="${esc(it.x)}" role="button" aria-label="פתיחת התרגיל ${esc(e.he)}">${i+1}</span><span class="itt"><span class="itlink"><span class="fit1">${esc(e.he)}</span></span><span class="itbtns"><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}" aria-label="נעשה היום">${it.plan?"✓ ":""}היום</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}" aria-label="עשינו היום">${it.done?"✓ ":""}בוצע</button></span></span><span class="itthw">${e.own||!e.id?`<span class="itth"></span>`:`<img class="itth" draggable="false" data-act="info" data-id="${esc(it.x)}" src="ex/${esc(e.id)}.webp?v=6" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'itth'}))">`}</span></div>
     <div class="sets">
       <div class="shead${isSec(it)&&!isTL(it)?" stm":""}"><span>סט</span><span>${isTL(it)?"זמן (דק')":`<button type="button" class="sunit" data-act="sunit" data-i="${i}" aria-label="החלפה בין חזרות לשניות">${isSec(it)?"שניות":"חזרות"}<i aria-hidden="true">⇅</i></button>`}</span><span>${isTL(it)?"רמה":"משקל (ק\"ג)"}</span></div>
       ${setsArr(it).map((x,si) => `<div class="srow${it.sets.length>1?" sw":""}${isSec(it)&&!isTL(it)?" stm":""}"><span class="snum">${si+1}</span>
@@ -7159,7 +7159,7 @@ document.addEventListener("click", ev => {
     case "easier": swap(+b.dataset.i, -1); break;
     case "sspick": { const L = curDay().items, a = L[+b.dataset.a]; if (!a) break;
         const nx = b.dataset.b !== "" ? +b.dataset.b : -1, row = j => { const it = L[j], e = BYID[it.x] || {he:it.he||""}, G = GROUPS.find(g => g.k === areaOf(it));
-          return `<button type="button" class="sspk${j === nx ? " nx" : ""}" data-act="sslink" data-a="${b.dataset.a}" data-b="${j}">${e.id && !e.own ? `<img src="ex/${esc(e.id)}.webp?v=5" alt="" loading="lazy">` : `<span></span>`}<span><b>${esc(e.he)}</b><small>${G ? esc(G.he) : "אחר"}</small></span></button>`; };
+          return `<button type="button" class="sspk${j === nx ? " nx" : ""}" data-act="sslink" data-a="${b.dataset.a}" data-b="${j}">${e.id && !e.own ? `<img src="ex/${esc(e.id)}.webp?v=6" alt="" loading="lazy">` : `<span></span>`}<span><b>${esc(e.he)}</b><small>${G ? esc(G.he) : "אחר"}</small></span></button>`; };
         const js = L.map((_, j) => j).filter(j => j !== +b.dataset.a && (!a.ss || L[j].ss !== a.ss)).sort((x, y) => (y === nx) - (x === nx));
         openModal(`<h2>סופרסט עם…</h2><div class="sspl">${js.map(row).join("") || `<p>אין עוד תרגילים ביום הזה</p>`}</div><div class="macts"><button type="button" class="ghost" data-act="cancel">ביטול</button></div>`); break; }
     case "sslink": { const L = curDay().items, a = L[+b.dataset.a], c = L[+b.dataset.b]; if (a && c && a !== c){
@@ -7323,7 +7323,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798030325";
+const APPV = "1798038131";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
