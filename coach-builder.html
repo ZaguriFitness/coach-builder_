@@ -256,6 +256,7 @@ span.itth{background:none;border:0;box-shadow:none}
 .vidrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
 .vidrow a{color:var(--accent);font-weight:700;text-decoration:none}
 .vidrow a:hover{text-decoration:underline}
+.vidrow>span:empty{display:none}
 .vidrow .fixmv{padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--ink);font-weight:700}
 .dsec h3{font-family:var(--display);font-weight:400;font-size:1.05rem;margin:0 0 6px}
 .mus{display:flex;flex-wrap:wrap;gap:6px}
@@ -264,7 +265,7 @@ span.itth{background:none;border:0;box-shadow:none}
 .howp{margin:0;line-height:1.6}
 .cue{background:var(--accent-soft);border-radius:10px;padding:9px 12px;font-weight:600}
 .steps{margin:0;padding-inline-start:20px;display:grid;gap:4px}
-.errs{margin:0;padding-inline-start:20px;display:grid;gap:3px;color:var(--ink)}
+.errs{margin:0;padding-inline-start:0;list-style-position:inside;display:grid;gap:3px;color:var(--ink)}
 .errs li::marker{color:var(--warn)}
 .rxbox{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .rxbox div{background:var(--chalk);border-radius:10px;padding:8px 10px;display:grid;gap:1px}
@@ -6076,10 +6077,10 @@ function openInfo(id){
       ${e.own ? `<div class="td tdempty"></div>` : ill}
       <div class="vidrow"><span>${fr||e.own?"":"אין הדמיה לתרגיל הזה"}</span>${fr&&!e.own?`<a class="fixmv" href="${location.pathname}?anim&ex=${encodeURIComponent(id)}">✎ תיקון תנועה</a>`:""}<a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">סרטוני ביצוע ביוטיוב ↗</a></div>
       ${e.own ? `
-      <div class="dsec"><h3>על מה זה עובד</h3>${ownTa("mus", e.mus)}</div>
+      <div class="dsec"><h3>עובד על:</h3>${ownTa("mus", e.mus)}</div>
       <div class="dsec"><h3>איך מבצעים</h3>${ownTa("how", e.how)}</div>
       <div class="dsec"><h3>טעויות נפוצות</h3>${ownTa("errs", e.errs)}</div>` : `
-      <div class="dsec"><h3>על מה זה עובד</h3><div class="mus">${mus[0].map(m=>`<span class="p">${m}</span>`).join("")}${mus[1].map(m=>`<span>${m}</span>`).join("")}</div></div>
+      <div class="dsec"><h3>עובד על:</h3><div class="mus">${mus[0].map(m=>`<span class="p">${m}</span>`).join("")}${mus[1].map(m=>`<span>${m}</span>`).join("")}</div></div>
       ${DEEP[e.en] ? (d => `
       <div class="dsec"><h3>עמידת פתיחה</h3><ul class="deep">${d.setup.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
       <div class="dsec"><h3>ביצוע, שלב אחר שלב</h3><ol class="deep">${d.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>
@@ -7323,7 +7324,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798038131";
+const APPV = "1798038180";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
