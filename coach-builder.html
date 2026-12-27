@@ -811,14 +811,14 @@ body.npopen .panel{padding-bottom:262px}body.npopen .pfoot{display:none}
   clip-path:polygon(0 var(--sl),100% 0,100% calc(100% - var(--sl)),0 100%);margin-top:calc(var(--gap) - var(--sl));
   background:linear-gradient(115deg,#0c1220,#162036 55%,#0b1019)!important}
 .bcards .bc:first-child{margin-top:0}
-.bcards .bc img{width:52%;inset:0 auto 0 0;object-fit:cover;object-position:50% 40%;opacity:1!important;
+.bcards .bc img{width:52%;inset:0 auto 0 0;object-fit:cover;object-position:50% 40%;
   -webkit-mask:linear-gradient(90deg,#000 55%,transparent);mask:linear-gradient(90deg,#000 55%,transparent)}
 .bcards .bc:nth-child(even) img{inset:0 0 0 auto;-webkit-mask:linear-gradient(270deg,#000 55%,transparent);mask:linear-gradient(270deg,#000 55%,transparent)}
 .bcards .bc .bl{right:22px;left:auto;bottom:auto;top:50%;transform:translateY(-50%);text-align:right}
 .bcards .bc:nth-child(even) .bl{left:22px;right:auto;text-align:left}
 .bcards .bc .bl b{font-size:1.55rem;letter-spacing:.01em;color:#f1f4fb}
 .bcards .bc.press{filter:drop-shadow(0 0 10px #FF8A1F)}
-.bcards .bc .il{display:none!important}.bcards .bc .id{display:block!important}.bcards .bc .id.bh{display:block!important}
+.bcards .bc img:not(.bh){opacity:1!important}.bcards .bc .bh{opacity:0!important}.bcards .bc.press .bh{opacity:1!important}.bcards .bc .il{display:none!important}.bcards .bc .id{display:block!important}.bcards .bc .id.bh{display:block!important}
 .zap{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .zap path{fill:none;stroke-linejoin:round;stroke-linecap:round}
 .zap .zb{stroke:rgba(120,170,255,.42);stroke-width:1.3}
@@ -7480,7 +7480,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798384802";
+const APPV = "1798385029";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
