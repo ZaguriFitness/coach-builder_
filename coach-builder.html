@@ -809,7 +809,7 @@ body.npopen .panel{padding-bottom:262px}body.npopen .pfoot{display:none}
 .bcards{--sl:34px;--bh:132px;--gap:6px;gap:0!important;display:flex!important;flex-direction:column;position:relative;width:min(100%,480px);padding:4px 2px 8px}
 .bcards .bc{aspect-ratio:auto!important;height:var(--bh);border:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important;
   clip-path:polygon(0 var(--sl),100% 0,100% calc(100% - var(--sl)),0 100%);margin-top:calc(var(--gap) - var(--sl));
-  background:transparent!important}
+  background:linear-gradient(115deg,rgba(10,16,30,.62),rgba(20,30,52,.5) 55%,rgba(10,14,24,.62))!important}
 .bcards .bc:first-child{margin-top:0}
 .bcards .bc img{width:52%;inset:0 auto 0 0;object-fit:cover;object-position:50% 40%;
   -webkit-mask:linear-gradient(90deg,#000 55%,transparent);mask:linear-gradient(90deg,#000 55%,transparent)}
@@ -818,7 +818,7 @@ body.npopen .panel{padding-bottom:262px}body.npopen .pfoot{display:none}
 .bcards .bc:nth-child(even) .bl{left:22px;right:auto;text-align:left}
 .bcards .bc .bl b{font-size:1.55rem;letter-spacing:.01em;color:#f1f4fb}
 .bcards .bc.press{filter:drop-shadow(0 0 10px #FF8A1F)}
-.bcards .bc img:not(.bh){opacity:.8!important}.bcards .bc .bh{opacity:0!important}.bcards .bc.press .bh{opacity:1!important}.bcards .bc .il{display:none!important}.bcards .bc .id{display:block!important}.bcards .bc .id.bh{display:block!important}
+.bcards .bc img:not(.bh){opacity:.9!important}.bcards .bc .bh{opacity:0!important}.bcards .bc.press .bh{opacity:1!important}.bcards .bc .il{display:none!important}.bcards .bc .id{display:block!important}.bcards .bc .id.bh{display:block!important}
 /* other frame shapes: plain rectangles (sharp or rounded corners) or cut corners */
 .bcards[data-shape]{--bh:118px;--gap:10px}
 .bcards[data-shape] .bc{clip-path:none;margin-top:var(--gap);border-radius:var(--rad,0)!important}
@@ -7499,7 +7499,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798403870";
+const APPV = "1798403964";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
