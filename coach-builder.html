@@ -881,6 +881,21 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
 .tlp{all:unset;box-sizing:border-box;position:absolute;top:6px;left:6px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:1rem;font-weight:700;color:var(--accent);background:rgba(0,0,0,.35);border:1.5px solid var(--accent);cursor:pointer}
 .tile.on .tlp{background:var(--accent);color:#fff}
 .tlp{z-index:2}.tlp::before{content:"";position:absolute;inset:-8px}
+/* honeycomb: each hexagon has a thin light rim (the li behind it), blue when the exercise is in the program */
+.hexg{padding:4px 0 calc(8.6% + 6px)}
+.list.hrow{display:flex!important;justify-content:center;gap:7px;margin:0 0 calc(-8.6% + 4px);padding:0;grid-template-columns:none}
+.list.hrow>li{flex:0 0 calc((100% - 14px) / 3);min-width:0;aspect-ratio:1/1.12;padding:1.5px;box-sizing:border-box;
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(180deg,rgba(150,175,230,.38),rgba(150,175,230,.08))}
+.list.hrow>li:has(.tile.on){background:var(--accent)}
+.hexg .tile{height:100%;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);border-radius:0!important;box-shadow:none!important;
+  background:radial-gradient(90% 70% at 50% 35%,#252b3a,#0d1018)!important}
+.hexg .tile.on{background:radial-gradient(90% 70% at 50% 35%,color-mix(in srgb,var(--accent) 45%,#1a2340),#0b1020)!important}
+.hexg .tlb{justify-content:flex-start;gap:2px;padding:15% 15% 0}
+.hexg .tlim{width:70%;border-radius:0;background:none;border:0;flex:none}
+.hexg .tlim img{padding:0}
+.hexg .tln{font-size:.6rem;-webkit-line-clamp:3;line-height:1.18;font-weight:700;color:#eef1f7}
+.hexg .tlp{top:33%;bottom:auto;left:4%;width:22px;height:22px;font-size:.8rem;border-width:1.2px;background:rgba(0,0,0,.55)}
+@media (min-width:640px){.list.hrow>li{flex:0 0 170px}.list.hrow{margin-bottom:-43px}.hexg{padding-bottom:53px}.hexg .tln{font-size:.74rem}}
 /* "i": opens the exercise's explanation (how-to, mistakes, 3D) - right corner of every exercise picture */
 .ibtn{all:unset;box-sizing:border-box;position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:italic 800 1rem/1 Georgia,serif;color:#4C8DFF;background:#24262d;border:1px solid rgba(255,255,255,.14);box-shadow:0 2px 6px rgba(0,0,0,.4);cursor:pointer;z-index:2}
 .ibtn:active{transform:scale(.92)}
@@ -5188,7 +5203,9 @@ function tile(e){
     <span class="tln">${esc(e.he)}</span>${e.own?`<span class="tlt"><span class="tag own">שלי</span>${dup?`<span class="tag dup">כפול?</span>`:""}</span>`:""}</button>
     <button type="button" class="tlp" data-act="toggle" data-id="${esc(e.id)}" aria-pressed="${on}" aria-label="${on?"הסר מהתוכנית":"הוסף לתוכנית"}: ${esc(e.he)}">${on?"✓":"+"}</button></div></li>`;
 }
-const grid = xs => `<ul class="list tgrid">${xs.map(tile).join("")}</ul>`;
+// the exercises of a category as a honeycomb: rows of 3 and 2 hexagons, each row tucked into the one above
+const grid = xs => { const rows = []; for (let i = 0, k = 0; i < xs.length; k++){ const n = k % 2 ? 2 : 3; rows.push(xs.slice(i, i + n)); i += n; }
+  return `<div class="hexg">${rows.map(r => `<ul class="list hrow">${r.map(tile).join("")}</ul>`).join("")}</div>`; };
 // Vitruvian-style figure (0..100 box): used in the wheel hub and in the logo
 const VITRU = `<rect x="16" y="16" width="68" height="68" fill="none" style="stroke:var(--k4)" stroke-width="4"/>
   <g stroke="#8d8378" stroke-width="3.2" stroke-linecap="round" opacity=".8"><path d="M50 40 22 25M50 40 78 25M50 60 31 82M50 60 69 82"/></g>
@@ -7417,7 +7434,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798382109";
+const APPV = "1798384263";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
