@@ -5971,15 +5971,22 @@ function toast(msg){ const el = $("toast"); el.textContent = msg; el.hidden = fa
 // exercises logged by time (minutes) and machine level instead of reps and weight
 const TIMELV = {"stair-climber":1};
 const isTL = it => !!(it && TIMELV[it.x]);
+// an exercise taken out of a trainee's program keeps its numbers (sets, reps, weights, notes): if it is put back
+// for the same trainee later, it comes back with them instead of the defaults
+const ITEM_SKIP = new Set(["done", "plan", "ss", "ssg0", "g"]);
+function keepItem(t, it){ if (!t || !it || !it.x) return; t.kept = t.kept || {};
+  const k = {}; for (const f in it) if (!ITEM_SKIP.has(f)) k[f] = it[f]; t.kept[it.x] = JSON.parse(JSON.stringify(k)); }
+function itemFor(t, e){ const it = makeItem(e), k = t && t.kept && t.kept[e.id]; if (!k) return it;
+  return Object.assign(it, JSON.parse(JSON.stringify(k)), {x:e.id, he:e.he}); }
 function makeItem(e){ const r = rx(e), it = TIMELV[e.id] ? {x:e.id, he:e.he, s:"1", r:"10", w:"", i:"", rest:"0", n:""} : {x:e.id, he:e.he, s:r.s, r:r.r, w:"", i:"", rest:r.rest, n:""}; setsArr(it); return it; }
 function toggle(id){
   const t = cur();
   if (!t){ if (sortedIds().length){ openChooser(id); return; } pendingAdd = id; openTrainee(); return; }
   const d = curDay(), e = BYID[id]; if (!e) return;
   const i = d.items.findIndex(it => it.x === id);
-  if (i >= 0){ d.items.splice(i,1); toast(`${e.he} הוסר מ${d.name}`); }
+  if (i >= 0){ keepItem(t, d.items[i]); d.items.splice(i,1); toast(`${e.he} הוסר מ${d.name}`); }
   else { // added from inside an area of the program: it goes into that area, whatever its own category is
-    const it = makeItem(e), area = !$("picker").hidden && PK.g && PK.g !== e.g ? PK.g : null; if (area) it.g = area;
+    const it = itemFor(t, e), area = !$("picker").hidden && PK.g && PK.g !== e.g ? PK.g : null; if (area) it.g = area;
     d.items.unshift(it); sortDay(d); const ag = area || e.g; if (!OPEN.has(ag)){ OPEN.add(ag); saveOpen(); } const G = GROUPS.find(x=>x.k===ag); toast(`${e.he} נוסף ל${t.name} · ${d.name} · ${G?G.he:""}`); }
   save(activeId); renderTrainees(); renderLibrary(); renderPanel(); renderBar(); if (!$("picker").hidden) renderPicker(); if (VIEW === "care") renderCare();
 }
@@ -5990,7 +5997,7 @@ function swap(i, dir){
   if (!pool.length){ toast(dir<0 ? "אין תרגיל קל יותר באותה קטגוריה" : "אין תרגיל קשה יותר באותה קטגוריה"); return; }
   pool.sort((a,b) => Math.abs(a.lvl-e.lvl)-Math.abs(b.lvl-e.lvl) || (a.eq===e.eq?0:1)-(b.eq===e.eq?0:1) || (a.type===e.type?0:1)-(b.type===e.type?0:1));
   const n = pool[0];
-  d.items[i] = {...makeItem(n), n: it.n};
+  keepItem(cur(), it); const ni = itemFor(cur(), n); d.items[i] = cur().kept && cur().kept[n.id] ? ni : {...ni, n: it.n};
   toast(`${e.he} ← ${n.he}`);
   save(activeId); renderLibrary(); renderPanel();
 }
@@ -6104,7 +6111,7 @@ function addToProgram(tid, pid, day, g, id){
   const t = T[tid], e = BYID[id], D = t ? progDays(t, pid) : null, d = D && D[day]; if (!d || !e) return;
   const G = GROUPS.find(x => x.k === g);
   if (d.items.some(it => it.x === id)){ toast(`${e.he} כבר נמצא בתוכנית של ${t.name}`); closeModal(); return; }
-  const it = makeItem(e); if (g !== e.g) it.g = g;
+  const it = itemFor(t, e); if (g !== e.g) it.g = g;
   d.items.unshift(it); sortDay(d); save(tid); closeModal(); renderTrainees();
   if (tid === activeId) renderAll();
   toast(`${e.he} נוסף ל${t.name}${t.progs.length > 1 ? " · " + progName(t, pid) : ""}${D.length > 1 ? " · " + d.name : ""} · ${G ? G.he : ""}`);
@@ -7203,8 +7210,8 @@ document.addEventListener("click", ev => {
     case "itcopy": case "itmove": itPickProg(+b.dataset.i, a === "itmove"); break;
     case "itprog": itPickDay(+b.dataset.i, b.dataset.m === "1", b.dataset.p); break;
     case "itday": itTransfer(+b.dataset.i, b.dataset.m === "1", b.dataset.p, +b.dataset.d); break;
-    case "itrm": closeModal(); { const d = curDay(); if (d){ d.items.splice(+b.dataset.i,1); save(activeId); renderTrainees(); renderLibrary(); renderPanel(); renderBar(); } } break;
-    case "rm": { const d = curDay(); d.items.splice(+b.dataset.i,1); save(activeId); renderTrainees(); renderLibrary(); renderPanel(); renderBar(); break; }
+    case "itrm": closeModal(); { const d = curDay(); if (d){ keepItem(cur(), d.items[+b.dataset.i]); d.items.splice(+b.dataset.i,1); save(activeId); renderTrainees(); renderLibrary(); renderPanel(); renderBar(); } } break;
+    case "rm": { const d = curDay(); keepItem(cur(), d.items[+b.dataset.i]); d.items.splice(+b.dataset.i,1); save(activeId); renderTrainees(); renderLibrary(); renderPanel(); renderBar(); break; }
     case "up": case "down": { const d = curDay(), i = +b.dataset.i, j = a==="up"?i-1:i+1; [d.items[i], d.items[j]] = [d.items[j], d.items[i]]; save(activeId); renderPanel(); break; }
     case "itfold": { const it = curDay().items[+b.dataset.i]; if (!it) break; if (OPENIT.has(it)) OPENIT.delete(it); else OPENIT.add(it);
       const li = b.closest(".it"); li.classList.toggle("fold", !OPENIT.has(it)); li.querySelector(".ith").setAttribute("aria-expanded", OPENIT.has(it)); break; }
@@ -7387,7 +7394,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798359228";
+const APPV = "1798359605";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
