@@ -342,6 +342,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   background-image:linear-gradient(90deg,var(--ink),color-mix(in srgb,var(--ink) 70%,var(--k2)));-webkit-background-clip:text;background-clip:text;color:transparent}
 .tagline{margin:2px 0 0;font-size:.78rem;color:var(--muted);font-weight:500}
 .hcloud{margin-inline-start:auto;flex:none}
+/* in the header the sync button is an icon the size of the language and colors buttons, so the row fits the screen */
+.hcloud{margin-inline-start:8px}
+.hcloud .cloudbtn{width:44px;height:44px;padding:0;justify-content:center;border-radius:14px;box-shadow:none}
+.hcloud .cloudbtn span{display:none}
+.hcloud .cloudbtn svg{width:22px;height:22px}
+/* the header row (logo, name, language, colors, sync) always fits the phone's width: the name shrinks to the room left */
+.apphead{gap:8px}
+.apphead h1{font-size:clamp(.9rem,calc((100vw - 250px) / 7.3),1.5rem)!important}
+@media (max-width:359px){.langbtn,.skinbtn,.hcloud .cloudbtn{height:38px!important;min-width:38px!important;width:38px!important;padding:0!important}.apphead .logo{width:36px;height:36px}
+  .apphead h1{font-size:clamp(.85rem,calc((100vw - 216px) / 7.3),1.5rem)!important}}
 .cloudbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--glass-b);background:var(--glass);border-radius:999px;padding:7px 12px;font-size:.82rem;font-weight:600;color:var(--accent);box-shadow:var(--shadow)}
 .cloudbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .cloudbtn.on{color:var(--muted)}
@@ -4995,7 +5005,7 @@ function renderTrainees(){
 const CLOUD_ICO = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.5 4.5 0 0 0 7 18z"/></svg>`;
 function renderCloud(){
   $("cloud").innerHTML = !CLOUD.on ? "" : CLOUD.user
-    ? `<button type="button" class="cloudbtn on" data-act="acct">${CLOUD_ICO}<span>מסונכרן</span></button>`
+    ? `<button type="button" class="cloudbtn on" data-act="acct" aria-label="מסונכרן">${CLOUD_ICO}<span>מסונכרן</span></button>`
     : `<button type="button" class="cloudbtn" data-act="login" aria-label="התחברות לסנכרון בענן">${CLOUD_ICO}<span>התחברות</span></button>`;
 }
 
@@ -7396,7 +7406,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798359724";
+const APPV = "1798381529";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
