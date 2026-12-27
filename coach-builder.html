@@ -822,10 +822,13 @@ body.npopen .panel{padding-bottom:262px}body.npopen .pfoot{display:none}
 .zap{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .zap path{fill:none;stroke-linejoin:round;stroke-linecap:round}
 .zap .zb{stroke:rgba(120,170,255,.42);stroke-width:1.3}
-.zap .zf{stroke:#7cc4ff;stroke-width:3;filter:url(#zapglow);stroke-dasharray:240 calc(var(--zl,3000) * 1px / 3 - 240px);animation:zap 10s linear infinite}
-.zap .zf2{stroke:#ffffff;stroke-width:1.4;filter:none;stroke-dasharray:90 calc(var(--zl,3000) * 1px / 3 - 90px);animation:zap 10s linear infinite;animation-delay:-.12s}
+/* the current: a soft wide halo, a bright core and a white heart, all moving together (no filters, so the phone redraws it smoothly) */
+.zap .zf{stroke:#8ccaff;stroke-width:2.6;stroke-dasharray:260 calc(var(--zl,3000) * 1px / 3 - 260px);animation:zap 20s linear infinite;will-change:stroke-dashoffset}
+.zap .zh{stroke:rgba(90,160,255,.18);stroke-width:12}
+.zap .zh2{stroke:rgba(120,190,255,.32);stroke-width:6}
+.zap .zf2{stroke:#fff;stroke-width:1.3;stroke-dasharray:120 calc(var(--zl,3000) * 1px / 3 - 120px);animation-delay:-.35s}
 @keyframes zap{from{stroke-dashoffset:0}to{stroke-dashoffset:calc(var(--zl,3000) * -1px)}}
-@media (prefers-reduced-motion:reduce){.zap .zf{animation-duration:30s}}
+@media (prefers-reduced-motion:reduce){.zap .zf{animation-duration:40s}}
 /* app-wide screen transitions (View Transitions): forward slides in from the left (RTL), back from the right,
    windows pop in, tabs crossfade; the bottom bar stays put */
 #tabs{view-transition-name:tabbar}
@@ -5243,7 +5246,7 @@ function bodyCards(){
   return `<div class="bcards" role="group" aria-label="בחרו אזור">${BODY_CARDS.map(k => { const g = GROUPS.find(x => x.k === k); if (!g) return "";
     const im = (s, c) => `<img class="${c}" src="anatomy/parts/${k}-${s}.webp?r=15" alt="" loading="lazy" decoding="async">`;
     return `<button type="button" class="bc" data-act="grp" data-g="${k}" aria-label="${g.he}">${im("l","il")}${im("d","id")}${im("lh","il bh")}${im("dh","id bh")}
-      <span class="bl"><b>${g.he}</b><small dir="ltr">${GEN[k] || ""}</small></span></button>`; }).join("")}<svg class="zap" aria-hidden="true"><defs><filter id="zapglow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path class="zb"/><path class="zf"/><path class="zf zf2"/></svg></div>`;
+      <span class="bl"><b>${g.he}</b><small dir="ltr">${GEN[k] || ""}</small></span></button>`; }).join("")}<svg class="zap" aria-hidden="true"><path class="zb"/><path class="zf zh"/><path class="zf zh2"/><path class="zf"/><path class="zf zf2"/></svg></div>`;
 }
 // the home cards are a chain of slanted frames (the coach's sketch); one current of light runs along all their edges
 // without end, like a snake: down the chain on one side of each card, back up on the other side, across every seam twice
@@ -7477,7 +7480,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798384513";
+const APPV = "1798384802";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
