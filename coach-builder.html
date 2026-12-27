@@ -8,7 +8,7 @@
 // the app's language: Hebrew (default) or English, one at a time. English swaps the Hebrew text for its translation.
 window.LANG = (function(){ try { return localStorage.getItem("cb-lang") === "en" ? "en" : "he"; } catch(e){ return "he"; } })();
 document.documentElement.dataset.lang = LANG;
-if (LANG === "en"){ document.documentElement.lang = "en"; document.documentElement.dir = "ltr"; document.write('<script src="lang/en.js?v=1"><\/script>'); }
+if (LANG === "en"){ document.documentElement.lang = "en"; document.documentElement.dir = "ltr"; document.write('<script src="lang/en.js?v=2"><\/script>'); }
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
@@ -679,7 +679,7 @@ body.npopen .panel{padding-bottom:262px}body.npopen .pfoot{display:none}
   border:1px solid var(--glass-b);background:var(--glass);color:var(--ink);cursor:pointer;font:inherit;font-weight:700;font-size:1rem;font-variant-numeric:tabular-nums}
 #tabTimer svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #tabTimer:not(.on) #tmlbl{display:none}
-body:has(#panel.open) #tabTimer{bottom:calc(158px + env(safe-area-inset-bottom,0px))}
+.pfoot #tabTimer{position:static;transform:none;box-shadow:none;margin-inline-start:auto}
 #tabTimer.on{padding:0 9px;gap:4px;font-size:.92rem;color:#fff;border-color:var(--accent,#3b82f6);background:color-mix(in srgb,var(--accent,#3b82f6) 30%,var(--glass))}
 .restbtn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:4px;border:1px solid var(--glass-b);background:var(--glass);color:var(--ink);border-radius:10px;padding:9px 8px;font:inherit;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}
 .rshead{display:flex;align-items:center;justify-content:space-between;gap:10px}.rshead h2{margin:0}
@@ -1053,9 +1053,9 @@ body[data-v="ana"]{overflow:hidden}
 #panel li.it.todrop{opacity:.45}
 #panel .items>li.it{margin-inline-end:30px}
 #panel .ssbr{position:absolute;left:-18px;width:9px;border:3px solid var(--accent);border-right:0;pointer-events:none}
-#panel .ssbr.ssf{top:34px;bottom:-8px;border-bottom:0;border-radius:9px 0 0 0}
+#panel .ssbr.ssf{top:50%;bottom:-8px;border-bottom:0;border-radius:9px 0 0 0}
 #panel .ssbr.ssm{top:-8px;bottom:-8px;border-top:0;border-bottom:0}
-#panel .ssbr.ssl{top:-8px;height:42px;border-top:0;border-radius:0 0 0 9px}
+#panel .ssbr.ssl{top:-8px;height:calc(50% + 8px);border-top:0;border-radius:0 0 0 9px}
 #panel .sstag{position:absolute;left:-27px;bottom:-5px;transform:translateY(50%);z-index:3;writing-mode:vertical-rl;transform:translateY(50%) rotate(180deg);padding:9px 3px;width:22px;border:0;border-radius:999px;background:var(--accent);color:#fff;font:700 .72rem/1 inherit;letter-spacing:.02em;box-shadow:0 2px 8px -2px rgba(0,0,0,.4)}
 #panel .sslk{position:absolute;left:-29px;bottom:-5px;transform:translateY(50%);z-index:3;width:26px;height:26px;padding:0;display:grid;place-items:center;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--accent) 55%,transparent);background:var(--surface,var(--card));color:var(--accent);opacity:.8}
 #panel .sslk::before{content:"";position:absolute;inset:-8px}
@@ -4819,6 +4819,7 @@ try { animMerge(JSON.parse(localStorage.getItem("cb-animfix") || "{}")); } catch
 fetch("anim-fix.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : {}).then(animMerge).catch(() => {});
 function saveLocal(){ try{ localStorage.setItem(LS, JSON.stringify({trainees:T, custom:CUSTOM, names:NAMES, cats:CATS, hid:HID})); }catch(e){} }
 function save(id){
+  try { if (id && id === activeId) autoLog(); } catch(e){}
   if (!db){ saveLocal(); return; }
   pending[id] = true;
   clearTimeout(timers[id]);
@@ -5287,6 +5288,14 @@ function histOf(t, x){ const out = []; for (const L of (t && t.logs) || []) for 
 function setsStr(sets, tl, sec){ const u = sec ? "\u2033" : ""; return sets.map(s => tl ? `${s.r||"—"} דק' · רמה ${s.w||"—"}` : (s.w ? `${s.w}×${s.r||"—"}${u}` : `${s.r||"—"}${u}`)).join("  ·  "); }
 function prevHint(it){ const td = new Date().toDateString(), h = histOf(cur(), it.x).filter(H => new Date(H.date).toDateString() !== td), L = h[h.length-1]; if (!L) return "";
   return `<div class="prevh"><span>פעם קודמת · ${fmtD(L.date)}</span><b dir="ltr">${esc(setsStr(L.sets, isTL(it), isSec(it)))}</b></div>`; }
+// today's workout goes into the trainee's history by itself, from the exercises marked "נעשה היום"
+// (one entry per workout per day, updated as marks and sets change; no marks today, no entry)
+function autoLog(){ const t = cur(), d = curDay(); if (!t || !d) return;
+  const today = new Date().toDateString(), mine = L => new Date(L.date).toDateString() === today && L.day === d.id;
+  const items = d.items.filter(it => it.done).map(it => ({x:it.x, he:(BYID[it.x]||{he:it.he||""}).he, u:isSec(it) ? "s" : "r", sets:setsArr(it).map(s => ({r:String(s.r||""), w:String(s.w||"")}))})).filter(it => it.sets.length);
+  t.logs = t.logs || []; const old = t.logs.find(mine);
+  if (!items.length){ if (old) t.logs = t.logs.filter(L => L !== old); return; }
+  if (old){ old.items = items; old.dayName = d.name; } else t.logs.push({id:"l-"+uid(), date:Date.now(), day:d.id, dayName:d.name, items}); }
 function saveWorkout(){ const t = cur(), d = curDay(); if (!t || !d) return;
   const marked = d.items.filter(it => it.done), src = marked.length ? marked : d.items;
   const items = src.map(it => ({x:it.x, he:(BYID[it.x]||{he:it.he||""}).he, u:isSec(it) ? "s" : "r", sets:setsArr(it).map(s => ({r:String(s.r||""), w:String(s.w||"")}))})).filter(it => it.sets.length);
@@ -5381,7 +5390,7 @@ function openProgress(r){ const t = cur(); if (!t) return; PGR = r || PGR; const
   const today = new Date(); today.setHours(0,0,0,0); const ws = wkStart(Date.now());
   const week = ["א","ב","ג","ד","ה","ו","ש"].map((l,i) => { const d0 = ws + i * DAY, on = P.logs.some(L => L.date >= d0 && L.date < d0 + DAY);
     return `<div class="pgwd"><i class="${on ? "on" : ""}${d0 === today.getTime() ? " today" : ""}">${on ? "✓" : ""}</i>${l}</div>`; }).join("");
-  const body = !P.logs.length ? `<p class="pgempty">עוד אין אימונים שמורים ל${esc(t.name)}. בסוף כל אימון לוחצים "✓ שמירת האימון", וההתקדמות תופיע כאן.</p>` : `
+  const body = !P.logs.length ? `<p class="pgempty">עוד אין אימונים שמורים ל${esc(t.name)}. כל תרגיל שמסומן "נעשה היום" נשמר מעצמו, וההתקדמות תופיע כאן.</p>` : `
     <div class="pgc"><div class="pglbl">${PGR === "w" ? "השבוע מול שבוע שעבר" : PGR === "m" ? "החודש מול החודש הקודם" : "מול 3 החודשים שלפני"}</div>
       <div class="pgkp">${kpi(PGR === "w" && P.n < P.plan ? `${P.n}/${P.plan}` : P.n, "אימונים", PGR === "w" ? (P.n >= P.plan ? "כל המתוכנן" : "") : (dn ? (dn > 0 ? "▲ " : "▼ ") + Math.abs(dn) : ""), dn >= 0 || PGR === "w" ? "up" : "dn")}
         ${kpi(fmtVol(P.v), "נפח כולל", dv != null && dv !== 0 ? (dv > 0 ? "▲ " : "▼ ") + Math.abs(dv) + "%" : "", dv > 0 ? "up" : "dn")}
@@ -5564,11 +5573,17 @@ function renderPanel(){
   const oldBody = p.querySelector(".pbody"), key = t ? activeId + ":" + activeDay + ":" + (PCAT || "") : "";
   const keepTop = oldBody && key === panelKey ? oldBody.scrollTop : 0, winY = window.scrollY;
   panelKey = key;
-  try { renderPanelInner(p, t); } finally {
+  const tm = $("tabTimer"); if (tm && p.contains(tm)) $("tabs").before(tm);
+  try { renderPanelInner(p, t); } finally { dockTimer();
     const nb = p.querySelector(".pbody"); if (nb && keepTop) nb.scrollTop = keepTop;
     if (Math.abs(window.scrollY - winY) > 2) window.scrollTo(0, winY);
   }
 }
+// inside a trainee's program the timer is a button in the bottom row, next to "שליחת התוכנית",
+// instead of floating over the list; everywhere else it floats above the tabs
+function dockTimer(){ const tm = $("tabTimer"), p = $("panel"), pf = p && p.querySelector(".pfoot");
+  if (!tm) return; if (p.classList.contains("open") && pf){ if (tm.parentNode !== pf) pf.appendChild(tm); } else if (p.contains(tm)) $("tabs").before(tm); }
+new MutationObserver(dockTimer).observe($("panel"), {attributes:true, attributeFilter:["class"]});
 function renderPanelInner(p, t){
   if (!t){
     p.innerHTML = `<div class="phead"><div class="ptop"><h2>תוכנית אימון</h2></div></div>
@@ -5588,7 +5603,6 @@ function renderPanelInner(p, t){
     <div class="pbody"><ol class="items">${itemsHtml(d)}</ol></div>
     ${`<div class="pfoot">
       <button type="button" class="primary" data-act="send">שליחת התוכנית</button>
-      <button type="button" class="ghost" data-act="logsave">✓ שמירת האימון</button>
       ${t.days.some(x => x.items.some(it => it.done || it.plan)) ? `<button type="button" class="ghost" data-act="cleardone">ניקוי סימונים</button>` : ""}
     </div>`}`;
 }
@@ -7349,7 +7363,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798284643";
+const APPV = "1798358515";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version

@@ -1,5 +1,7 @@
 // English for CoachBuilder: Hebrew text (as it appears in the app) → English
 window.I18N_EN={
+"כל תרגיל שמסומן": "Every exercise marked",
+"נשמר מעצמו, וההתקדמות תופיע כאן": "is saved automatically, and progress will show here",
 "תרגילים": "Exercises",
 "מחק": "Delete",
 "העבר": "Move",
