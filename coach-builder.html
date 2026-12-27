@@ -5233,10 +5233,16 @@ function tile(e){
     <span class="tln">${esc(e.he)}</span>${e.own?`<span class="tlt"><span class="tag own">שלי</span>${dup?`<span class="tag dup">כפול?</span>`:""}</span>`:""}</button>
     <button type="button" class="tlp" data-act="toggle" data-id="${esc(e.id)}" aria-pressed="${on}" aria-label="${on?"הסר מהתוכנית":"הוסף לתוכנית"}: ${esc(e.he)}">${on?"✓":"+"}</button></div></li>`;
 }
-// the exercises of a category as a honeycomb: rows of 3 and 2 hexagons, each row tucked into the one above
-const grid = xs => { const rows = []; for (let i = 0, k = 0; i < xs.length; k++){ const n = k % 2 ? 2 : 3; rows.push(xs.slice(i, i + n)); i += n; }
-  // a short last row keeps its honeycomb slots (filled from the right, empty slots after it), so no hexagon lands on top of one above
-  return `<div class="hexg">${rows.map((r, k) => `<ul class="list hrow">${r.map(tile).join("")}${rows.length > 1 ? '<li class="hgap" aria-hidden="true"></li>'.repeat((k % 2 ? 2 : 3) - r.length) : ""}</ul>`).join("")}</div>`; };
+// the exercises of a category as a honeycomb: rows of 3 and 2 hexagons, each row tucked into the one above.
+// The end is always symmetric and nothing sits on top of a hexagon above it: one left over goes in the middle (between
+// the two above), two go to both sides, four make a small diamond (1, 2, 1)
+function hexRows(n){
+  if (n === 2) return ["11"];
+  const L = []; for (let k = 0; k < Math.floor(n / 5); k++) L.push("111", "11");
+  L.push(...[[], ["010"], ["101"], ["111"], ["010", "11", "010"]][n % 5]);
+  return L; }
+const grid = xs => { let i = 0;
+  return `<div class="hexg">${hexRows(xs.length).map(r => `<ul class="list hrow">${[...r].map(c => c === "1" ? tile(xs[i++]) : '<li class="hgap" aria-hidden="true"></li>').join("")}</ul>`).join("")}</div>`; };
 // Vitruvian-style figure (0..100 box): used in the wheel hub and in the logo
 const VITRU = `<rect x="16" y="16" width="68" height="68" fill="none" style="stroke:var(--k4)" stroke-width="4"/>
   <g stroke="#8d8378" stroke-width="3.2" stroke-linecap="round" opacity=".8"><path d="M50 40 22 25M50 40 78 25M50 60 31 82M50 60 69 82"/></g>
@@ -5959,9 +5965,11 @@ let VIEW = "lib";
 // on the left (exercises -> trainees -> rehab -> anatomy -> timer), a swipe to the right goes back. In the timer window a
 // swipe to the right closes it; in the anatomy screen (where a swipe turns the model) a swipe that starts at the screen
 // edge moves on (the anatomy page passes it up)
+// the bar's screen now showing: stretching is the exercises screen opened on the stretches
+function navV(){ return VIEW === "lib" && F.g === "flex" ? "flex" : VIEW; }
 function swipeNav(dir){ // dir 1 = to the left in the bar, -1 = to the right
   if (!$("modal").hidden){ if ($("tmbox") && dir < 0) closeModal(); return; }
-  const tabs = [...document.querySelectorAll("#tabs .tab")], i = tabs.findIndex(b => b.dataset.v === VIEW), n = tabs[i + dir];
+  const tabs = [...document.querySelectorAll("#tabs .tab")], i = tabs.findIndex(b => b.dataset.v === navV()), n = tabs[i + dir];
   if (i >= 0 && n) n.click(); }
 // the screens follow the finger, like the iPhone home screen: the next screen slides in beside the current one and a
 // long or fast enough drag finishes the move, a short one springs back
@@ -5971,10 +5979,12 @@ function viewEl(v){ if (v === "lib") return $("layout"); if (v === "tr") return 
   const blocked = t => !t.closest || t.closest("input,textarea,select,canvas,iframe,.chips,#panel.open,#picker:not([hidden]),.tabs,[data-noswipe]") ||
     (() => { for (let e = t; e && e !== document.body; e = e.parentElement){ if (e.scrollWidth > e.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return true; } return false; })();
   const W = () => innerWidth;
-  const begin = dir => { const tabs = [...document.querySelectorAll("#tabs .tab")], i = tabs.findIndex(b => b.dataset.v === VIEW), tab = tabs[i + dir], cur = viewEl(VIEW);
+  const begin = dir => { const tabs = [...document.querySelectorAll("#tabs .tab")], i = tabs.findIndex(b => b.dataset.v === navV()), tab = tabs[i + dir], cur = viewEl(VIEW);
     D = {dir, tab, cur, nb:null, top:0};
     if (VIEW === "ana" && !(tab && tab.dataset.v === "lib")){ D.lay = true; $("layout").style.visibility = "hidden"; }   // the exercises screen sits under the model: keep it out of the slide
     if (!tab || !tab.dataset.v) return;   // nothing there, or the timer: the page only gives a little
+    // stretching and exercises share one screen: the page follows the finger and the other one comes on release
+    if (tab.dataset.v === "flex" || navV() === "flex"){ D.plain = true; return; }
     const v2 = tab.dataset.v, nb = viewEl(v2); if (!nb) return;
     if (v2 === "care" && !nb.innerHTML.trim()) { CARE.k = null; renderCare(); }
     D.nb = nb; D.wasHidden = nb.hidden;
@@ -5994,10 +6004,11 @@ function viewEl(v){ if (v === "lib") return $("layout"); if (v === "tr") return 
   // the finger moved dx from where it started (a screen of the app, or the edge of the anatomy model)
   const move = dx => { const now = Date.now(); vx = (dx - lx) / Math.max(1, now - lt); lx = dx; lt = now;
     let d = dx; if (D.dir > 0 ? d < 0 : d > 0) d = 0;            // dragged back past the start
-    if (!D.nb) d = d * (D.tab && !D.tab.dataset.v ? 0.6 : 0.25);   // toward the timer: the screen follows; nothing there: a little give
+    if (!D.nb) d = d * (D.plain || (D.tab && !D.tab.dataset.v) ? 0.6 : 0.25);   // toward the timer: the screen follows; nothing there: a little give
     place(d, false); };
   const end = dx => { const d = D, w = W(), toward = d.dir > 0 ? dx > 0 : dx < 0, p = Math.abs(dx) / w;
     const go = toward && (p > 0.33 || (p > 0.08 && Math.abs(vx) > 0.45 && Math.sign(vx) === Math.sign(dx)));
+    if (!d.nb && d.plain){ const ok2 = toward && (Math.abs(dx) > 70 || go); place(0, true); setTimeout(() => { clean(); D = null; if (ok2){ vtPass = true; try { d.tab.click(); } finally { vtPass = false; } } }, 300); return; }
     if (!d.nb){ const tm = d.tab && !d.tab.dataset.v && toward && (Math.abs(dx) > 70 || go);
       place(0, true); if (tm) timerIn(d.dir); setTimeout(() => { clean(); D = null; }, 300); return; }
     if (go){ place(d.dir > 0 ? w : -w, true); setTimeout(() => { clean(); vtPass = true; try { d.tab.click(); } finally { vtPass = false; } D = null; }, 300); }
@@ -7499,7 +7510,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798403964";
+const APPV = "1798404290";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
