@@ -1974,7 +1974,7 @@ ZP.bench=e=>{const n=e.en,inc=/incline/i.test(n),flo=/floor/i.test(n),ball=/swis
   if(ball){a=X(a,{pr:[box(20,176.5,40,24)]});b=X(b,{pr:[box(20,176.5,40,24)]});}
   const p=e.eq==="bd"?[ZC([36,200])]:e.eq==="cb"?[]:[ZW()];
   const fr=[b,a].map((f,i)=>X(zp(f,p),{label:["למטה","לחיצה"][i]}));
-  const out=ZPRESS_BOTTOM(inc?ZRAW_INCBENCH(fr,e.eq==="bb"):fr.map(f=>({kind:"raw",K:zkeys(f),g:true,props3d:[],flat:f})),flo,/close-grip|jm press|squeeze|tate/i.test(n)?2:/neutral-grip/i.test(n)?1:0,inc);
+  const out=ZPRESS_BOTTOM(inc?ZRAW_INCBENCH(fr,e.eq==="bb"):fr.map(f=>({kind:"raw",K:zkeys(f),g:true,props3d:[],flat:f})),flo,/close-grip|jm press|squeeze|tate/i.test(n)?2:/neutral-grip/i.test(n)?1:0,inc,(e.eq==="db"||e.eq==="kb")&&!/close-grip|squeeze|tate/i.test(n));
   // incline: feet flat on the floor a little wider than the hips
   if(inc) for(const f of out) for(const [s,sg] of [["L",1],["R",-1]]){f.K["ft"+s][2]=sg*17;f.K["kn"+s][2]=sg*15;}
   return out;
@@ -1982,13 +1982,18 @@ ZP.bench=e=>{const n=e.en,inc=/incline/i.test(n),flo=/floor/i.test(n),ball=/swis
 // the bottom of a lying press: a side drawing puts the elbow straight under the shoulder, inside the trunk.
 // Really the upper arm goes out to the side (about 45-60 degrees from the body), the elbow drops a little below
 // the chest, and the forearm stands upright under the weight, beside the chest (the elbow crease faces the head)
-function ZPRESS_BOTTOM(fr,floor,close,inc){const K=fr[0].K,P=K.pelv,N=K.neck,l=Math.hypot(N[0]-P[0],N[1]-P[1]),u=[(N[0]-P[0])/l,(N[1]-P[1])/l];
+// dumbbells (db): each weight moves on its own straight up and down over the chest. At the bottom the elbows sink a
+// little below the bench line, out to the sides (about 45 degrees from the body, the point of the elbow to the floor),
+// the forearm upright under the weight; at the top the arms stand straight up, the weights over the chest about
+// shoulder width apart - not opened out to the sides like the hands on a wide bar
+function ZPRESS_BOTTOM(fr,floor,close,inc,db){const K=fr[0].K,P=K.pelv,N=K.neck,l=Math.hypot(N[0]-P[0],N[1]-P[1]),u=[(N[0]-P[0])/l,(N[1]-P[1])/l];
   let n=[-u[1],u[0]];if(n[1]<0) n=[-n[0],-n[1]];
   const K2={};for(const j in K) K2[j]=Array.isArray(K[j])?K[j].slice():K[j];
   for(const [s,sg] of [["L",1],["R",-1]]){const sh=K["sh"+s],dn=floor?2:4;
     // close grip: elbows tucked in by the ribs, the hands close together over the chest
-    const h=inc?[7,12,15][close]:[14,19,22][close],w=[23,19,15][close],el=[sh[0]-n[0]*dn-u[0]*h,sh[1]-n[1]*dn-u[1]*h,sh[2]+sg*w];
-    K2["el"+s]=el;K2["wr"+s]=[el[0]+n[0]*(close?24:26),el[1]+n[1]*(close?24:26),close===2?sg*10:el[2]];}
+    const h=inc?[7,12,15][close]:[14,19,22][close],w=[23,19,15][close];let el=[sh[0]-n[0]*dn-u[0]*h,sh[1]-n[1]*dn-u[1]*h,sh[2]+sg*w];
+    if(db&&!floor){const dd=8,hh=inc?8:12,ww=close?18:21;el=[sh[0]-n[0]*dd-u[0]*hh,sh[1]-n[1]*dd-u[1]*hh,sh[2]+sg*ww];}
+    K2["el"+s]=el;K2["wr"+s]=db&&!floor?[el[0],el[1]+25,el[2]]:[el[0]+n[0]*(close?24:26),el[1]+n[1]*(close?24:26),close===2?sg*10:el[2]];}
   // the hands stay at the same place on the bar all the way up: the top keeps the bottom's grip width (arm length kept)
   const T=fr[1].K,T2={};for(const j in T) T2[j]=Array.isArray(T[j])?T[j].slice():T[j];
   for(const s of ["L","R"]){const sh=T["sh"+s],w0=T["wr"+s],z=K2["wr"+s][2],L=Math.hypot(w0[0]-sh[0],w0[1]-sh[1],w0[2]-sh[2]);
@@ -1996,6 +2001,12 @@ function ZPRESS_BOTTOM(fr,floor,close,inc){const K=fr[0].K,P=K.pelv,N=K.neck,l=M
     T2["wr"+s]=[sh[0]+(w0[0]-sh[0])*k,sh[1]+(w0[1]-sh[1])*k,z];
     const e0=T["el"+s],f=Math.hypot(e0[0]-sh[0],e0[1]-sh[1],e0[2]-sh[2])/L;
     T2["el"+s]=[e0[0]+(T2["wr"+s][0]-w0[0])*f,e0[1]+(T2["wr"+s][1]-w0[1])*f,sh[2]+dz*f];}
+  if(db) for(const [s,sg] of [["L",1],["R",-1]]){const sh=T["sh"+s];
+    // straight up from the shoulder (true vertical, also on an incline), a touch toward the chest, elbows soft
+    const wr=[sh[0]+(inc?2:5),sh[1]+48,sg*(close?14:16)];T2["wr"+s]=wr;
+    const d=[wr[0]-sh[0],wr[1]-sh[1],wr[2]-sh[2]],dl=Math.hypot(...d),dir=d.map(v=>v/dl),a=27,b=25,x=(dl*dl+a*a-b*b)/(2*dl),hb=Math.sqrt(Math.max(0,a*a-x*x));
+    let pp=[0,-0.35,sg];const dp=pp[0]*dir[0]+pp[1]*dir[1]+pp[2]*dir[2];pp=pp.map((v,i)=>v-dp*dir[i]);const pl=Math.hypot(...pp);pp=pp.map(v=>v/pl);
+    T2["el"+s]=[0,1,2].map(i=>sh[i]+dir[i]*x+pp[i]*hb);}
   return [X(fr[0],{K:K2}),X(fr[1],{K:T2})];}
 ZP.mpress=e=>{const s=ZSEAT({});return [ZSEAT({A:[76,118],eb:[0,1],label:"ידיות ליד החזה"}),ZSEAT({A:[112,112],label:"לחיצה קדימה"})];};
 ZP.cpress=e=>{const n=e.en,up=/incline/i.test(n),dn=/decline/i.test(n);
@@ -5163,7 +5174,7 @@ function inDay(id){ const d = curDay(); return d ? d.items.some(it => it.x === i
 function card(e){
   const on = inDay(e.id);
   return `<li><div class="ex${on?" on":""}${e.own?" sw":""}">${e.own?`<button type="button" class="swdel" data-act="askdelown" data-id="${esc(e.id)}" aria-label="מחק את ${esc(e.he)}">מחק</button>`:""}<button type="button" class="exb${e.own?"":" hasth"}" data-act="info" data-id="${esc(e.id)}">
-    ${e.own?"":`<img class="exth" src="ex/${esc(e.id)}.webp?v=9" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('hasth');this.remove()">`}<span class="exx"><span class="exl"><span class="exn fit1">${esc(e.he)}</span>${e.en?`<bdi class="exe exi" dir="ltr">${esc(e.en)}</bdi>`:""}</span>
+    ${e.own?"":`<img class="exth" src="ex/${esc(e.id)}.webp?v=10" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('hasth');this.remove()">`}<span class="exx"><span class="exl"><span class="exn fit1">${esc(e.he)}</span>${e.en?`<bdi class="exe exi" dir="ltr">${esc(e.en)}</bdi>`:""}</span>
     ${e.cue?`<span class="exc">${esc(e.cue)}</span>`:""}
     <span class="exm">${e.own?`<span class="tag own">שלי</span>${simOf(e).length?`<span class="tag dup">כפול?</span>`:""}`:""}<span class="more">הסבר והדמיה ›</span></span></span></button>
     <button type="button" class="plus" data-act="toggle" data-id="${esc(e.id)}" aria-pressed="${on}" aria-label="${on?"הסר מהתוכנית":"הוסף לתוכנית"}: ${esc(e.he)}">${on?"✓":"+"}</button></div></li>`;
@@ -5173,7 +5184,7 @@ function card(e){
 function tile(e){
   const on = inDay(e.id), dup = e.own && simOf(e).length;
   return `<li><div class="tile${on?" on":""}"><button type="button" class="tlb" data-act="info" data-id="${esc(e.id)}" aria-label="${esc(e.he)}">
-    <span class="tlim">${e.own?`<b aria-hidden="true">${esc(String(e.he||"?").trim().charAt(0))}</b>`:`<img src="ex/${esc(e.id)}.webp?v=9" alt="" loading="lazy" decoding="async" onerror="this.remove()">`}</span>
+    <span class="tlim">${e.own?`<b aria-hidden="true">${esc(String(e.he||"?").trim().charAt(0))}</b>`:`<img src="ex/${esc(e.id)}.webp?v=10" alt="" loading="lazy" decoding="async" onerror="this.remove()">`}</span>
     <span class="tln">${esc(e.he)}</span>${e.own?`<span class="tlt"><span class="tag own">שלי</span>${dup?`<span class="tag dup">כפול?</span>`:""}</span>`:""}</button>
     <button type="button" class="tlp" data-act="toggle" data-id="${esc(e.id)}" aria-pressed="${on}" aria-label="${on?"הסר מהתוכנית":"הוסף לתוכנית"}: ${esc(e.he)}">${on?"✓":"+"}</button></div></li>`;
 }
@@ -5651,7 +5662,7 @@ function itemRow(it,i,list,x={}){
   const n = list.length, r = rank(it);
   const e = BYID[it.x] || {he:it.he||"תרגיל שנמחק", en:"", lvl:1};
   return `<li class="it sw${it.done?" done":""}${OPENIT.has(it)?"":" fold"}${x.cls||""}" data-i="${i}">${x.tail||""}<button type="button" class="swdel" data-act="rm" data-i="${i}" aria-label="מחק את ${esc(e.he)}">מחק</button><div class="swl"><button type="button" class="swmv" data-act="itmove" data-i="${i}">העבר</button><button type="button" class="swcp" data-act="itcopy" data-i="${i}">העתק</button></div>
-    <div class="ith" data-act="itfold" data-i="${i}" role="button" aria-expanded="${OPENIT.has(it)?"true":"false"}" aria-label="סטים, חזרות ומשקל"><span class="itn" data-act="info" data-id="${esc(it.x)}" role="button" aria-label="פתיחת התרגיל ${esc(e.he)}">${i+1}</span><span class="itt"><span class="itlink"><span class="fit1">${esc(e.he)}</span></span><span class="itbtns"><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}" aria-label="נעשה היום">${it.plan?"✓ ":""}היום</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}" aria-label="עשינו היום">${it.done?"✓ ":""}בוצע</button></span></span><span class="itthw">${e.own||!e.id?`<span class="itth"></span>`:`<img class="itth" draggable="false" data-act="info" data-id="${esc(it.x)}" src="ex/${esc(e.id)}.webp?v=9" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'itth'}))">`}</span></div>
+    <div class="ith" data-act="itfold" data-i="${i}" role="button" aria-expanded="${OPENIT.has(it)?"true":"false"}" aria-label="סטים, חזרות ומשקל"><span class="itn" data-act="info" data-id="${esc(it.x)}" role="button" aria-label="פתיחת התרגיל ${esc(e.he)}">${i+1}</span><span class="itt"><span class="itlink"><span class="fit1">${esc(e.he)}</span></span><span class="itbtns"><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}" aria-label="נעשה היום">${it.plan?"✓ ":""}היום</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}" aria-label="עשינו היום">${it.done?"✓ ":""}בוצע</button></span></span><span class="itthw">${e.own||!e.id?`<span class="itth"></span>`:`<img class="itth" draggable="false" data-act="info" data-id="${esc(it.x)}" src="ex/${esc(e.id)}.webp?v=10" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'itth'}))">`}</span></div>
     <div class="sets">
       <div class="shead${isSec(it)&&!isTL(it)?" stm":""}"><span>סט</span><span>${isTL(it)?"זמן (דק')":`<button type="button" class="sunit" data-act="sunit" data-i="${i}" aria-label="החלפה בין חזרות לשניות">${isSec(it)?"שניות":"חזרות"}<i aria-hidden="true">⇅</i></button>`}</span><span>${isTL(it)?"רמה":"משקל (ק\"ג)"}</span></div>
       ${setsArr(it).map((x,si) => `<div class="srow${it.sets.length>1?" sw":""}${isSec(it)&&!isTL(it)?" stm":""}"><span class="snum">${si+1}</span>
@@ -7242,7 +7253,7 @@ document.addEventListener("click", ev => {
     case "easier": swap(+b.dataset.i, -1); break;
     case "sspick": { const L = curDay().items, a = L[+b.dataset.a]; if (!a) break;
         const nx = b.dataset.b !== "" ? +b.dataset.b : -1, row = j => { const it = L[j], e = BYID[it.x] || {he:it.he||""}, G = GROUPS.find(g => g.k === areaOf(it));
-          return `<button type="button" class="sspk${j === nx ? " nx" : ""}" data-act="sslink" data-a="${b.dataset.a}" data-b="${j}">${e.id && !e.own ? `<img src="ex/${esc(e.id)}.webp?v=9" alt="" loading="lazy">` : `<span></span>`}<span><b>${esc(e.he)}</b><small>${G ? esc(G.he) : "אחר"}</small></span></button>`; };
+          return `<button type="button" class="sspk${j === nx ? " nx" : ""}" data-act="sslink" data-a="${b.dataset.a}" data-b="${j}">${e.id && !e.own ? `<img src="ex/${esc(e.id)}.webp?v=10" alt="" loading="lazy">` : `<span></span>`}<span><b>${esc(e.he)}</b><small>${G ? esc(G.he) : "אחר"}</small></span></button>`; };
         const js = L.map((_, j) => j).filter(j => j !== +b.dataset.a && (!a.ss || L[j].ss !== a.ss)).sort((x, y) => (y === nx) - (x === nx));
         openModal(`<h2>סופרסט עם…</h2><div class="sspl">${js.map(row).join("") || `<p>אין עוד תרגילים ביום הזה</p>`}</div><div class="macts"><button type="button" class="ghost" data-act="cancel">ביטול</button></div>`); break; }
     case "sslink": { const L = curDay().items, a = L[+b.dataset.a], c = L[+b.dataset.b]; if (a && c && a !== c){
@@ -7406,7 +7417,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798381529";
+const APPV = "1798382109";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
