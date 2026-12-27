@@ -679,7 +679,7 @@ body.npopen .panel{padding-bottom:262px}body.npopen .pfoot{display:none}
   border:1px solid var(--glass-b);background:var(--glass);color:var(--ink);cursor:pointer;font:inherit;font-weight:700;font-size:1rem;font-variant-numeric:tabular-nums}
 #tabTimer svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #tabTimer:not(.on) #tmlbl{display:none}
-.pfoot #tabTimer{position:static;transform:none;box-shadow:none;margin-inline-start:auto}
+.pfoot #tabTimer{position:static;transform:none;margin-inline-start:auto;background:var(--grad);border:0;color:#fff;box-shadow:0 12px 26px -12px color-mix(in srgb,var(--k3) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.28)}
 #tabTimer.on{padding:0 9px;gap:4px;font-size:.92rem;color:#fff;border-color:var(--accent,#3b82f6);background:color-mix(in srgb,var(--accent,#3b82f6) 30%,var(--glass))}
 .restbtn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:4px;border:1px solid var(--glass-b);background:var(--glass);color:var(--ink);border-radius:10px;padding:9px 8px;font:inherit;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}
 .rshead{display:flex;align-items:center;justify-content:space-between;gap:10px}.rshead h2{margin:0}
@@ -1742,7 +1742,7 @@ ZP.squat=e=>{const eq=e.eq,n=e.en;
 };
 function ST(){return ZST;}
 function zfix(f){return f;}
-ZP.cossack=e=>[ZST,{H:[58,182],t:-70,L:[70,200],kb:[1,-0.3],L2:add([58,182],73,-5),A:[96,160],g:1,label:"ירידה לצד"}];
+ZP.cossack=e=>ZRAW_SIDE(e,[[1,0.9,"ירידה לצד אחד"],[-1,0.9,"מעבר לצד השני"]],{w:44});
 ZP.pistol=e=>/shrimp/i.test(e.en)?ILL["Shrimp Squat"]:/box/i.test(e.en)?[zp(PIS_T,box(20,170.5,40)),zp(X(PIS_B,{H:[54,168]}),box(20,170.5,40))]:ILL["Pistol Squat"];
 ZP.lunge=e=>{const n=e.en,h=HELD(e.eq)&&e.eq!=="bb";
   let pr=h?[ZW()]:[]; if(e.eq==="bb") pr=[ZW("S",-5,-3)];
@@ -1761,7 +1761,31 @@ ZP.lunge=e=>{const n=e.en,h=HELD(e.eq)&&e.eq!=="bb";
   if(/bosu/i.test(n)) b=zp(b,box(78,196.5,34,4));
   return [arm(a),arm(b)];
 };
-ZP.latlunge=e=>{const pr=HELD(e.eq)?[ZW()]:[];return [zp(ZST,pr),X({H:[60,175],t:-60,L:[76,200],kb:[1,-0.3],L2:[140,200],A:[100,170],g:1,label:"צעד לצד"},{pr})];};
+// side lunges are a frontal-plane movement, so they are built in 3D: feet wide apart, the hips sit back and over one
+// foot, that knee bends forward over its toes while the other leg stays straight; the torso leans forward a little.
+// side: +1 = the figure's left, -1 = right. depth 0 = standing tall in the wide stance.
+function ZRAW_SIDE(e,poses,o){o=o||{};const B=zkeys(ZST),L=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+  const TH=L(B.hpL,B.knL),SH=L(B.knL,B.ftL),UA=L(B.shL,B.elL),FA=L(B.elL,B.wrL),TR=L(B.pelv,B.neck),W=o.w||40,held=HELD(e.eq);
+  const ik=(a,c,l1,l2,dir)=>{const d=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],n=Math.max(1e-6,Math.hypot(...d)),dd=Math.min(n,l1+l2-0.01),u=d.map(v=>v/n);
+    const x=(l1*l1-l2*l2+dd*dd)/(2*dd),r=Math.sqrt(Math.max(0,l1*l1-x*x)),k=dir[0]*u[0]+dir[1]*u[1]+dir[2]*u[2];
+    let p=[dir[0]-k*u[0],dir[1]-k*u[1],dir[2]-k*u[2]];const pn=Math.hypot(...p)||1;p=p.map(v=>v/pn);
+    return [a[0]+u[0]*x+p[0]*r,a[1]+u[1]*x+p[1]*r,a[2]+u[2]*x+p[2]*r];};
+  const mk=([side,depth,lab])=>{const ft={L:[B.ftL[0],B.ftL[1],W],R:[B.ftR[0],B.ftR[1],-W]};
+    // the straight leg sets how far the hips can travel down: they shift over the bent leg and back
+    const sz=side*depth*(W-6),px=B.pelv[0]-10*depth,str=side>0?"R":"L",hz=sz+(str==="L"?9:-9),fs=ft[str];
+    const dz=fs[2]-hz,dx=fs[0]-px,reach=Math.sqrt(Math.max(0,(TH+SH-0.5)**2-dz*dz-dx*dx));
+    const py=depth?fs[1]+reach:Math.min(B.pelv[1],ft.L[1]+Math.sqrt(Math.max(0,(TH+SH-0.5)**2-(W-9)**2)));
+    const th=depth*0.5,R2=(v)=>[v[0]*Math.cos(th)+v[1]*Math.sin(th),-v[0]*Math.sin(th)+v[1]*Math.cos(th),v[2]];
+    const P=[px,py,sz],add3=(a,v)=>[a[0]+v[0],a[1]+v[1],a[2]+v[2]],k={pelv:P,neck:add3(P,R2([0,TR,0]))};
+    k.head=add3(k.neck,R2([B.head[0]-B.neck[0],B.head[1]-B.neck[1],0]));
+    for(const [s,g] of [["L",1],["R",-1]]){k["hp"+s]=add3(P,[0,0,9*g]);k["ft"+s]=ft[s];
+      k["kn"+s]=ik(k["hp"+s],ft[s],TH,SH,[1,0,0.35*g]);k["sh"+s]=add3(k.neck,[0,0,14*g]);
+      const w=held?add3(k["sh"+s],[2,-(UA+FA-2),2*g]):add3(k.neck,R2([20,-22,4*g]));
+      k["wr"+s]=w;k["el"+s]=ik(k["sh"+s],w,UA,FA,held?[1,0,0.2*g]:[0,-1,0.8*g]);}
+    const fl=depth?X({H:[60,175],t:-60,L:[76,200],kb:[1,-0.3],L2:[140,200],A:[100,170],g:1},{label:lab}):X(ZST,{label:lab});
+    return {kind:"raw",K:k,g:true,props3d:[],az:1.1,el:0.2,flat:held?zp(fl,ZW()):fl};};
+  return poses.map(mk);}
+ZP.latlunge=e=>ZRAW_SIDE(e,[[1,0,"עמידה רחבה"],[1,0.88,"ירידה לצד"]]);
 ZP.stepup=e=>{const B=box(86,163.5,46),pr=HELD(e.eq)?[ZW()]:[];
   return [{H:[74,133],t:-90,L:[104,160],kb:[1,0],L2:[58,200],A:[77,136],g:1,pr:[B,...pr]},
           {H:[104,87],t:-90,L:[104,160],L2:[116,152],kb2:[1,-0.3],A:[107,90],g:1,pr:[B,...pr]}];};
@@ -2556,7 +2580,7 @@ ZP.mob=e=>{const n=e.en;
   if(/side-lying quad|prone quad/i.test(n)) return lab(X(COB,{L2:[60,170],kb2:[0,-1],A:[64,176]}),"עקב לישבן");
   if(/supine hamstring/i.test(n)) return lab(X(FIG4,{th:-90,sh:-90,A:[86,140]}));
   if(/standing single-leg hamstring/i.test(n)) return lab({H:[70,130],t:-40,L:[80,200],L2:[130,196],kb2:[1,0],A:[110,170],g:1});
-  if(/side lunge stretch|kneeling adductor/i.test(n)) return /kneeling/i.test(n)?[ZQUAD,X(ZQUAD,{H:[56,168],t:ang([56,168],[110,150]),label:"אגן אחורה"})]:ZP.cossack(e);
+  if(/side lunge stretch|kneeling adductor/i.test(n)) return /kneeling/i.test(n)?[ZQUAD,X(ZQUAD,{H:[56,168],t:ang([56,168],[110,150]),label:"אגן אחורה"})]:ZRAW_SIDE(e,[[1,0,"עמידה רחבה"],[1,0.85,"ירידה לצד"]]);
   if(/step calf|towel calf/i.test(n)) return /towel/i.test(n)?lab({H:[60,194],t:-30,L:[150,198],kb:[1,0],A:[146,192],g:1}):lab({H:[82,132],t:-72,L:[104,200],kb:[1,-0.6],L2:[44,200],kb2:[1,-0.4],A:[140,84],g:1,pr:[{k:"wall",x:148,y1:20}]});}
   if(/sleeper/i.test(n)) return ZP.sleeper(e);
   if(/hip flexor stretch kneeling/i.test(n)) return lab(X(LUNGE_B,{H:[66,152],t:-94}));
@@ -2630,7 +2654,7 @@ const ZRULES=[
  [/hamstring curl/i,"legcurl"],[/reverse curl|wrist|plate pinch|towel|roller|finger|bottoms-up hold/i,"grip"],[/upright row/i,"upright"],
  [/rear delt|reverse pec|prone t raise|ring face pull/i,"rearfly"],
  [/wall sit/i,"wallsit"],[/spanish/i,"spanish"],[/cossack/i,"cossack"],[/pistol|shrimp/i,"pistol"],
- [/lateral lunge|curtsy/i,"latlunge"],[/lunge(?! to press| with twist)|split squat(?! jump)/i,"lunge"],
+ [/lateral lunge/i,"latlunge"],[/lunge(?! to press| with twist)|split squat(?! jump)/i,"lunge"],
  [/sissy|squat(?! jump| to press| thrust)/i,"squat"],[/step-down/i,"stepdown"],[/step up/i,"stepup"],[/leg press calf/i,"calf"],[/leg press/i,"legpress"],
  [/leg extension/i,"legext"],[/sled (push|backward)/i,"sled"],[/sled rope/i,"carry"],
  [/romanian|stiff-leg|good morning|pull-through|deadlift|rack pull/i,"hinge"],[/glute bridge|hip thrust|frog pump/i,"bridge"],[/reverse hyper/i,"revhyper"],
@@ -5127,7 +5151,7 @@ function inDay(id){ const d = curDay(); return d ? d.items.some(it => it.x === i
 function card(e){
   const on = inDay(e.id);
   return `<li><div class="ex${on?" on":""}${e.own?" sw":""}">${e.own?`<button type="button" class="swdel" data-act="askdelown" data-id="${esc(e.id)}" aria-label="מחק את ${esc(e.he)}">מחק</button>`:""}<button type="button" class="exb${e.own?"":" hasth"}" data-act="info" data-id="${esc(e.id)}">
-    ${e.own?"":`<img class="exth" src="ex/${esc(e.id)}.webp?v=8" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('hasth');this.remove()">`}<span class="exx"><span class="exl"><span class="exn fit1">${esc(e.he)}</span>${e.en?`<bdi class="exe exi" dir="ltr">${esc(e.en)}</bdi>`:""}</span>
+    ${e.own?"":`<img class="exth" src="ex/${esc(e.id)}.webp?v=9" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('hasth');this.remove()">`}<span class="exx"><span class="exl"><span class="exn fit1">${esc(e.he)}</span>${e.en?`<bdi class="exe exi" dir="ltr">${esc(e.en)}</bdi>`:""}</span>
     ${e.cue?`<span class="exc">${esc(e.cue)}</span>`:""}
     <span class="exm">${e.own?`<span class="tag own">שלי</span>${simOf(e).length?`<span class="tag dup">כפול?</span>`:""}`:""}<span class="more">הסבר והדמיה ›</span></span></span></button>
     <button type="button" class="plus" data-act="toggle" data-id="${esc(e.id)}" aria-pressed="${on}" aria-label="${on?"הסר מהתוכנית":"הוסף לתוכנית"}: ${esc(e.he)}">${on?"✓":"+"}</button></div></li>`;
@@ -5137,7 +5161,7 @@ function card(e){
 function tile(e){
   const on = inDay(e.id), dup = e.own && simOf(e).length;
   return `<li><div class="tile${on?" on":""}"><button type="button" class="tlb" data-act="info" data-id="${esc(e.id)}" aria-label="${esc(e.he)}">
-    <span class="tlim">${e.own?`<b aria-hidden="true">${esc(String(e.he||"?").trim().charAt(0))}</b>`:`<img src="ex/${esc(e.id)}.webp?v=8" alt="" loading="lazy" decoding="async" onerror="this.remove()">`}</span>
+    <span class="tlim">${e.own?`<b aria-hidden="true">${esc(String(e.he||"?").trim().charAt(0))}</b>`:`<img src="ex/${esc(e.id)}.webp?v=9" alt="" loading="lazy" decoding="async" onerror="this.remove()">`}</span>
     <span class="tln">${esc(e.he)}</span>${e.own?`<span class="tlt"><span class="tag own">שלי</span>${dup?`<span class="tag dup">כפול?</span>`:""}</span>`:""}</button>
     <button type="button" class="tlp" data-act="toggle" data-id="${esc(e.id)}" aria-pressed="${on}" aria-label="${on?"הסר מהתוכנית":"הוסף לתוכנית"}: ${esc(e.he)}">${on?"✓":"+"}</button></div></li>`;
 }
@@ -5602,7 +5626,7 @@ function renderPanelInner(p, t){
     </div>
     <div class="pbody"><ol class="items">${itemsHtml(d)}</ol></div>
     ${`<div class="pfoot">
-      <button type="button" class="primary" data-act="send">שליחת התוכנית</button>
+      <button type="button" class="ghost" data-act="send">שליחת התוכנית</button>
       ${t.days.some(x => x.items.some(it => it.done || it.plan)) ? `<button type="button" class="ghost" data-act="cleardone">ניקוי סימונים</button>` : ""}
     </div>`}`;
 }
@@ -5615,7 +5639,7 @@ function itemRow(it,i,list,x={}){
   const n = list.length, r = rank(it);
   const e = BYID[it.x] || {he:it.he||"תרגיל שנמחק", en:"", lvl:1};
   return `<li class="it sw${it.done?" done":""}${OPENIT.has(it)?"":" fold"}${x.cls||""}" data-i="${i}">${x.tail||""}<button type="button" class="swdel" data-act="rm" data-i="${i}" aria-label="מחק את ${esc(e.he)}">מחק</button><div class="swl"><button type="button" class="swmv" data-act="itmove" data-i="${i}">העבר</button><button type="button" class="swcp" data-act="itcopy" data-i="${i}">העתק</button></div>
-    <div class="ith" data-act="itfold" data-i="${i}" role="button" aria-expanded="${OPENIT.has(it)?"true":"false"}" aria-label="סטים, חזרות ומשקל"><span class="itn" data-act="info" data-id="${esc(it.x)}" role="button" aria-label="פתיחת התרגיל ${esc(e.he)}">${i+1}</span><span class="itt"><span class="itlink"><span class="fit1">${esc(e.he)}</span></span><span class="itbtns"><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}" aria-label="נעשה היום">${it.plan?"✓ ":""}היום</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}" aria-label="עשינו היום">${it.done?"✓ ":""}בוצע</button></span></span><span class="itthw">${e.own||!e.id?`<span class="itth"></span>`:`<img class="itth" draggable="false" data-act="info" data-id="${esc(it.x)}" src="ex/${esc(e.id)}.webp?v=8" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'itth'}))">`}</span></div>
+    <div class="ith" data-act="itfold" data-i="${i}" role="button" aria-expanded="${OPENIT.has(it)?"true":"false"}" aria-label="סטים, חזרות ומשקל"><span class="itn" data-act="info" data-id="${esc(it.x)}" role="button" aria-label="פתיחת התרגיל ${esc(e.he)}">${i+1}</span><span class="itt"><span class="itlink"><span class="fit1">${esc(e.he)}</span></span><span class="itbtns"><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}" aria-label="נעשה היום">${it.plan?"✓ ":""}היום</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}" aria-label="עשינו היום">${it.done?"✓ ":""}בוצע</button></span></span><span class="itthw">${e.own||!e.id?`<span class="itth"></span>`:`<img class="itth" draggable="false" data-act="info" data-id="${esc(it.x)}" src="ex/${esc(e.id)}.webp?v=9" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'itth'}))">`}</span></div>
     <div class="sets">
       <div class="shead${isSec(it)&&!isTL(it)?" stm":""}"><span>סט</span><span>${isTL(it)?"זמן (דק')":`<button type="button" class="sunit" data-act="sunit" data-i="${i}" aria-label="החלפה בין חזרות לשניות">${isSec(it)?"שניות":"חזרות"}<i aria-hidden="true">⇅</i></button>`}</span><span>${isTL(it)?"רמה":"משקל (ק\"ג)"}</span></div>
       ${setsArr(it).map((x,si) => `<div class="srow${it.sets.length>1?" sw":""}${isSec(it)&&!isTL(it)?" stm":""}"><span class="snum">${si+1}</span>
@@ -7199,7 +7223,7 @@ document.addEventListener("click", ev => {
     case "easier": swap(+b.dataset.i, -1); break;
     case "sspick": { const L = curDay().items, a = L[+b.dataset.a]; if (!a) break;
         const nx = b.dataset.b !== "" ? +b.dataset.b : -1, row = j => { const it = L[j], e = BYID[it.x] || {he:it.he||""}, G = GROUPS.find(g => g.k === areaOf(it));
-          return `<button type="button" class="sspk${j === nx ? " nx" : ""}" data-act="sslink" data-a="${b.dataset.a}" data-b="${j}">${e.id && !e.own ? `<img src="ex/${esc(e.id)}.webp?v=8" alt="" loading="lazy">` : `<span></span>`}<span><b>${esc(e.he)}</b><small>${G ? esc(G.he) : "אחר"}</small></span></button>`; };
+          return `<button type="button" class="sspk${j === nx ? " nx" : ""}" data-act="sslink" data-a="${b.dataset.a}" data-b="${j}">${e.id && !e.own ? `<img src="ex/${esc(e.id)}.webp?v=9" alt="" loading="lazy">` : `<span></span>`}<span><b>${esc(e.he)}</b><small>${G ? esc(G.he) : "אחר"}</small></span></button>`; };
         const js = L.map((_, j) => j).filter(j => j !== +b.dataset.a && (!a.ss || L[j].ss !== a.ss)).sort((x, y) => (y === nx) - (x === nx));
         openModal(`<h2>סופרסט עם…</h2><div class="sspl">${js.map(row).join("") || `<p>אין עוד תרגילים ביום הזה</p>`}</div><div class="macts"><button type="button" class="ghost" data-act="cancel">ביטול</button></div>`); break; }
     case "sslink": { const L = curDay().items, a = L[+b.dataset.a], c = L[+b.dataset.b]; if (a && c && a !== c){
@@ -7363,7 +7387,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798358515";
+const APPV = "1798359228";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
