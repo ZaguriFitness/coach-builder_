@@ -7783,7 +7783,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798484179";
+const APPV = "1798484325";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
@@ -7803,12 +7803,15 @@ function openSplash(){
   if (skip){ sp.remove(); return; }
   splashOn = true; window.__spg = true;
   const host = $("sphost"), chev = sp.querySelector(".spchev"), CAM = [1.57, 0.4, 1.25];
+  // as the bar is pushed up the whole scene swings round and comes closer (the coach asked), ending almost from the
+  // figure's side just before the app opens
+  const camAt = v => { const e = v * v * (3 - 2 * v); return [CAM[0] - 1.2 * e, CAM[1] - 0.22 * e, CAM[2] - 0.3 * e]; };
   let ctl = null, u = 0, y0 = null, u0 = 0, range = 160, bot = null, done = false, raf = 0;
-  const place = () => { if (!ctl) return; const b = ctl.mix(0, ...CAM), top = ctl.mix(1, ...CAM); ctl.mix(u, ...CAM);
+  const place = () => { if (!ctl) return; const b = ctl.mix(0, ...CAM), top = ctl.mix(1, ...CAM); ctl.mix(u, ...camAt(u));
     if (b){ bot = b; chev.style.left = b.x + "px"; chev.style.marginLeft = "-32px"; chev.style.top = (b.y - 150) + "px"; if (top) range = Math.max(150, b.y - top.y); } };
   const brand = sp.querySelector(".spbrand");
-  const show = v => { u = Math.max(0, Math.min(1, v)); if (ctl) ctl.mix(u, ...CAM);
-    host.style.scale = String(1 + 0.09 * u); if (brand) brand.style.opacity = String(Math.max(0, 1 - u * 1.6)); };
+  const show = v => { u = Math.max(0, Math.min(1, v)); if (ctl) ctl.mix(u, ...camAt(u));
+    host.style.scale = String(1 + 0.16 * u); if (brand) brand.style.opacity = String(Math.max(0, 1 - u * 1.6)); };
   const tween = (to, ms, then) => { cancelAnimationFrame(raf); const from = u, t0 = performance.now();
     const step = now => { const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3); show(from + (to - from) * e); if (k < 1) raf = requestAnimationFrame(step); else if (then) then(); };
     raf = requestAnimationFrame(step); };
