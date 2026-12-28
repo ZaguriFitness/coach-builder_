@@ -1,0 +1,44 @@
+rules_version = '2';
+// CoachBuilder cloud permissions.
+// The coach: everything under their own account (users/{uid}/...).
+// A trainee: their own program only (users/{coach}/trainees/{tid}), read and update, and only while the coach's
+// join link (invites/{code}) stands and was taken by that trainee. Deleting the link ends the access at once.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function hasLink() { return exists(/databases/$(database)/documents/athletes/$(request.auth.uid)); }
+    function link() { return get(/databases/$(database)/documents/athletes/$(request.auth.uid)).data; }
+    function inviteOf(code) { return get(/databases/$(database)/documents/invites/$(code)).data; }
+    function trainee(coach) {
+      return signedIn() && hasLink() && link().coach == coach && inviteOf(link().code).athlete == request.auth.uid;
+    }
+
+    match /users/{uid}/{doc=**} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+    match /users/{coach}/trainees/{tid} {
+      allow get, update: if trainee(coach) && link().tid == tid;
+    }
+    match /users/{coach}/custom/exercises {
+      allow get: if trainee(coach);
+    }
+
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.coach == request.auth.uid;
+      allow delete: if signedIn() && resource.data.coach == request.auth.uid;
+      allow update: if signedIn() && (
+        (resource.data.coach == request.auth.uid && request.resource.data.coach == request.auth.uid)
+        || (!('athlete' in resource.data) && request.resource.data.athlete == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['athlete', 'email', 'joined'])));
+    }
+
+    match /athletes/{uid} {
+      allow get, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && inviteOf(request.resource.data.code).athlete == uid
+        && inviteOf(request.resource.data.code).coach == request.resource.data.coach
+        && inviteOf(request.resource.data.code).tid == request.resource.data.tid;
+    }
+  }
+}

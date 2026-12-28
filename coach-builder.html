@@ -347,6 +347,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   background-image:linear-gradient(90deg,var(--ink),color-mix(in srgb,var(--ink) 70%,var(--k2)));-webkit-background-clip:text;background-clip:text;color:transparent}
 .tagline{margin:2px 0 0;font-size:.78rem;color:var(--muted);font-weight:500}
 .hcloud{margin-inline-start:auto;flex:none}
+/* the trainee's app: no trainee list, no coach tools */
+html.athlete .tab[data-v="tr"],html.athlete [data-act="send"],html.athlete [data-act="invite"],html.athlete [data-act="newT"],html.athlete [data-act="backtr"],
+html.athlete [data-act="editT"],html.athlete [data-act="notes"],html.athlete #newEx,html.athlete [data-act="close"].pclose,
+html.athlete [data-act="addany"],html.athlete [data-act="addgrp"],html.athlete [data-act="progadd"],html.athlete .prog i,html.athlete [data-act="toggle"],
+html.athlete [data-act="sendwhat"],html.athlete .swdel,html.athlete [data-act="itrm"],html.athlete [data-act="rm"],html.athlete .gaddtop,
+html.athlete .gh.gemp,html.athlete .gsep,html.athlete .sslk{display:none!important}
+.ptbtn.on{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 /* in the header the sync button is an icon the size of the language and colors buttons, so the row fits the screen */
 .hcloud{margin-inline-start:8px}
 .hcloud .cloudbtn{width:44px;height:44px;padding:0;justify-content:center;border-radius:14px;box-shadow:none}
@@ -4942,8 +4949,14 @@ function save(id){
 function flush(id){
   timers[id] = null;
   chain[id] = (chain[id] || Promise.resolve()).then(async () => {
-    const t = T[id], ref = db.collection("trainees").doc(id);
-    try { if (t) { t.updated = Date.now(); await ref.set(JSON.parse(JSON.stringify(t))); } else await ref.delete(); }
+    const t = T[id], ref = db.collection("trainees").doc(id), coach = !CLOUD.athlete;
+    // the coach's own notes and notebook on a trainee are kept apart (tpriv/{id}): a trainee who signs in reads their
+    // program document only, never what the coach wrote about them
+    try { if (t) { t.updated = Date.now(); const o = JSON.parse(JSON.stringify(t)), pv = {};
+        for (const k of PRIV) if (k in o){ pv[k] = o[k]; delete o[k]; }
+        if (coach){ PRIVS[id] = pv; await db.collection("tpriv").doc(id).set(pv); }
+        await ref.set(o); }
+      else { await ref.delete(); if (coach) await db.collection("tpriv").doc(id).delete(); } }
     catch(e){ toast(e && e.code === "quota_exceeded" ? "האחסון מלא. מחקו מתאמנים ישנים." : "השמירה נכשלה. בדקו חיבור ונסו שוב."); }
     if (!timers[id]) pending[id] = false;
   });
@@ -4953,14 +4966,20 @@ function saveCustom(){
   if (!db){ saveLocal(); return; }
   customBusy = customBusy.then(() => db.doc("custom/exercises").set({list:CUSTOM, names:NAMES, cats:CATS, hid:HID}).catch(() => toast("השמירה נכשלה. בדקו חיבור ונסו שוב.")));
 }
+const PRIV = ["nb", "notes"], PRIVS = {};
 function attachDb(d){
   db = d;
+  db.collection("tpriv").onSnapshot(snap => {
+    for (const ch of snap.docChanges()){ const id = ch.doc.id;
+      if (ch.type === "removed"){ delete PRIVS[id]; continue; }
+      PRIVS[id] = ch.doc.data(); if (T[id] && !pending[id]) Object.assign(T[id], PRIVS[id]); }
+  }, () => {});
   db.collection("trainees").onSnapshot(snap => {
     for (const ch of snap.docChanges()){
       const id = ch.doc.id;
       if (pending[id]) continue;
       if (ch.type === "removed") delete T[id];
-      else T[id] = JSON.parse(JSON.stringify(ch.doc.data()));
+      else T[id] = Object.assign(JSON.parse(JSON.stringify(ch.doc.data())), PRIVS[id] || {});
     }
     ready = true; pickActive(); typing() ? renderQuiet() : renderAll(); importFromHash();
   }, () => { ready = true; renderAll(); toast("לא הצלחתי לטעון את המתאמנים"); });
@@ -5003,12 +5022,25 @@ async function initCloud(){
     await Promise.all(["auth", "firestore"].map(m => loadScript(FB_SDK + `firebase-${m}-compat.js`)));
   } catch(e){ toast("אין חיבור לענן. הנתונים נשמרים במכשיר בלבד."); return; }
   firebase.initializeApp(FIREBASE_CONFIG);
-  const fs = firebase.firestore();
-  fs.enablePersistence({synchronizeTabs:true}).catch(() => {});
+  const fs = firebase.firestore(); CLOUD.fs = fs;
+  // local tests only: a Firebase emulator on this computer instead of the real project
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && pref("cb-emu")){ firebase.auth().useEmulator("http://127.0.0.1:9099"); fs.useEmulator("127.0.0.1", 8080); }
+  else fs.enablePersistence({synchronizeTabs:true}).catch(() => {});
   CLOUD.on = true; CLOUD.auth = firebase.auth(); renderTrainees();
   CLOUD.auth.onAuthStateChanged(async user => {
-    if (!user || CLOUD.user) return;
+    if (!user){ if (joinCode() && !CLOUD.user) openJoin(); return; }
+    if (CLOUD.user) return;
     CLOUD.user = user;
+    // a trainee's account: it opens straight into their own program from the coach
+    let link = null;
+    try { const ls = await fs.doc("athletes/" + user.uid).get(); if (ls.exists) link = ls.data(); }
+    catch(e){ try { link = JSON.parse(pref("cb-ath-" + user.uid) || "null"); } catch(_){ link = null; } }
+    const jc = joinCode();
+    if (jc && !(link && link.code === jc)){
+      if (JOINING || link){ const r = await claimJoin(fs, user, jc); if (r) link = r; }
+      else if (!link) setTimeout(() => confirmJoin(user), 600);   // already signed in on this phone: ask before joining with this account
+    }
+    if (link){ enterAthlete(fs, user, link); return; }
     const base = `users/${user.uid}/`;
     const wrap = {collection: c => fs.collection(base + c), doc: path => fs.doc(base + path)};
     try {
@@ -5035,6 +5067,128 @@ const AUTH_ERR = {
   "auth/invalid-credential":"המייל או הסיסמה לא נכונים", "auth/wrong-password":"המייל או הסיסמה לא נכונים",
   "auth/user-not-found":"אין חשבון עם המייל הזה. לחצו \"הרשמה\"", "auth/too-many-requests":"יותר מדי ניסיונות. נסו שוב בעוד כמה דקות",
   "auth/network-request-failed":"אין חיבור לאינטרנט", "auth/operation-not-allowed":"ההתחברות במייל עוד לא הופעלה ב-Firebase"};
+// ===================== the trainee's own entry =====================
+// The coach makes a join link for a trainee (?join=CODE). The trainee signs up once with an email and a password
+// (the phone keeps them, and the app stays signed in), and from then on sees only their own program: they mark sets,
+// reps and weights, and it lands at the coach's at once. The coach can end the access at any time.
+// Cloud layout: invites/{code} {coach, tid, name, athlete?}, athletes/{uid} {coach, tid, code}; the security rules
+// (firestore.rules in the repository) let a trainee read and update only users/{coach}/trainees/{tid} while the invite stands.
+let JOINING = false;
+(() => { try { const q = new URLSearchParams(location.search).get("join");
+  if (q && /^[A-Za-z0-9]{12,40}$/.test(q)){ localStorage.setItem("cb-join", q);
+    const u = new URL(location.href); u.searchParams.delete("join"); history.replaceState(null, "", u.pathname + u.search + u.hash); } } catch(e){} })();
+function joinCode(){ try { return localStorage.getItem("cb-join") || ""; } catch(e){ return ""; } }
+function dropJoin(){ try { localStorage.removeItem("cb-join"); } catch(e){} }
+async function claimJoin(fs, user, code){
+  dropJoin(); JOINING = false;
+  let inv; try { const sn = await fs.doc("invites/" + code).get(); inv = sn.exists ? sn.data() : null; }
+  catch(e){ toast("ההצטרפות נכשלה. בדקו חיבור ונסו שוב."); return null; }
+  if (!inv){ toast("הקישור בוטל. בקשו מהמאמן קישור חדש."); return null; }
+  if (inv.coach === user.uid){ toast("זה הקישור שיצרת למתאמן. שלחו אותו אליו."); return null; }
+  if (inv.athlete && inv.athlete !== user.uid){ toast("הקישור הזה כבר שימש מתאמן אחר"); return null; }
+  try {
+    if (!inv.athlete) await fs.doc("invites/" + code).update({athlete:user.uid, email:user.email || "", joined:Date.now()});
+    const link = {coach:inv.coach, tid:inv.tid, code};
+    await fs.doc("athletes/" + user.uid).set(link);
+    return link;
+  } catch(e){ toast("ההצטרפות נכשלה. בדקו חיבור ונסו שוב."); return null; }
+}
+function confirmJoin(user){
+  openModal(`<h2>הצטרפות לתוכנית האימון</h2><p class="hint">מחובר כ-<b dir="ltr">${esc(user.email || "")}</b></p>
+    <div class="macts"><button type="button" class="primary" id="cj-yes">הצטרפות עם החשבון הזה</button><button type="button" class="ghost" id="cj-other">חשבון אחר</button><button type="button" class="ghost" id="cj-no">ביטול</button></div>`);
+  $("cj-yes").onclick = async () => { closeModal(); if (await claimJoin(CLOUD.fs, user, joinCode())) location.reload(); };
+  $("cj-other").onclick = () => CLOUD.auth.signOut().then(() => location.reload());
+  $("cj-no").onclick = () => { dropJoin(); closeModal(); };
+}
+function openJoin(){
+  openModal(`<h2>הצטרפות לתוכנית האימון</h2>
+    <form id="jform" class="mbox" style="padding:0;border:0;max-height:none;overflow:visible">
+      <label>מייל<input id="j-email" type="email" autocomplete="username" required dir="ltr"></label>
+      <label>סיסמה<input id="j-pass" type="password" autocomplete="new-password" required dir="ltr" minlength="6"></label>
+      <p class="hint" id="j-err" hidden style="color:var(--warn)"></p>
+      <div class="macts"><button class="primary" type="submit">הרשמה</button><button class="ghost" type="button" id="j-old">כבר יש לי חשבון</button><button class="ghost" type="button" id="j-no">ביטול</button></div>
+      <button type="button" class="ghost" id="j-reset" style="justify-self:start;border:0;padding:0;color:var(--accent)">שכחתי סיסמה</button>
+    </form>`);
+  const em = () => $("j-email").value.trim(), pw = () => $("j-pass").value;
+  const err = e => { const el = $("j-err"); el.textContent = (e && AUTH_ERR[e.code]) || "משהו השתבש. נסו שוב."; el.hidden = false; };
+  const run = async fn => { $("j-err").hidden = true; JOINING = true; try { await fn(); closeModal(); } catch(e){ JOINING = false; err(e); } };
+  // a sign-up with an email that already has an account signs in with it instead
+  $("jform").addEventListener("submit", ev => { ev.preventDefault(); run(async () => { try { await CLOUD.auth.createUserWithEmailAndPassword(em(), pw()); }
+    catch(e){ if (e && e.code === "auth/email-already-in-use") await CLOUD.auth.signInWithEmailAndPassword(em(), pw()); else throw e; } }); });
+  $("j-old").addEventListener("click", () => { if (!$("jform").reportValidity()) return; run(() => CLOUD.auth.signInWithEmailAndPassword(em(), pw())); });
+  $("j-no").addEventListener("click", () => { dropJoin(); closeModal(); });
+  $("j-reset").addEventListener("click", async () => { if (!em()){ err({code:"auth/invalid-email"}); return; }
+    try { await CLOUD.auth.sendPasswordResetEmail(em()); toast("נשלח מייל לאיפוס הסיסמה"); } catch(e){ err(e); } });
+}
+// the trainee's app: only their own program, live from the coach's account
+function enterAthlete(fs, user, link){
+  CLOUD.athlete = link; pref("cb-ath-" + user.uid, JSON.stringify(link));
+  document.documentElement.classList.add("athlete");
+  for (const k of Object.keys(T)) delete T[k];
+  ready = false; activeId = null; renderAll();
+  const base = `users/${link.coach}/`;
+  db = {collection: () => ({doc: id => fs.doc(base + "trainees/" + id)}), doc: path => fs.doc(base + path)};
+  let first = true;
+  fs.doc(base + "trainees/" + link.tid).onSnapshot(sn => {
+    if (pending[link.tid]) return;
+    if (!sn.exists){ athleteLost(user); return; }
+    T[link.tid] = JSON.parse(JSON.stringify(sn.data())); ready = true; activeId = link.tid;
+    if (first){ activeDay = 0; setView("lib"); }
+    typing() ? renderQuiet() : renderAll();
+    if (first){ first = false; $("panel").classList.add("open");
+      // the coach sees that the trainee is in (and when they last opened the app)
+      const tt = T[link.tid], em = user.email || "✓";
+      if (tt.athlete !== em || !tt.seen || Date.now() - tt.seen > 3600e3){ tt.athlete = em; tt.seen = Date.now(); save(link.tid); } }
+  }, () => athleteLost(user));
+  fs.doc(base + "custom/exercises").onSnapshot(sn => {
+    CUSTOM = sn.exists ? (sn.data().list || []).map(x => ({...x})) : []; NAMES = sn.exists ? {...(sn.data().names || {})} : {};
+    rebuild(); renderLibrary(); renderPanel();
+  }, () => {});
+}
+function athleteLost(user){
+  for (const k of Object.keys(T)) delete T[k]; activeId = null; ready = true; renderAll();
+  pref("cb-ath-" + user.uid, "");
+  openModal(`<h2>הגישה לתוכנית הסתיימה</h2><p class="hint">המאמן סגר את הגישה. אפשר לבקש ממנו קישור חדש.</p>
+    <div class="macts"><button type="button" class="ghost" data-act="logout">התנתקות</button></div>`, true);
+}
+// the coach's side: a join link per trainee, its state, and ending the access
+async function openInvite(){
+  const t = cur(), id = activeId; if (!t) return;
+  if (!CLOUD.on){ toast("אין חיבור לענן"); return; }
+  if (!CLOUD.user){ toast("קודם מתחברים לסנכרון בענן"); cloudLogin(); return; }
+  const fs = CLOUD.fs; let inv = null;
+  if (t.invite){ openModal(`<h2>כניסת ${esc(t.name)} לאפליקציה</h2><p class="hint">טוען…</p>`);
+    try { const sn = await fs.doc("invites/" + t.invite).get(); inv = sn.exists ? sn.data() : null; } catch(e){ inv = null; }
+    if (!inv){ delete t.invite; delete t.athlete; save(id); }
+    else if (inv.athlete && t.athlete !== (inv.email || "✓")){ t.athlete = inv.email || "✓"; save(id); } }
+  if (activeId !== id) return;
+  const st = !inv ? `` : inv.athlete ? `<p class="hint">מחובר: <b dir="ltr">${esc(inv.email || "")}</b></p>` : `<p class="hint">ממתין להצטרפות</p>`;
+  openModal(`<h2>כניסת ${esc(t.name)} לאפליקציה</h2>${st}
+    <div class="macts">${!inv ? `<button type="button" class="primary" data-act="invnew">יצירת קישור הצטרפות</button>`
+      : `${inv.athlete ? "" : `<button type="button" class="primary" data-act="invshare">שליחת הקישור</button>`}<button type="button" class="ghost" data-act="invoff">ביטול הגישה</button>`}
+    <button type="button" class="ghost" data-act="cancel">סגור</button></div>`);
+}
+async function inviteNew(){
+  const t = cur(), id = activeId; if (!t || !CLOUD.user) return;
+  const a = new Uint8Array(20); crypto.getRandomValues(a);
+  const code = [...a].map(x => "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"[x % 56]).join("");
+  try { await CLOUD.fs.doc("invites/" + code).set({coach:CLOUD.user.uid, tid:id, name:t.name, created:Date.now()}); }
+  catch(e){ toast(e && e.code === "permission-denied" ? "הגדרות הענן עוד לא מאפשרות כניסת מתאמנים" : "יצירת הקישור נכשלה. בדקו חיבור ונסו שוב."); return; }
+  t.invite = code; delete t.athlete; save(id); renderPanel();
+  await inviteShare(); openInvite();
+}
+async function inviteShare(){
+  const t = cur(); if (!t || !t.invite) return;
+  const url = location.origin + location.pathname + "?join=" + t.invite;
+  const text = `${t.name}, זו הכניסה שלך לתוכנית האימון ב-CoachBuilder. נרשמים פעם אחת עם מייל וסיסמה.`;
+  try { if (navigator.share){ await navigator.share({title:"תוכנית האימון שלך", text, url}); return; } } catch(e){ if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(text + "\n" + url); toast("הקישור הועתק. אפשר להדביק בוואטסאפ"); } catch(e){ prompt("העתיקו את הקישור:", url); }
+}
+async function inviteOff(){
+  const t = cur(), id = activeId; if (!t) return;
+  if (t.invite) try { await CLOUD.fs.doc("invites/" + t.invite).delete(); } catch(e){ toast("הביטול נכשל. בדקו חיבור ונסו שוב."); return; }
+  delete t.invite; delete t.athlete; save(id); closeModal(); renderPanel(); toast("הגישה של " + t.name + " בוטלה");
+}
 function cloudLogin(){
   openModal(`<h2>סנכרון בענן</h2>
     <form id="lform" class="mbox" style="padding:0;border:0;max-height:none;overflow:visible">
@@ -5057,7 +5211,7 @@ function cloudLogin(){
 function openAccount(){
   const u = CLOUD.user;
   openModal(`<h2>סנכרון בענן</h2>
-    <p class="hint">מחובר כ-<b>${esc(u.email || u.displayName || "")}</b></p>
+    <p class="hint">מחובר כ-<b dir="ltr">${esc(u.email || u.displayName || "")}</b></p>
     <div class="macts"><button type="button" class="ghost" data-act="logout">התנתקות</button><button type="button" class="ghost" data-act="cancel">סגור</button></div>`);
 }
 // no automatic selection: a trainee is chosen only by tapping their name
@@ -5713,7 +5867,7 @@ function itemsHtml(d){
   // stay listed, closed; tapping it again closes it
   let html = `<li class="gaddtop"><button type="button" class="primary" data-act="addany">+ הוספת תרגיל</button></li>`;
   for (const G of groups){ const on = PCAT === G.g;
-    html += (G.g === "mob" ? `<li class="gsep" aria-hidden="true"></li>` : "") + `<li class="gh${on ? " open" : ""}"><button type="button" class="ghb" data-act="gopen" data-g="${G.g}" aria-expanded="${on}">${label(G)}${G.rows.length ? `<span class="gcnt">${G.rows.length === 1 ? "תרגיל 1" : G.rows.length + " תרגילים"}</span>` : ""}<span class="ghc" aria-hidden="true">⌄</span></button>${on && ADDTXT[G.g] ? `<button type="button" class="ghadd" data-act="addgrp" data-g="${G.g}" aria-label="הוסף תרגיל ${ADDTXT[G.g]}">+ הוסף</button>` : ""}</li>`;
+    html += (G.g === "mob" ? `<li class="gsep" aria-hidden="true"></li>` : "") + `<li class="gh${on ? " open" : ""}${G.rows.length ? "" : " gemp"}"><button type="button" class="ghb" data-act="gopen" data-g="${G.g}" aria-expanded="${on}">${label(G)}${G.rows.length ? `<span class="gcnt">${G.rows.length === 1 ? "תרגיל 1" : G.rows.length + " תרגילים"}</span>` : ""}<span class="ghc" aria-hidden="true">⌄</span></button>${on && ADDTXT[G.g] ? `<button type="button" class="ghadd" data-act="addgrp" data-g="${G.g}" aria-label="הוסף תרגיל ${ADDTXT[G.g]}">+ הוסף</button>` : ""}</li>`;
     if (on) html += (G.rows.length ? ssRows(G.rows, d.items) : `<li class="gnone">עוד אין תרגילים באזור הזה ביום הזה.</li>`); }
   return html;
 }
@@ -5756,7 +5910,7 @@ function renderPanelInner(p, t){
   sortDay(d);
   const total = t.days.reduce((a,x)=>a+x.items.length,0);
   p.innerHTML = `<div class="phead">
-      ${`<div class="ptop"><div><div class="pnrow"><h2>${esc(t.name)}</h2><button type="button" class="pdet ptbtn" data-act="editT">פרטים</button><button type="button" class="pdet ptbtn" data-act="notes">מחברת</button><button type="button" class="pdet ptbtn" data-act="progress">התקדמות</button></div></div>
+      ${`<div class="ptop"><div><div class="pnrow"><h2>${esc(t.name)}</h2><button type="button" class="pdet ptbtn" data-act="editT">פרטים</button><button type="button" class="pdet ptbtn" data-act="notes">מחברת</button><button type="button" class="pdet ptbtn${t.invite ? " on" : ""}" data-act="invite">${t.athlete ? "מחובר ✓" : "כניסת מתאמן"}</button><button type="button" class="pdet ptbtn" data-act="progress">התקדמות</button></div></div>
         <button type="button" class="xbtn pback" data-act="backtr" aria-label="חזרה לרשימת המתאמנים"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`}
       ${progsBar(t)}
       <div class="ttype">
@@ -7235,8 +7389,21 @@ function navAnim(el, back){ if (!el || VTOK) return; el.classList.remove("navf",
   el.addEventListener("animationend", () => el.classList.remove("navf", "navb"), {once:true}); }
 const mainEl = () => document.querySelector("#layout > main"), pbodyEl = () => document.querySelector("#panel .pbody");
 let nameTap = null, nameTapPass = false;
+// the trainee's app is for doing and logging the program, as in the coaching apps: they mark exercises, sets, reps and
+// weights, watch the explanations and their progress; changing the program itself stays with the coach
+const ATH_NO = new Set(["addany","addgrp","toggle","progadd","progdel","progname","progcopy","progempty","rename","renreset","rm","itrm","itmove","itcopy",
+  "itprog","itday","sspick","ssoff","sslink","plan","planok","send","sendwhat","newT","editT","notes","invite","backtr","delown","askdelown","ownnb","ownsame",
+  "recat","recatreset","askdelT","delTid","dadd","pick","pkown","close"]);
+const isAth = () => document.documentElement.classList.contains("athlete");
+document.addEventListener("click", ev => { if (!isAth()) return;
+  const b = ev.target.closest && ev.target.closest("[data-act], .swdel, .swl");
+  if (!b) return;
+  const a = b.dataset && b.dataset.act, t = cur();
+  if (!a || ATH_NO.has(a) || (a === "prog" && t && b.dataset.id === t.cur)){ ev.stopImmediatePropagation(); ev.preventDefault(); } }, true);
+for (const ty of ["pointerdown", "touchstart", "dblclick"]) document.addEventListener(ty, ev => {
+  if (isAth() && ev.target.closest && ev.target.closest("#panel .ith, #panel .itn, #panel .exn, #panel .itt")) ev.stopImmediatePropagation(); }, {capture:true, passive:true});
 document.addEventListener("click", ev => {
-  if (nameTapPass) return;
+  if (nameTapPass || isAth()) return;
   const nm = ev.target.closest && !ev.target.closest(".itbtns") && ev.target.closest(".exn, .itt, #mbox .dhead h2"); if (!nm) return;
   const row = nm.closest(".exb, .ith, .dhead"), act = nm.closest("[data-act]");
   const id = row && (row.classList.contains("dhead") ? INFOID : row.classList.contains("exb") ? row.dataset.id : (row.querySelector(".itn") || {}).dataset?.id);
@@ -7287,6 +7454,10 @@ document.addEventListener("click", ev => {
       F.g = null; F.q = ""; $("q").value = ""; setView("lib"); renderLibrary(); window.scrollTo(0, 0); break; }
     case "login": cloudLogin(); break;
     case "acct": openAccount(); break;
+    case "invite": openInvite(); break;
+    case "invnew": inviteNew(); break;
+    case "invshare": inviteShare(); break;
+    case "invoff": inviteOff(); break;
     case "logout": CLOUD.auth.signOut().then(() => location.reload()); break;
     case "editT": openTrainee(true); break;
     case "notes": openNotes(); break;
@@ -7537,7 +7708,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798481226";
+const APPV = "1798481600";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
