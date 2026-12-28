@@ -263,7 +263,12 @@ span.itth{background:none;border:0;box-shadow:none}
 .vidrow a{color:var(--accent);font-weight:700;text-decoration:none}
 .vidrow a:hover{text-decoration:underline}
 .vidrow>span:empty{display:none}
-.vidrow .fixmv{padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--ink);font-weight:700}
+.tdjoint{font:inherit;font-size:.85rem;font-weight:700;padding:4px 12px;border-radius:999px;border:1.5px solid var(--accent);background:var(--accent-soft);color:var(--ink);cursor:pointer;white-space:nowrap}
+/* moving the joints: the exercise's window turns into the editor, the animation on top and the tools under it */
+.mbox.aeon{display:flex;flex-direction:column;overflow:hidden;height:calc(var(--vvh,100vh) - 84px)}
+.mbox.aeon>:not(.dhead,.aehost){display:none}
+.mbox.aeon .dhead{flex:none;padding-bottom:4px}
+.aehost{flex:1;min-height:0}
 .dsec h3{font-family:var(--display);font-weight:400;font-size:1.05rem;margin:0 0 6px}
 .mus{display:flex;flex-wrap:wrap;gap:6px}
 .mus span{border-radius:999px;padding:3px 11px;font-size:.88rem;border:1.5px solid var(--line)}
@@ -3664,6 +3669,8 @@ function poseModel(Mo,k,cfg){
     const ext=v(k["wr"+K]).distanceTo(v(k["sh"+K]))/((cfg.len&&cfg.len["uarm"+K])||54),pull=hang?Math.max(0,Math.min(1,(0.97-ext)/0.45)):0;
     let el=0.38*Math.max(0,Math.min(1,(a1.y+0.25)/1.25))*(1-pull)-0.12*pull,pr=0.22*Math.max(-1,Math.min(1,a1.z))-0.12*pull;
     if(k._scap){const u=(k._scap[0]+1)/2;el=-0.12+0.5*u;pr=-0.1*(1-u);}
+    // the blade moved in the animation editor (_js = [up + / down -, forward + / back -], degrees)
+    const js=k["_js"+s];if(js){el+=js[0]*Math.PI/180;pr+=(js[1]||0)*Math.PI/180;}
     const sd=s==="L"?1:-1;
     const qc=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),sd*el).premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-sd*pr));
     W["clav"+s]=Qt.clone().multiply(qc);}
@@ -3853,7 +3860,9 @@ function poseModel(Mo,k,cfg){
     const Wt=t.cT?t.free.clone().add(d).lerp(t.cT,t.w):t.free.clone().add(d);Wt.y+=lift;
     // a free hand / foot never goes through the floor (the model's limbs are a little longer than the drawing's)
     if(cfg.g&&t.w<0.6){const fl=GROUND()+(li?8.5:4),f=1-Math.max(0,Math.min(1,(t.w-0.2)/0.4));if(Wt.y<fl) Wt.y+=(fl-Wt.y)*f;}
-    let r=ik(S,Wt,rr.a,rr.b,t.H,rr.dmin,t.dir);
+    // the elbow / knee turned round the line of its limb in the animation editor (_jr arm, _jl leg: outward +, degrees)
+    const jr=k[(li?"_jl":"_jr")+s],Hj=jr&&jr[0]?t.H.clone().applyAxisAngle(Wt.clone().sub(S).normalize(),(s==="L"?1:-1)*(li?-1:1)*jr[0]*Math.PI/180):t.H;
+    let r=ik(S,Wt,rr.a,rr.b,Hj,rr.dmin,t.dir);
     // grips that follow the forearm (rings, pole): orient the hand on the solved forearm
     // (a bar grip keeps the palm direction chosen per animation in prepKeys)
     if(!li&&t.c&&t.w>0.001&&(t.c.t==="ring"||t.c.t==="pole")) t.orient(r.Wp.clone().sub(r.E).normalize(),r.H,true);
@@ -3900,12 +3909,18 @@ function poseModel(Mo,k,cfg){
       const wb=k["_w"+s];if(wb&&(wb[0]||wb[1])){const A=r.Wp.clone().sub(r.E).normalize(),N=v(HAND_N[s]).applyQuaternion(Qh2).normalize();
         const fx=new T.Vector3().crossVectors(A,N).normalize();
         Qh2=new T.Quaternion().setFromAxisAngle(N,(s==="L"?1:-1)*(wb[1]||0)*Math.PI/180).multiply(new T.Quaternion().setFromAxisAngle(fx,(wb[0]||0)*Math.PI/180)).multiply(Qh2);}
+      // forearm turned in the animation editor (_jp = pronation + / supination -, degrees): the hand takes all of it, the forearm half
+      const jp=k["_jp"+s];if(jp&&jp[0]){const A=r.Wp.clone().sub(r.E).normalize(),a=(s==="L"?1:-1)*jp[0]*Math.PI/180;
+        Qh2=new T.Quaternion().setFromAxisAngle(A,a).multiply(Qh2);W[L[1]+s]=new T.Quaternion().setFromAxisAngle(A,a/2).multiply(W[L[1]+s]);}
       W[L[2]+s]=Qh2;}
     else {// feet: flat on what they stand on, pointed when free; a free foot close to the floor turns flat too
       const nf=cfg.g&&t.w<0.5?Math.max(0,Math.min(1,(GROUND()+24-r.Wp.y)/14)):0;
       const thF=footAngle(Wl,rr,new T.Vector3(0,1,0),nf),th=(t.c?thF+(footAngle(Wl,rr,v(t.c.n||[0,1,0]),1)-thF)*t.w:thF)+(t.toe||0)*t.w;
       W[L[2]+s]=new T.Quaternion().setFromAxisAngle(rr.hr.clone().applyQuaternion(Wl).normalize(),th).multiply(Wl);
-      if(t.c&&t.c.t==="flat"&&!t.toe) W[L[2]+s]=soleFix(W[L[2]+s],v(t.c.n||[0,1,0]),t.w);}
+      if(t.c&&t.c.t==="flat"&&!t.toe) W[L[2]+s]=soleFix(W[L[2]+s],v(t.c.n||[0,1,0]),t.w);
+      // ankle moved in the animation editor (_ja = [toes up + / down -, sole turned in + / out -], degrees)
+      const ja=k["_ja"+s];if(ja&&(ja[0]||ja[1])){const h=rr.hr.clone().applyQuaternion(Wl).normalize(),sh=r.Wp.clone().sub(r.E).normalize(),fo=new T.Vector3().crossVectors(h,sh).normalize();
+        W[L[2]+s]=new T.Quaternion().setFromAxisAngle(h,-ja[0]*Math.PI/180).multiply(new T.Quaternion().setFromAxisAngle(fo,(s==="L"?1:-1)*(ja[1]||0)*Math.PI/180)).multiply(W[L[2]+s]);}}
     // the end bone's world position follows from the solved joint (needed by endLowest before the pose is applied)
     t.endPos=r.Wp.clone();
   };
@@ -3923,7 +3938,9 @@ function poseModel(Mo,k,cfg){
     Mo._bar=!!cfg.bar;const gf=grip||held?gripFit(held?(cfg.bar?1.45:1.6):t.c.t==="ring"?1.6:t.c.thick?BAR_R+0.5:t.c.t==="pole"?2.2:BAR_R,s):null;
     // opening screen: the barbell grip closes a little less, so the short little finger shows over the bar instead of hiding in it
     const th=held?(window.__spg?1.05:gf.k):grip?0.25+(gf.k-0.25)*t.w:(flat?0.25*(1-t.w)+0.05*t.w:0.25), th2=held?(window.__spg?1.15:gf.m):grip?0.2+(gf.m-0.2)*t.w:(flat?0.2*(1-t.w):0.2);
-    fb.quaternion.setFromAxisAngle(ax,th);if(B["ftip"+s]) B["ftip"+s].quaternion.setFromAxisAngle(ax,th2);}
+    // fingers opened (-) / closed (+) in the animation editor (_jg, degrees)
+    const jg=k["_jg"+s]?k["_jg"+s][0]*Math.PI/180:0,cl=x=>Math.max(-0.35,Math.min(1.9,x+jg));
+    fb.quaternion.setFromAxisAngle(ax,jg?cl(th):th);if(B["ftip"+s]) B["ftip"+s].quaternion.setFromAxisAngle(ax,jg?cl(th2):th2);}
   Mo.grp.updateMatrixWorld(true);
   Mo.tg=tg;Mo.d=d;Mo.side={[KL]:"L",[KR]:"R"};
   if(window.__pen) gripProbe(Mo,tg);
@@ -4256,16 +4273,19 @@ function build(host,frames,opt){opt=opt||{};
     return [A1,s1.clone().addScaledVector(wrap,r*0.4),s1.clone().addScaledVector(wrap,r).addScaledVector(lat,-b.hw*0.25),b.c.clone().addScaledVector(wrap,r*1.25),
       s2.clone().addScaledVector(wrap,r).addScaledVector(lat,b.hw*0.25),s2.clone().addScaledVector(wrap,r*0.4),A2];};
   const keys=frames.map(to3d);
-  // fixes saved in the animation editor: joint moves per key (k) and in-between moves (m); _hy = head turn (deg)
+  // fixes saved in the animation editor: joint moves per key (k) and in-between moves (m); _hy = head turn (deg); _w wrist,
+  // _jp forearm turn, _ja ankle, _jg fingers, _js shoulder blade, _jr / _jl elbow / knee round its limb = [deg, deg] of the model's own left / right (joint points go by the drawing's sides)
   const keys0=keys.map(k=>JSON.parse(JSON.stringify(k)));
   const applyFix=()=>{if(!opt.fix) return;const F=opt.fix.k||{};let hy=false;
     for(const i in F){const k=keys[+i];if(!k) continue;for(const n in F[i]){const d=F[i][n];
       if(n==="_hy"){k._hy=d;hy=true;continue;}
-      if(/^_w[LR]$/.test(n)){k[n]=[(d[0]||0),(d[1]||0)];hy=true;continue;}const p=k[n];if(!p||!Array.isArray(p)) continue;
+      if(/^_(w|j[a-z])[LR]$/.test(n)){k[n]=[(d[0]||0),(d[1]||0)];hy=true;continue;}const p=k[n];if(!p||!Array.isArray(p)) continue;
       // a hand / foot resting on something carries its contact point along
-      if(k._c&&/^(wr|ft)[LR]$/.test(n)) for(const m in k._c){const c=k._c[m];if(c&&c.p&&Math.hypot(c.p[0]-p[0],c.p[1]-p[1],c.p[2]-p[2])<16) c.p=c.p.map((z,j)=>z+d[j]);}
+      // (raised off the floor or the box, it lets go of it)
+      if(k._c&&/^(wr|ft)[LR]$/.test(n)) for(const m in k._c){const c=k._c[m];if(c&&c.t==="flat"&&d[1]>2&&m===(n[0]==="w"?"h":"f")+n[2]){k._c[m]=null;if(k._cw) k._cw[["hL","hR","fL","fR"].indexOf(m)]=0;continue;}
+        if(c&&c.p&&Math.hypot(c.p[0]-p[0],c.p[1]-p[1],c.p[2]-p[2])<16) c.p=c.p.map((z,j)=>z+d[j]);}
       k[n]=[p[0]+d[0],p[1]+d[1],p[2]+d[2]];}}
-    if(hy||(opt.fix.m&&/"_(hy|w[LR])"/.test(JSON.stringify(opt.fix.m)))) keys.forEach(k=>{if(k._hy==null) k._hy=0;if(!k._wL) k._wL=[0,0];if(!k._wR) k._wR=[0,0];});};
+    if(hy||(opt.fix.m&&/"_(hy|(w|j[a-z])[LR])"/.test(JSON.stringify(opt.fix.m)))) keys.forEach(k=>{if(k._hy==null) k._hy=0;for(const j of ["_w","_jp","_ja","_jg","_js","_jr","_jl"]) for(const q of ["L","R"]) if(!k[j+q]) k[j+q]=[0,0];});};
   applyFix();
   const cyl=new T.CylinderGeometry(1,1,1,14), sph=new T.SphereGeometry(1,16,12), tor=new T.TorusGeometry(6.5,1.6,10,24);
   const V=p=>new T.Vector3(p[0],p[1],p[2]);
@@ -6344,8 +6364,20 @@ function planBody(){
 function openPlan(){ const t = cur(); if (!t) return; planPick = t.days.length; openModal(planBody()); }
 function dayNames(split, n){ const names = SPLITS[split].names; return Array.from({length:n}, (_,i) => names[i % names.length] + (i >= names.length ? " 2" : "")); }
 
-function openModal(html, wide){ try{TD.stop();}catch(e){} const m=$("mbox"); m.className = "mbox" + (wide?" wide":""); m.innerHTML = html; $("modal").hidden = false; m.scrollTop = 0; const f = wide ? m.querySelector(".dclose") : m.querySelector("input,select,textarea"); if (f){ f.readOnly = false; f.focus(); } }
-function closeModal(){ try{TD.stop();}catch(e){} $("modal").hidden = true; $("mbox").innerHTML = "";
+function openModal(html, wide){ if (!leaveJoints()) return; try{TD.stop();}catch(e){} const m=$("mbox"); m.className = "mbox" + (wide?" wide":""); m.innerHTML = html; $("modal").hidden = false; m.scrollTop = 0; const f = wide ? m.querySelector(".dclose") : m.querySelector("input,select,textarea"); if (f){ f.readOnly = false; f.focus(); } }
+// the joints of the open exercise, moved on its own animation (animator.js, loaded the first time it is needed)
+let AEJS = null;
+function openJoints(id){
+  const m = $("mbox"); if (!m || window.AE_live) return;
+  AEJS = AEJS || new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "animator.js?v=" + APPV; sc.onload = ok; sc.onerror = () => { AEJS = null; no(); }; document.body.appendChild(sc); });
+  AEJS.then(() => { if ($("modal").hidden || INFOID !== id || window.AE_live) return;
+    try{TD.stop();}catch(e){} const h = document.createElement("div"); h.className = "aehost"; m.querySelector(".dhead").after(h); m.classList.add("aeon"); m.scrollTop = 0;
+    AE_boot({mount:h, id, close:() => openInfo(id)}); }, () => toast("אין חיבור כרגע. נסו שוב."));
+}
+// unsaved joint moves are asked about before the window goes away (on the tap itself, before the closing animation starts)
+document.addEventListener("click", ev => { if (window.AE_live && (ev.target === $("modal") || (ev.target.closest && ev.target.closest("#mbox .dhead"))) && !leaveJoints()){ ev.stopImmediatePropagation(); ev.preventDefault(); } }, true);
+function leaveJoints(){ const a = window.AE_live; if (!a) return true; if (!a.canLeave()) return false; a.leave(); return true; }
+function closeModal(){ if (!leaveJoints()) return; try{TD.stop();}catch(e){} $("modal").hidden = true; $("mbox").innerHTML = "";
 }
 // ===== "+ הכנס לתוכנית" with no trainee open: pick the trainee, the workout (split programs) and the body area =====
 const CH = {id:null, tid:null, pid:null, day:null};
@@ -6449,13 +6481,13 @@ function openInfo(id){
   const q = encodeURIComponent(e.en ? e.en + " exercise how to" : e.he + " תרגיל");
   const G = GROUPS.find(g => g.k === e.g);
   let ill = "";
-  if (fr) ill = `<div class="td" id="tdhost"><div class="tdbar"><span class="tdmsg">טוען הדמיה…</span><button type="button" class="tdplay" hidden>⏸ עצירה</button></div></div>`;
+  if (fr) ill = `<div class="td" id="tdhost"><div class="tdbar"><span class="tdmsg">טוען הדמיה…</span>${CLOUD.athlete ? "" : `<button type="button" class="tdjoint" data-act="joints" data-id="${esc(id)}">✎ הזזת מפרקים</button>`}<button type="button" class="tdplay" hidden>⏸ עצירה</button></div></div>`;
   openModal(`<div class="dhead" data-act="cancel" role="button" tabindex="0" aria-label="סגירה" style="cursor:pointer"><div style="min-width:0;flex:1"><h2 class="fit1">${esc(e.he)}</h2>${e.en?`<div class="exe">${esc(e.en)}</div>`:""}</div><button type="button" class="xbtn dclose" data-act="cancel" aria-label="סגירה"><span aria-hidden="true">✕</span></button></div>
     <div class="dbody">
       ${e.own?`<div class="dtags"><span class="tag own">שלי</span></div><div class="dsec"><button type="button" class="ghost cnbbtn" data-act="ownnb" data-id="${esc(id)}">✎ מחברת</button><div class="nbth" id="d-nbth" data-act="ownnb" data-id="${esc(id)}"></div></div>`:""}
       ${e.own && simOf(e).length ? `<div class="dsec dupbox"><h3>אולי כבר קיים בספרייה</h3>${simOf(e).map(c => `<div class="duprow"><button type="button" class="alt" data-act="open" data-id="${esc(c.id)}">${esc(c.he)}</button><button type="button" class="ghost" data-act="ownsame" data-id="${esc(id)}" data-to="${esc(c.id)}">זה אותו תרגיל</button></div>`).join("")}</div>` : ""}
       ${e.own ? `<div class="td tdempty"></div>` : ill}
-      <div class="vidrow"><span>${fr||e.own?"":"אין הדמיה לתרגיל הזה"}</span>${fr&&!e.own?`<a class="fixmv" href="${location.pathname}?anim&ex=${encodeURIComponent(id)}">✎ תיקון תנועה</a>`:""}<a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">סרטוני ביצוע ביוטיוב ↗</a></div>
+      <div class="vidrow"><span>${fr||e.own?"":"אין הדמיה לתרגיל הזה"}</span><a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">סרטוני ביצוע ביוטיוב ↗</a></div>
       ${e.own ? `
       <div class="dsec"><h3>עובד על:</h3>${ownTa("mus", e.mus)}</div>
       <div class="dsec"><h3>איך מבצעים?</h3>${ownTa("how", e.how)}</div>
@@ -7480,9 +7512,10 @@ document.addEventListener("click", ev => {
     case "skins": openSkins(); break;
     case "lang": { try { localStorage.setItem("cb-lang", LANG === "en" ? "he" : "en"); } catch(e){} location.reload(); break; }
     case "skin": setSkin(b.dataset.k); break;
-    case "cancel": { pendingAdd = null; const back = $("mbox").querySelector(".dhead") && INFOID; closeModal();
+    case "cancel": { if (!leaveJoints()) break; pendingAdd = null; const back = $("mbox").querySelector(".dhead") && INFOID; closeModal();
       // closing an exercise explanation from the picker: straight back to that exercise's sets in the program
       if (back && !$("picker").hidden && inDay(back)) goToItem(back); break; }
+    case "joints": openJoints(b.dataset.id); break;
     case "info": case "open": if (a === "info" && !$("picker").hidden && inDay(b.dataset.id)){ goToItem(b.dataset.id); break; } openInfo(b.dataset.id); break;
     case "rename": openRename(b.dataset.id, !!b.dataset.q); break;
     case "recat": openRecat(b.dataset.id); break;
