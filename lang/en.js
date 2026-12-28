@@ -1169,5 +1169,11 @@ window.I18N_EN={
 "לצד ימין": "to the right",
 "לצד שמאל": "to the left",
 "ימין": "right",
-"שמאל": "left"
+"שמאל": "left",
+"צד אחד בלבד": "One side only",
+"שורש כף היד": "Wrist",
+"מרפק": "Elbow",
+"ברך": "Knee",
+"ירך": "Hip",
+"כתף": "Shoulder"
 };

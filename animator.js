@@ -359,7 +359,10 @@ let rl = 0; function renderListSoon(){ if (rl) return; rl = setTimeout(() => { r
 async function openEx(id){
   if (S.id && dirty() && !confirm("יש שינויים שלא נשמרו בתרגיל הזה. לעבור בלי לשמור?")) return;
   const e = BYID[id]; if (!e) return;
-  S.id = id; S.e = e; S.fr = ILLV.zframes(e); S.fix = copy(animFix(id) || {}); delete S.fix.t;
+  S.id = id; S.e = e; S.fr = ILLV.zframes(e); S.fix = copy(animFix(id) || {}); delete S.fix.t; S.one = false;
+  // the wrist's turn saved by an earlier version ([bend, tilt, turn]) moves to the forearm's own turn: the same picture, one slider
+  for (const d of [...Object.values(S.fix.k || {}), ...Object.values(S.fix.m || {}).flat().map(m => m.d || {})]) for (const q of ["L", "R"]){ const w = d["_w" + q];
+    if (w && w.length > 2){ if (w[2]){ const c = d["_jp" + q] || [0, 0]; d["_jp" + q] = [c[0] - w[2], c[1] || 0]; } d["_w" + q] = [w[0] || 0, w[1] || 0]; } }
   S.saved = JSON.stringify(S.fix); S.undo = []; S.redo = []; S.t = 0; S.playing = false;
   $("aeName").textContent = e.he; $("aeEn").textContent = e.en;
   root.classList.remove("lsopen");
@@ -386,8 +389,9 @@ const JOINTS = ["head", "neck", "pelv", "shL", "shR", "elL", "elR", "wrL", "wrR"
 const mside = n => S.sideOf[n.slice(-1)] === "שמאל" ? "L" : "R";
 const JONE = new Set(["head", "neck", "pelv"]);   // joints that have no other side
 const jcol = n => JONE.has(n) ? 0xb69cff : 0x4da3ff;
-const isSel = n => n === S.sel || n === twin(S.sel);
-function jName(n){ return JHE[n.replace(/[LR]$/, "")]; }
+const isSel = n => n === S.sel || (!S.one && n === twin(S.sel));
+const JHE1 = {wr: "שורש כף היד", el: "מרפק", ft: "קרסול", kn: "ברך", hp: "ירך", sh: "כתף"};
+function jName(n){ const b = n.replace(/[LR]$/, ""); return S.one && JHE1[b] ? JHE1[b] + " " + S.sideOf[n.slice(-1)] : JHE[b]; }
 function partName(p){ const b = p.replace(/[LR]$/, ""), s = /[LR]$/.test(p) ? " " + S.sideOf[p.slice(-1)] : ""; return PARTHE[b] + s; }
 function addHandles(){
   const TH = T(), sc = S.ed.scene; HANDLES = {}; HIT = [];
@@ -667,9 +671,9 @@ function moveEdit(P, extra, outs){
   const put = o => { for (const j in o){ if (j[0] === "_"){ const a = ED.f0[j] || [0, 0], c = d[j] || [0, 0]; d[j] = [c[0] + o[j][0] - a[0], c[1] + o[j][1] - (a[1] || 0)]; continue; }
     const ch = sub(o[j], ED.f0[j]); d[j] = add(d[j] || [0, 0, 0], ch); } };
   if (P) put(solve(ED.f0, ED.n, P));
-  // both sides always move together, by the same amount (the coach asked): the other side takes this side's move mirrored,
+  // both sides move together, by the same amount, unless "one side only" is ticked (the coach asked): the other side takes this side's move mirrored,
   // from wherever it is, so the two sides of a lunge keep their own places. (The hip's drag moves the pelvis: once)
-  const n2 = twin(ED.n);
+  const n2 = S.one ? null : twin(ED.n);
   if (P && n2 && ED.f0[n2] && ED.n.slice(0, 2) !== "hp") put(solve(ED.f0, n2, add(ED.f0[n2], mirrorVec(ED.f0, sub(P, ED.f0[ED.n])))));
   if (extra) extra(d);
   if (outs) for (const o of outs) if (o) put(o);
@@ -680,6 +684,13 @@ function endEdit(){ if (!ED) return; ED = null; clean(); applyFix(); scanTimelin
 // drag in the 3D view: grab the nearest joint marker; anything else turns the view
 const vpHost = $("aeHost");
 let drag = null;
+// a second finger always means zoom / slide, also when the first one landed on a joint: that joint goes back to where it was
+const PT = new Map(); let pinch = null;
+const pinchInfo = () => { const [a, b] = [...PT.values()]; return {d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2}; };
+vpHost.addEventListener("pointerdown", e => { if (e.pointerType !== "touch") return; if (e.isPrimary) PT.clear(); PT.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if (PT.size < 2 || !S.ed) return; e.stopImmediatePropagation(); if (PT.size > 2) return;
+  if (drag){ drag = null; ED = null; S.fix = JSON.parse(S.undo.pop()); applyFix(); scanTimeline(); show(S.t); status(); renderCtl(); }
+  const c = S.ed.cam3(), i = pinchInfo(); pinch = {d0: Math.max(10, i.d), x: i.x, y: i.y, dist0: c.dist}; }, true);
 vpHost.addEventListener("pointerdown", e => {
   if (!S.ed || !S.f) return;
   const r = S.ed.cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
@@ -708,7 +719,20 @@ const dragEnd = e => { if (!drag) return; e.stopPropagation(); if (drag.P) moveE
 vpHost.addEventListener("pointerup", dragEnd, true); vpHost.addEventListener("pointercancel", dragEnd, true);
 // orbit happens in the engine; keep markers and labels in step
 vpHost.addEventListener("pointermove", () => { if (!drag && S.ed && S.f){ requestAnimationFrame(() => { placeHandles(S.f); S.ed.render(); drawLabels(S.f); }); } });
-vpHost.addEventListener("wheel", e => { if (!S.ed) return; e.preventDefault(); const c = S.ed.cam3(); S.ed.setCam(null, null, clamp(c.dist * (e.deltaY > 0 ? 1.1 : 0.9), 60, 2000)); show(S.t); }, {passive: false});
+// two fingers (the coach asked): spread / pinch to zoom in and out, and move both to slide the view to a spot,
+// so a hand or a foot can be looked at up close; the one-finger turn and the joint drags stay as they were
+vpHost.addEventListener("pointermove", e => { if (!PT.has(e.pointerId)) return; PT.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if (!pinch) return; e.stopPropagation(); e.preventDefault(); if (PT.size < 2) return;   // the finger left after a pinch does not turn the view
+  const i = pinchInfo(), c = S.ed.cam3(), TH = T(), cam = S.ed.cam, h = S.ed.cv.getBoundingClientRect().height || 400;
+  // slide: the spot under the fingers follows them
+  const k = 2 * c.dist * Math.tan((cam.fov || 40) * Math.PI / 360) / h, rt = new TH.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), up = new TH.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+  c.ctr.addScaledVector(rt, -(i.x - pinch.x) * k).addScaledVector(up, (i.y - pinch.y) * k); pinch.x = i.x; pinch.y = i.y;
+  S.ed.setCam(null, null, clamp(pinch.dist0 * pinch.d0 / Math.max(10, i.d), 25, 2000));
+  requestAnimationFrame(() => { if (S.f){ placeHandles(S.f); S.ed.render(); drawLabels(S.f); } }); }, true);
+const pinchEnd = e => { PT.delete(e.pointerId); if (pinch && !PT.size) pinch = null; };
+vpHost.addEventListener("pointerup", pinchEnd, true); vpHost.addEventListener("pointercancel", pinchEnd, true);
+vpHost.addEventListener("touchmove", e => { if (e.touches.length > 1) e.preventDefault(); }, {passive: false});
+vpHost.addEventListener("wheel", e => { if (!S.ed) return; e.preventDefault(); const c = S.ed.cam3(); S.ed.setCam(null, null, clamp(c.dist * (e.deltaY > 0 ? 1.1 : 0.9), 25, 2000)); show(S.t); }, {passive: false});
 
 // ---------------------------------------------------------------- the panel
 function renderJoints(){
@@ -720,7 +744,7 @@ function renderJoints(){
 // each control: a slider and − / + for small, exact steps
 // (ABS: these show where the joint is now; the others move from here)
 const HELD = {wf: ["_w", 0], wd: ["_w", 1], pr: ["_jp", 0], fg: ["_jg", 0], af: ["_ja", 0], ai: ["_ja", 1], cu: ["_js", 0], cf: ["_js", 1], er: ["_jr", 0], kr: ["_jl", 0]};   // turns kept on the model's own bones: [key, index]
-const HRNG = {wf: RANGE.wrist.wf, wd: RANGE.wrist.wd, pr: [-85, 85], fg: [-60, 40], af: [-50, 25], ai: [-25, 35], cu: [-15, 35], cf: [-25, 25], er: [-90, 90], kr: [-45, 45]};
+const HRNG = {wf: RANGE.wrist.wf, wd: RANGE.wrist.wd, pr: [-120, 120], fg: [-60, 40], af: [-50, 25], ai: [-25, 35], cu: [-15, 35], cf: [-25, 25], er: [-90, 90], kr: [-45, 45]};
 const ABS = new Set(["hy", ...Object.keys(HELD)]);
 const TURN = new Set(["sf", "sa", "sr", "ef", "hf", "ha", "hr", "kf", "tf", "ts", "tt"]);   // a limb or the trunk turned about a joint
 function sliders(defs){
@@ -745,8 +769,13 @@ function renderCtl(){
   else if (n === "head") html += sliders([["nod", "הטיה קדימה / אחורה", "+ סנטר לחזה · − מבט למעלה", -60, 60], ["tilt", "הטיה לצד", "+ אוזן לכתף " + S.sideOf.L, -45, 45], ["hy", "סיבוב הראש", "מבט ימינה ↔ שמאלה", -80, 80, hyNow()]]);
   else if (n === "neck") html += sliders([["tf", "כפיפה / פשיטה", "+ קדימה · − אחורה", -60, 60], ["ts", "כפיפה לצד", "+ לצד " + S.sideOf.L, -40, 40], ["tt", "סיבוב הגו", "+ לצד " + S.sideOf.L, -50, 50]]);
   else html += sliders(move("האגן", "+ לצד " + S.sideOf.L));
+  // both sides by default; ticking the box moves only one, and shows which one with a button to change over
+  if (/[LR]$/.test(n)) html += `<label class="tg"><input type="checkbox" id="aeOne" ${S.one ? "checked" : ""}> צד אחד בלבד</label>${S.one ? `<button class="btn sm" id="aeSide" style="margin-top:6px">⇄ ${H(jName(twin(n)))}</button>` : ""}`;
   if (/^(neck|pelv)$/.test(n)) html += `<label class="tg"><input type="checkbox" id="aeHS" ${S.handsStay ? "checked" : ""}> כפות הידיים נשארות במקום (אחיזה)</label>`;
   $("aeCtl").innerHTML = html;
+  const one = $("aeOne"), sd = $("aeSide"), again = () => { show(S.t); renderJoints(); renderCtl(); };
+  if (one) one.onchange = () => { S.one = one.checked; again(); };
+  if (sd) sd.onclick = () => { S.sel = twin(S.sel); again(); };
   const hs = $("aeHS"); if (hs) hs.onchange = () => { S.handsStay = hs.checked; };
   for (const inp of $("aeCtl").querySelectorAll("input[type=range]")){
     const id = inp.dataset.s;
@@ -769,8 +798,8 @@ function sliderMove(id, v){
   const f0 = ED.f0, n = ED.n, ax = axes(f0);
   if (HELD[id]){ const [k0, i] = HELD[id];
     const m = mside(n), ch = v - ((f0[k0 + m] || [0, 0])[i] || 0);   // the same change on both sides
-    moveEdit(null, d => { for (const q of ["L", "R"]){ const k = k0 + q, c = (ED.d0[k] || [0, 0]).slice(); c[i] = (c[i] || 0) + ch; c[1 - i] = c[1 - i] || 0; d[k] = c; } }); return; }
-  if (TURN.has(id)){ const o = twin(n); moveEdit(null, null, [turn(f0, n, id, v), o && f0[o] ? turn(f0, o, id, v) : null]); return; }
+    moveEdit(null, d => { for (const q of S.one ? [m] : ["L", "R"]){ const k = k0 + q, c = (ED.d0[k] || [0, 0]).slice(); c[i] = (c[i] || 0) + ch; c[1 - i] = c[1 - i] || 0; d[k] = c; } }); return; }
+  if (TURN.has(id)){ const o = S.one ? null : twin(n); moveEdit(null, null, [turn(f0, n, id, v), o && f0[o] ? turn(f0, o, id, v) : null]); return; }
   if (id === "hy"){ const base = f0._hy || 0; moveEdit(null, d => { d._hy = (ED.d0._hy || 0) + (v - base); }); return; }
   if (id === "nod" || id === "tilt"){ const L = len(sub(f0.head, f0.neck)), ax2 = id === "nod" ? ax.lat : ax.fwd;
     moveEdit(rotAbout(f0.head, f0.neck, ax2, v * D2R * (id === "nod" ? -1 : 1))); void L; return; }
@@ -807,7 +836,8 @@ root.addEventListener("click", e => {
   if (act === "rjoint"){ pushUndo(); const tg = target(S.t), d = entry(tg, false);
     if (d){ const b = S.sel.replace(/[LR]$/, "");   // what this joint's own moves write, on both sides (for the trunk and the pelvis: every point)
       const own = {head: ["head", "_hy"], sh: ["el", "wr", "_js", "_jr"], el: ["el", "wr", "_jp", "_jr"], wr: ["wr", "el", "_w", "_jp", "_jg"], hp: ["kn", "ft", "_jl"], kn: ["kn", "ft", "_jl"], ft: ["ft", "kn", "_ja"]}[b];
-      for (const k of Object.keys(d)) if (own ? own.includes(k.replace(/[LR]$/, "")) : k[0] !== "_") delete d[k]; }
+      const other = k => S.one && /[LR]$/.test(k) && (k[0] === "_" ? k.slice(-1) !== mside(S.sel) : k.slice(-1) !== S.sel.slice(-1));   // one side only: the other stays
+      for (const k of Object.keys(d)) if (own ? own.includes(k.replace(/[LR]$/, "")) && !other(k) : k[0] !== "_") delete d[k]; }
     clean(); applyFix(); scanTimeline(); show(S.t); status(); renderCtl(); }
   if (act === "rall"){ if (!confirm("לאפס את כל התיקונים בתרגיל הזה?")) return; pushUndo(); S.fix = {}; applyFix(); scanTimeline(); show(S.t); status(); renderCtl(); }
   if (act === "save") save();

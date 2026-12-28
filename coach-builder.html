@@ -3015,7 +3015,7 @@ function lerpKeys0(a,b,t){const o={};
         // landing / lifting off: the contact holds until the hand or foot really leaves and starts only when it arrives
         else if(!p!==!q) o._lf=(o._lf||[]).concat([[m,!!q]]);}continue;}
     if(n==="_hy"){o._hy=(x||0)+((y||0)-(x||0))*t;continue;}
-    if(!x||!y||!Array.isArray(x)){o[n]=x;continue;}o[n]=x.map((q,i)=>q+(y[i]-q)*t);}
+    if(!x||!y||!Array.isArray(x)){o[n]=x;continue;}o[n]=(y.length>x.length?y:x).map((_,i)=>(x[i]||0)+((y[i]||0)-(x[i]||0))*t);}
   // the body turning over (skin the cat, inverting under the bar): the hips go around the shoulders instead of
   // straight through them, which would collapse the trunk and flip it in one frame
   if(a.neck&&b.neck&&a.pelv&&b.pelv){const va=sub3(a.pelv,a.neck),vb=sub3(b.pelv,b.neck),la=Math.hypot(...va),lb=Math.hypot(...vb);
@@ -3912,8 +3912,12 @@ function poseModel(Mo,k,cfg){
           const phi=Math.atan2(aw.dot(new T.Vector3().crossVectors(Np,ip)),Np.dot(ip))*Math.min(1,(il-0.35)/0.25);
           Qh2=Wl.clone().multiply(new T.Quaternion().setFromAxisAngle(ax,phi));
           W[L[1]+s]=Wl.clone().multiply(new T.Quaternion().setFromAxisAngle(ax,Math.max(-1.66,Math.min(1.66,phi*0.5))));}}
-      // wrist bend set in the animation editor (_wL / _wR = [bend toward the palm(+) / back(-), sideways] degrees)
-      const wb=k["_w"+s];if(wb&&(wb[0]||wb[1])){const A=r.Wp.clone().sub(r.E).normalize(),N=v(HAND_N[s]).applyQuaternion(Qh2).normalize();
+      // wrist set in the animation editor (_wL / _wR = [bend toward the palm(+) / back(-), sideways, turn] degrees);
+      // the turn (from an earlier version of the editor; now kept in _jp) is the forearm's: the hand turns about it, the forearm takes half
+      const wb=k["_w"+s];
+      if(wb&&wb[2]){const A=r.Wp.clone().sub(r.E).normalize(),a=(s==="L"?-1:1)*wb[2]*Math.PI/180;
+        Qh2=new T.Quaternion().setFromAxisAngle(A,a).multiply(Qh2);W[L[1]+s]=new T.Quaternion().setFromAxisAngle(A,a*0.5).multiply(W[L[1]+s]);}
+      if(wb&&(wb[0]||wb[1])){const A=r.Wp.clone().sub(r.E).normalize(),N=v(HAND_N[s]).applyQuaternion(Qh2).normalize();
         const fx=new T.Vector3().crossVectors(A,N).normalize();
         Qh2=new T.Quaternion().setFromAxisAngle(N,(s==="L"?1:-1)*(wb[1]||0)*Math.PI/180).multiply(new T.Quaternion().setFromAxisAngle(fx,(wb[0]||0)*Math.PI/180)).multiply(Qh2);}
       // forearm turned in the animation editor (_jp = pronation + / supination -, degrees): the hand takes all of it, the forearm half
@@ -4286,13 +4290,13 @@ function build(host,frames,opt){opt=opt||{};
   const applyFix=()=>{if(!opt.fix) return;const F=opt.fix.k||{};let hy=false;
     for(const i in F){const k=keys[+i];if(!k) continue;KEY0.set(k,keys0[+i]);for(const n in F[i]){const d=F[i][n];
       if(n==="_hy"){k._hy=d;hy=true;continue;}
-      if(/^_(w|j[a-z])[LR]$/.test(n)){k[n]=[(d[0]||0),(d[1]||0)];hy=true;continue;}const p=k[n];if(!p||!Array.isArray(p)) continue;
+      if(/^_(w|j[a-z])[LR]$/.test(n)){k[n]=[(d[0]||0),(d[1]||0)];if(n[1]==="w") k[n][2]=d[2]||0;hy=true;continue;}const p=k[n];if(!p||!Array.isArray(p)) continue;
       // a hand / foot resting on something carries its contact point along
       // (raised off the floor or the box, it lets go of it)
       if(k._c&&/^(wr|ft)[LR]$/.test(n)) for(const m of [(n[0]==="w"?"h":"f")+n[2]]){const c=k._c[m];if(c&&c.t==="flat"&&d[1]>2){k._c[m]=null;if(k._cw) k._cw[["hL","hR","fL","fR"].indexOf(m)]=0;continue;}
         if(c&&c.p&&Math.hypot(c.p[0]-p[0],c.p[1]-p[1],c.p[2]-p[2])<16) c.p=c.p.map((z,j)=>z+d[j]);}
       k[n]=[p[0]+d[0],p[1]+d[1],p[2]+d[2]];}}
-    if(hy||(opt.fix.m&&/"_(hy|(w|j[a-z])[LR])"/.test(JSON.stringify(opt.fix.m)))) keys.forEach(k=>{if(k._hy==null) k._hy=0;for(const j of ["_w","_jp","_ja","_jg","_js","_jr","_jl"]) for(const q of ["L","R"]) if(!k[j+q]) k[j+q]=[0,0];});};
+    if(hy||(opt.fix.m&&/"_(hy|(w|j[a-z])[LR])"/.test(JSON.stringify(opt.fix.m)))) keys.forEach(k=>{if(k._hy==null) k._hy=0;for(const j of ["_w","_jp","_ja","_jg","_js","_jr","_jl"]) for(const q of ["L","R"]) if(!k[j+q]) k[j+q]=j==="_w"?[0,0,0]:[0,0];});};
   applyFix();
   const cyl=new T.CylinderGeometry(1,1,1,14), sph=new T.SphereGeometry(1,16,12), tor=new T.TorusGeometry(6.5,1.6,10,24);
   const V=p=>new T.Vector3(p[0],p[1],p[2]);
@@ -5442,7 +5446,7 @@ function inDay(id){ const d = curDay(); return d ? d.items.some(it => it.x === i
 function card(e){
   const on = inDay(e.id);
   return `<li><div class="ex${on?" on":""}${e.own?" sw":""}">${e.own?`<button type="button" class="swdel" data-act="askdelown" data-id="${esc(e.id)}" aria-label="מחק את ${esc(e.he)}">מחק</button>`:""}<button type="button" class="exb${e.own?"":" hasth"}" data-act="info" data-id="${esc(e.id)}">
-    ${e.own?"":`<img class="exth" src="ex/${esc(e.id)}.webp?v=13" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('hasth');this.remove()">`}<span class="exx"><span class="exl"><span class="exn fit1">${esc(e.he)}</span>${e.en?`<bdi class="exe exi" dir="ltr">${esc(e.en)}</bdi>`:""}</span>
+    ${e.own?"":`<img class="exth" src="ex/${esc(e.id)}.webp?v=14" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('hasth');this.remove()">`}<span class="exx"><span class="exl"><span class="exn fit1">${esc(e.he)}</span>${e.en?`<bdi class="exe exi" dir="ltr">${esc(e.en)}</bdi>`:""}</span>
     ${e.cue?`<span class="exc">${esc(e.cue)}</span>`:""}
     <span class="exm">${e.own?`<span class="tag own">שלי</span>${simOf(e).length?`<span class="tag dup">כפול?</span>`:""}`:""}<span class="more">הסבר והדמיה ›</span></span></span></button>
     <button type="button" class="plus" data-act="toggle" data-id="${esc(e.id)}" aria-pressed="${on}" aria-label="${on?"הסר מהתוכנית":"הוסף לתוכנית"}: ${esc(e.he)}">${on?"✓":"+"}</button></div></li>`;
@@ -5452,7 +5456,7 @@ function card(e){
 function tile(e){
   const on = inDay(e.id), dup = e.own && simOf(e).length;
   return `<li><div class="tile${on?" on":""}"><button type="button" class="tlb" data-act="info" data-id="${esc(e.id)}" aria-label="${esc(e.he)}">
-    <span class="tlim">${e.own?`<b aria-hidden="true">${esc(String(e.he||"?").trim().charAt(0))}</b>`:`<img src="ex/${esc(e.id)}.webp?v=13" alt="" loading="lazy" decoding="async" onerror="this.remove()">`}</span>
+    <span class="tlim">${e.own?`<b aria-hidden="true">${esc(String(e.he||"?").trim().charAt(0))}</b>`:`<img src="ex/${esc(e.id)}.webp?v=14" alt="" loading="lazy" decoding="async" onerror="this.remove()">`}</span>
     <span class="tln"><i aria-hidden="true"></i>${esc(e.he)}</span>${e.own?`<span class="tlt"><span class="tag own">שלי</span>${dup?`<span class="tag dup">כפול?</span>`:""}</span>`:""}</button>
     <button type="button" class="tlp" data-act="toggle" data-id="${esc(e.id)}" aria-pressed="${on}" aria-label="${on?"הסר מהתוכנית":"הוסף לתוכנית"}: ${esc(e.he)}">${on?"✓":"+"}</button></div></li>`;
 }
@@ -5972,7 +5976,7 @@ function itemRow(it,i,list,x={}){
   const n = list.length, r = rank(it);
   const e = BYID[it.x] || {he:it.he||"תרגיל שנמחק", en:"", lvl:1};
   return `<li class="it sw${it.done?" done":""}${OPENIT.has(it)?"":" fold"}${x.cls||""}" data-i="${i}">${x.tail||""}<button type="button" class="swdel" data-act="rm" data-i="${i}" aria-label="מחק את ${esc(e.he)}">מחק</button><div class="swl"><button type="button" class="swmv" data-act="itmove" data-i="${i}">העבר</button><button type="button" class="swcp" data-act="itcopy" data-i="${i}">העתק</button></div>
-    <div class="ith" data-act="itfold" data-i="${i}" role="button" aria-expanded="${OPENIT.has(it)?"true":"false"}" aria-label="סטים, חזרות ומשקל"><span class="itn" data-act="info" data-id="${esc(it.x)}" role="button" aria-label="פתיחת התרגיל ${esc(e.he)}">${i+1}</span><span class="itt"><span class="itlink"><span class="fit1">${esc(e.he)}</span></span><span class="itbtns"><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}" aria-label="נעשה היום">${it.plan?"✓ ":""}היום</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}" aria-label="עשינו היום">${it.done?"✓ ":""}בוצע</button></span></span><span class="itthw">${e.own||!e.id?`<span class="itth"></span>`:`<img class="itth" draggable="false" data-act="info" data-id="${esc(it.x)}" src="ex/${esc(e.id)}.webp?v=13" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'itth'}))">`}</span></div>
+    <div class="ith" data-act="itfold" data-i="${i}" role="button" aria-expanded="${OPENIT.has(it)?"true":"false"}" aria-label="סטים, חזרות ומשקל"><span class="itn" data-act="info" data-id="${esc(it.x)}" role="button" aria-label="פתיחת התרגיל ${esc(e.he)}">${i+1}</span><span class="itt"><span class="itlink"><span class="fit1">${esc(e.he)}</span></span><span class="itbtns"><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}" aria-label="נעשה היום">${it.plan?"✓ ":""}היום</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}" aria-label="עשינו היום">${it.done?"✓ ":""}בוצע</button></span></span><span class="itthw">${e.own||!e.id?`<span class="itth"></span>`:`<img class="itth" draggable="false" data-act="info" data-id="${esc(it.x)}" src="ex/${esc(e.id)}.webp?v=14" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'itth'}))">`}</span></div>
     <div class="sets">
       <div class="shead${isSec(it)&&!isTL(it)?" stm":""}"><span>סט</span><span>${isTL(it)?"זמן (דק')":`<button type="button" class="sunit" data-act="sunit" data-i="${i}" aria-label="החלפה בין חזרות לשניות">${isSec(it)?"שניות":"חזרות"}<i aria-hidden="true">⇅</i></button>`}</span><span>${isTL(it)?"רמה":"משקל (ק\"ג)"}</span></div>
       ${setsArr(it).map((x,si) => `<div class="srow${it.sets.length>1?" sw":""}${isSec(it)&&!isTL(it)?" stm":""}"><span class="snum">${si+1}</span>
@@ -7615,7 +7619,7 @@ document.addEventListener("click", ev => {
     case "easier": swap(+b.dataset.i, -1); break;
     case "sspick": { const L = curDay().items, a = L[+b.dataset.a]; if (!a) break;
         const nx = b.dataset.b !== "" ? +b.dataset.b : -1, row = j => { const it = L[j], e = BYID[it.x] || {he:it.he||""}, G = GROUPS.find(g => g.k === areaOf(it));
-          return `<button type="button" class="sspk${j === nx ? " nx" : ""}" data-act="sslink" data-a="${b.dataset.a}" data-b="${j}">${e.id && !e.own ? `<img src="ex/${esc(e.id)}.webp?v=13" alt="" loading="lazy">` : `<span></span>`}<span><b>${esc(e.he)}</b><small>${G ? esc(G.he) : "אחר"}</small></span></button>`; };
+          return `<button type="button" class="sspk${j === nx ? " nx" : ""}" data-act="sslink" data-a="${b.dataset.a}" data-b="${j}">${e.id && !e.own ? `<img src="ex/${esc(e.id)}.webp?v=14" alt="" loading="lazy">` : `<span></span>`}<span><b>${esc(e.he)}</b><small>${G ? esc(G.he) : "אחר"}</small></span></button>`; };
         const js = L.map((_, j) => j).filter(j => j !== +b.dataset.a && (!a.ss || L[j].ss !== a.ss)).sort((x, y) => (y === nx) - (x === nx));
         openModal(`<h2>סופרסט עם…</h2><div class="sspl">${js.map(row).join("") || `<p>אין עוד תרגילים ביום הזה</p>`}</div><div class="macts"><button type="button" class="ghost" data-act="cancel">ביטול</button></div>`); break; }
     case "sslink": { const L = curDay().items, a = L[+b.dataset.a], c = L[+b.dataset.b]; if (a && c && a !== c){
@@ -7779,7 +7783,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798484106";
+const APPV = "1798484179";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
