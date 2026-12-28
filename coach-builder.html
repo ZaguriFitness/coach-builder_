@@ -1058,7 +1058,7 @@ html[data-lang="en"] .gbackb svg,html[data-lang="en"] .stn + i{transform:scaleX(
 /* the opening backdrop, as in Calisthenics: deep night with a blue glow behind the figure, the logo faint in the dark */
 #splash{background:radial-gradient(90% 55% at 50% 40%,rgba(47,108,255,.17),transparent 62%),radial-gradient(70% 38% at 50% 86%,rgba(255,236,214,.06),transparent 70%),linear-gradient(180deg,#0b0d14 0%,#05060a 55%,#030304 100%)}
 /* the coach chose: the ZF stands out in the empty top, behind the app's name (above the 3D scene, faded out before the figure; the edges of the picture faded too) */
-.spwm{position:absolute;inset:0;z-index:1;pointer-events:none;background:url(icons/bg-f4.webp) 50% 0/auto 52% no-repeat;opacity:.4;mix-blend-mode:screen;filter:brightness(1.7) contrast(1.15);
+.spwm{position:absolute;inset:0;z-index:1;pointer-events:none;background:url(icons/bg-f5.webp) 50% 0/auto 52% no-repeat;opacity:.4;mix-blend-mode:screen;filter:brightness(1.7) contrast(1.15);
   -webkit-mask:radial-gradient(62% 27% at 50% 21%,#000 55%,transparent);mask:radial-gradient(62% 27% at 50% 21%,#000 55%,transparent)}
 /* a band of light sweeps across the app's name, again and again */
 .spbrand b{background:linear-gradient(105deg,transparent 41%,rgba(90,165,255,.95) 46.5%,#fff 50%,rgba(90,165,255,.95) 53.5%,transparent 59%) no-repeat,linear-gradient(180deg,#fff 20%,#9fc4ff);
@@ -1153,7 +1153,7 @@ body[data-v="ana"]{overflow:hidden}
 #panel .items>.gh.open+li.it,#panel .items>.gh.open+li.gnone{margin-top:2px}
 #panel .items>li.it:has(+li.gh),#panel .items>li.gnone{margin-bottom:10px}
 /* the metal F behind the app (the opening screen covers it) */
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("icons/bg-f4.webp") center 40%/cover no-repeat;opacity:.07;filter:grayscale(1)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("icons/bg-f5.webp") center 40%/cover no-repeat;opacity:.07;filter:grayscale(1)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body::before{opacity:.32}}
 :root[data-theme="dark"] body::before{opacity:.32}
 /* glass: the cards are see-through (blurred) so the background shows through them */
@@ -1161,7 +1161,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--rf-top:rgba(46,46,54,.36);--rf-bot:rgba(16,16,20,.3)}}
 :root[data-theme="dark"]{--rf-top:rgba(46,46,54,.36);--rf-bot:rgba(16,16,20,.3)}
 .subtile,.ex,.tcard,.it,.ghb,.plan,.pgc{-webkit-backdrop-filter:none;backdrop-filter:none}
-@media (max-width:979px){.panel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url("icons/bg-f4.webp") center 40%/cover no-repeat;opacity:.12;filter:grayscale(1)}}
+@media (max-width:979px){.panel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url("icons/bg-f5.webp") center 40%/cover no-repeat;opacity:.12;filter:grayscale(1)}}
 @media (max-width:979px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) .panel::before{opacity:.5}}
 @media (max-width:979px){:root[data-theme="dark"] .panel::before{opacity:.5}}
 body::before{opacity:.12}
@@ -2114,11 +2114,26 @@ ZP.ohp=e=>{const n=e.en,eq=e.eq;
   if(/landmine/i.test(n)){const base=/kneeling/i.test(n)?LUNGE_B:ZST;
     return [zA(base,zShd(base),[0.3,1],{pr:p}),zA(base,add(zS(base),53,-38),[0,1],{pr:p,label:"לחיצה קדימה ולמעלה"})];}
   if(/z press/i.test(n)){const s=SIT({});return [zA(s,zShd(s),[0.3,1],{pr:p}),zA(s,zOver(s),[0,1],{pr:p})];}
+  if(eq==="db"&&!/machine|arnold|neutral|hammer|single-arm|one-arm|alternating|push press|cuban/i.test(n)){const B=/seated/i.test(n)?ZSEAT({}):ZST;
+    return ZOHP_DB([zA(B,zShd(B),[0.3,1],{pr:p}),zA(B,zOver(B),[0,1],{pr:p})]);}
   if(/seated|machine/i.test(n)){const a=ZSEAT({}),b=ZSEAT({});return [zA(a,zShd(a),[0.3,1],{pr:p}),zA(b,zOver(b),[0,1],{pr:p})];}
   if(/push press/i.test(n)){const d={H:[70,140],t:-84,L:[84,200],kb:[1,-0.3],g:1};
     return [zA(ZST,zShd(ZST),[0.3,1],{pr:p,label:"עמידת רק"}),zA(d,zShd(d),[0.3,1],{pr:p,label:"כפיפה קצרה"}),zA(ZST,zOver(ZST),[0,1],{pr:p,label:"דחיפה מעל הראש"})];}
   return [zA(ZST,zShd(ZST),[0.3,1],{pr:p}),zA(ZST,zOver(ZST),[0,1],{pr:p})];
 };
+// dumbbell shoulder press (the coach asked): it starts with the hands a little above the shoulders, the elbows out to
+// the sides (a touch forward) under the wrists, the forearms upright; the palms face forward in a fist the whole way
+// (no turn of the hands or the weights), and the press goes straight up until the arms are nearly straight overhead
+function ZOHP_DB(fr){const raw=fr.map(f=>({kind:"raw",K:zkeys(f),g:true,props3d:[],flat:f}));
+  const K0=raw[0].K,fw=Math.sign((K0.knL[0]-K0.pelv[0])||1),a=27,b=25;
+  for(const [s,sg] of [["L",1],["R",-1]]){const K=raw[0].K,sh=K["sh"+s];
+    const d=[fw*0.6,-0.1,sg*0.9],dl=Math.hypot(...d),el=[0,1,2].map(i=>sh[i]+d[i]/dl*a);
+    K["el"+s]=el;K["wr"+s]=[el[0],el[1]+b,el[2]];
+    const T=raw[1].K,st=T["sh"+s],wr=[st[0]+fw*7,st[1]+49,sg*15];T["wr"+s]=wr;
+    const dv=[wr[0]-st[0],wr[1]-st[1],wr[2]-st[2]],L=Math.hypot(...dv),dir=dv.map(v=>v/L),x=(L*L+a*a-b*b)/(2*L),hb=Math.sqrt(Math.max(0,a*a-x*x));
+    let pp=[0,0,sg];const dp=pp[0]*dir[0]+pp[1]*dir[1]+pp[2]*dir[2];pp=pp.map((v,i)=>v-dp*dir[i]);const pl=Math.hypot(...pp);pp=pp.map(v=>v/pl);
+    T["el"+s]=[0,1,2].map(i=>st[i]+dir[i]*x+pp[i]*hb);}
+  return raw;}
 ZP.fraise=e=>{if(/prone/i.test(e.en)){const b={H:[60,138],t:-38,L:[22,198],kb:[1,0.1],g:1,pr:[]},s=zS(b);
     return ZRAW_PADDED([zA(b,[s[0]+2,s[1]+52],[0,1],{pr:[ZW()]}),zA(b,add(s,53,-32),[0,1],{pr:[ZW()],label:"ידיים קדימה בקו הגוף"})]);}
   const p=e.eq==="cb"||e.eq==="bd"?[ZC([82,200])]:[ZW()],B=/seated/i.test(e.en)?ZSEAT({A:null}):ZST;
@@ -3876,7 +3891,7 @@ function poseModel(Mo,k,cfg){
         // forward when sitting or standing, the handles in one line across the shoulders and the plates out to the
         // sides (not the hammer grip with the plates toward the face)
         if(cfg.press){const dn=wpos("root").sub(wpos("neck")).normalize(),ac=wpos("uarmR").sub(wpos("uarmL")).normalize();
-          const fw=new T.Vector3().crossVectors(dn,ac).normalize();inw.copy(dn).add(fw).normalize();}
+          const fw=new T.Vector3().crossVectors(dn,ac).normalize();inw.copy(cfg.press==="ohp"?fw:dn.add(fw)).normalize();}
         const ip=inw.addScaledVector(aw,-inw.dot(aw)),il=cfg.fly?1:ip.length();
         if(il>0.35){ip.normalize();const Np=v(HAND_N[s]).applyQuaternion(Wl);Np.addScaledVector(aw,-Np.dot(aw)).normalize();
           const phi=Math.atan2(aw.dot(new T.Vector3().crossVectors(Np,ip)),Np.dot(ip))*Math.min(1,(il-0.35)/0.25);
@@ -4270,7 +4285,7 @@ function build(host,frames,opt){opt=opt||{};
   let mCfg=null;
   if(opt.model){try{Mo=makeModel(opt.model,opt.act||new Float32Array(32),opt.drawn,false);
     // chest presses, push-ups and flys: the chest muscle follows the arm forward (not for arms overhead)
-    if(Mo.uPecF) Mo.uPecF.value=/bench press|chest press|floor press|dumbbell press|squeeze press|svend|push-up|\bfly\b|crossover|pec deck/i.test(opt.en||"")&&!/overhead|shoulder|military|arnold|landmine|pike|handstand/i.test(opt.en||"")?1:0;scene.add(Mo.grp);mCfg=modelCfg(frames,keys,opt.model);if(/^(bb|db|kb)$/.test(opt.eq||"")) mCfg.grip=true;if(opt.eq==="bb") mCfg.bar=true;if(opt.eq==="db"&&/\bfly\b/i.test(opt.en||"")&&!/reverse|rear|cable|band|machine|pec deck/i.test(opt.en||"")) mCfg.fly=true;if((opt.eq==="db"||/dumbbell/i.test(opt.en||""))&&/press/i.test(opt.en||"")&&!/neutral|hammer|squeeze|close|tate|svend|arnold|landmine|clean|devil/i.test(opt.en||"")) mCfg.press=true;
+    if(Mo.uPecF) Mo.uPecF.value=/bench press|chest press|floor press|dumbbell press|squeeze press|svend|push-up|\bfly\b|crossover|pec deck/i.test(opt.en||"")&&!/overhead|shoulder|military|arnold|landmine|pike|handstand/i.test(opt.en||"")?1:0;scene.add(Mo.grp);mCfg=modelCfg(frames,keys,opt.model);if(/^(bb|db|kb)$/.test(opt.eq||"")) mCfg.grip=true;if(opt.eq==="bb") mCfg.bar=true;if(opt.eq==="db"&&/\bfly\b/i.test(opt.en||"")&&!/reverse|rear|cable|band|machine|pec deck/i.test(opt.en||"")) mCfg.fly=true;if((opt.eq==="db"||/dumbbell/i.test(opt.en||""))&&/press/i.test(opt.en||"")&&!/neutral|hammer|squeeze|close|tate|svend|arnold|landmine|clean|devil/i.test(opt.en||"")) mCfg.press=/shoulder|overhead|military|standing dumbbell press|to press|cuban/i.test(opt.en||"")?"ohp":true;
     for(const s of segs) s.m.visible=false;for(const n in joints) joints[n].m.visible=false;head.visible=false;}catch(e){Mo=null;}}
   // equipment
   const GY=ILLV.GY, dyn=[], seen=new Set();
@@ -4686,7 +4701,7 @@ function build(host,frames,opt){opt=opt||{};
       show(sec){playing=false;cancelAnimationFrame(raf);const f=frameAt(sec);if(Mo)Mo.uTime.value=sec;pose(f);renderer.render(scene,cam);return f;},
       render(){renderer.render(scene,cam);},cam3(){return {az,el,dist,ctr};},setCam(a,e,d){if(a!=null) az=a;if(e!=null) el=e;if(d!=null) dist=d;camUpdate();},
       setFix(f){opt.fix=f;keys.splice(0,keys.length,...keys0.map(k=>JSON.parse(JSON.stringify(k))));applyFix();
-        if(Mo&&opt.model){mCfg=modelCfg(frames,keys,opt.model);if(/^(bb|db|kb)$/.test(opt.eq||"")) mCfg.grip=true;if(opt.eq==="bb") mCfg.bar=true;if(opt.eq==="db"&&/\bfly\b/i.test(opt.en||"")&&!/reverse|rear|cable|band|machine|pec deck/i.test(opt.en||"")) mCfg.fly=true;if((opt.eq==="db"||/dumbbell/i.test(opt.en||""))&&/press/i.test(opt.en||"")&&!/neutral|hammer|squeeze|close|tate|svend|arnold|landmine|clean|devil/i.test(opt.en||"")) mCfg.press=true;}}},
+        if(Mo&&opt.model){mCfg=modelCfg(frames,keys,opt.model);if(/^(bb|db|kb)$/.test(opt.eq||"")) mCfg.grip=true;if(opt.eq==="bb") mCfg.bar=true;if(opt.eq==="db"&&/\bfly\b/i.test(opt.en||"")&&!/reverse|rear|cable|band|machine|pec deck/i.test(opt.en||"")) mCfg.fly=true;if((opt.eq==="db"||/dumbbell/i.test(opt.en||""))&&/press/i.test(opt.en||"")&&!/neutral|hammer|squeeze|close|tate|svend|arnold|landmine|clean|devil/i.test(opt.en||"")) mCfg.press=/shoulder|overhead|military|standing dumbbell press|to press|cuban/i.test(opt.en||"")?"ohp":true;}}},
     // for tests: show one moment of the timeline from a chosen angle
     shot(sec,a,e){playing=false;cancelAnimationFrame(raf);if(a!=null){az=a;el=e;camUpdate();}pose(frameAt(sec));renderer.render(scene,cam);return cv.toDataURL("image/png");},
     // for tests: the model's elbow angles (degrees, 180 = straight) at one moment
