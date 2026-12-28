@@ -1058,7 +1058,7 @@ html[data-lang="en"] .gbackb svg,html[data-lang="en"] .stn + i{transform:scaleX(
 /* the opening backdrop, as in Calisthenics: deep night with a blue glow behind the figure, the logo faint in the dark */
 #splash{background:radial-gradient(90% 55% at 50% 40%,rgba(47,108,255,.17),transparent 62%),radial-gradient(70% 38% at 50% 86%,rgba(255,236,214,.06),transparent 70%),linear-gradient(180deg,#0b0d14 0%,#05060a 55%,#030304 100%)}
 /* the coach chose: the ZF stands out in the empty top, behind the app's name (above the 3D scene, faded out before the figure; the edges of the picture faded too) */
-.spwm{position:absolute;inset:0;z-index:1;pointer-events:none;background:url(icons/bg-f5.webp) 50% 0/auto 52% no-repeat;opacity:.4;mix-blend-mode:screen;filter:brightness(1.7) contrast(1.15);
+.spwm{position:absolute;inset:0;z-index:1;pointer-events:none;background:url(icons/bg-f.webp) 50% 0/auto 52% no-repeat;opacity:.4;mix-blend-mode:screen;filter:brightness(1.7) contrast(1.15);
   -webkit-mask:radial-gradient(62% 27% at 50% 21%,#000 55%,transparent);mask:radial-gradient(62% 27% at 50% 21%,#000 55%,transparent)}
 /* a band of light sweeps across the app's name, again and again */
 .spbrand b{background:linear-gradient(105deg,transparent 41%,rgba(90,165,255,.95) 46.5%,#fff 50%,rgba(90,165,255,.95) 53.5%,transparent 59%) no-repeat,linear-gradient(180deg,#fff 20%,#9fc4ff);
@@ -1153,7 +1153,7 @@ body[data-v="ana"]{overflow:hidden}
 #panel .items>.gh.open+li.it,#panel .items>.gh.open+li.gnone{margin-top:2px}
 #panel .items>li.it:has(+li.gh),#panel .items>li.gnone{margin-bottom:10px}
 /* the metal F behind the app (the opening screen covers it) */
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("icons/bg-f5.webp") center 40%/cover no-repeat;opacity:.07;filter:grayscale(1)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("icons/bg-f.webp") center 40%/cover no-repeat;opacity:.07;filter:grayscale(1)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body::before{opacity:.32}}
 :root[data-theme="dark"] body::before{opacity:.32}
 /* glass: the cards are see-through (blurred) so the background shows through them */
@@ -1161,7 +1161,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--rf-top:rgba(46,46,54,.36);--rf-bot:rgba(16,16,20,.3)}}
 :root[data-theme="dark"]{--rf-top:rgba(46,46,54,.36);--rf-bot:rgba(16,16,20,.3)}
 .subtile,.ex,.tcard,.it,.ghb,.plan,.pgc{-webkit-backdrop-filter:none;backdrop-filter:none}
-@media (max-width:979px){.panel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url("icons/bg-f5.webp") center 40%/cover no-repeat;opacity:.12;filter:grayscale(1)}}
+@media (max-width:979px){.panel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url("icons/bg-f.webp") center 40%/cover no-repeat;opacity:.12;filter:grayscale(1)}}
 @media (max-width:979px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) .panel::before{opacity:.5}}
 @media (max-width:979px){:root[data-theme="dark"] .panel::before{opacity:.5}}
 body::before{opacity:.12}
@@ -7727,7 +7727,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798482514";
+const APPV = "1798482520";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
