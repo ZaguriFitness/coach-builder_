@@ -929,8 +929,7 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
   clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(180deg,rgba(150,175,230,.38),rgba(150,175,230,.08))}
 .list.hrow>li:has(.tile.on){background:var(--accent)}
 .list.hrow>li.hgap{visibility:hidden}
-/* the flower of four: the sides half a step down, the last one right under the middle one */
-.list.hrow.fl1>li:not(:nth-child(2)){translate:0 calc(50% + 2px)}
+/* four: three in one straight row (the first in the middle, its sides level with it), the last right under the middle one */
 .list.hrow.fl2>li{translate:0 calc(23% + 1px)}
 .hexg.flw{padding-bottom:18%}
 /* own exercises in the honeycomb: the letter smaller and the "שלי" / "כפול?" tags just under it, in the wide middle of the hexagon (not cut by its lower sides) */
@@ -7713,7 +7712,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798482012";
+const APPV = "1798482064";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
