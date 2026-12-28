@@ -63,7 +63,7 @@ const css = `
 #ae .pill{background:rgba(15,17,23,.85);border:1px solid #2a3042;border-radius:999px;padding:5px 11px;font-size:.82rem;font-weight:700;backdrop-filter:blur(6px)}
 #ae .pill.key{border-color:#4d7cff;color:#cfe0ff}#ae .pill.mid{border-color:#a78bfa;color:#e2d8ff}
 #ae .pill.hit{border-color:#ff5a6a;color:#ffc2c8;background:rgba(58,18,24,.9)}
-#ae .vp .views{position:absolute;bottom:10px;left:10px;display:flex;gap:6px}
+#ae .views{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto}
 #ae #aeLbls{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #ae .vp .lbl{position:absolute;pointer-events:none;transform:translate(-50%,-150%);font-size:.7rem;font-weight:700;background:rgba(10,12,16,.8);padding:2px 6px;border-radius:6px;white-space:nowrap}
 #ae .tl{grid-area:tl;border-top:1px solid #1e2230;background:#0f1117;padding:8px 12px 10px;display:grid;gap:6px}
@@ -98,7 +98,7 @@ const css = `
 #ae .mbar{display:none}
 #ae .drawer-x{display:none}
 @media (max-width:900px){
-  #ae{grid-template-columns:1fr;grid-template-rows:auto 42dvh auto minmax(0,1fr);grid-template-areas:"hd" "vp" "tl" "pn";overflow:hidden;height:100dvh;position:fixed}
+  #ae{grid-template-columns:1fr;grid-template-rows:auto 50dvh auto minmax(0,1fr);grid-template-areas:"hd" "vp" "tl" "pn";overflow:hidden;height:100dvh;position:fixed}
   #ae .pn{overflow:auto!important;padding:10px 10px 30px;gap:10px}
   #ae .tl{padding:6px 10px 8px;gap:4px}
   #ae .tl canvas{height:46px}
@@ -107,7 +107,7 @@ const css = `
   #ae .tl .time{min-width:0;font-size:.75rem}
   #ae .jgrid{display:flex;overflow-x:auto;gap:6px;padding-bottom:4px}
   #ae .jb{flex:none}
-  #ae .vp .views{left:6px;bottom:6px;gap:4px}
+  #ae .views{gap:4px}
   #ae .hd .st{display:none}
   #ae .hd .cur{flex-basis:100%;order:-1}
   #ae .hd .cur small{display:none}
@@ -120,7 +120,7 @@ const css = `
   #ae .pn{border:0}
 }
 /* in place: inside the exercise's window, on its own animation */
-#ae.inl{position:relative;inset:auto;z-index:1;height:100%;overflow:hidden;background:none;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto minmax(150px,37%);grid-template-areas:"hd" "vp" "tl" "pn"}
+#ae.inl{position:relative;inset:auto;z-index:1;height:100%;overflow:hidden;background:none;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto minmax(130px,27%);grid-template-areas:"hd" "vp" "tl" "pn"}
 #ae.inl .hd{display:flex;flex-wrap:nowrap;padding:8px 10px;gap:6px;background:none}
 #ae.inl :is(.hd h1,.hd .cur,.hd .mbar,.hd [data-a=vid],.hd [data-a=export],.ls,.tl .leg,.tl [data-a=phit],.tl [data-a=nhit],.tl [data-a=back],.tl [data-a=fwd],.what,.hitsec,.views [data-a=top]){display:none}
 #ae.inl .hd .st{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;order:3;text-align:center}
@@ -250,7 +250,9 @@ root.innerHTML = `
   <div class="host" id="aeHost"></div>
   <div id="aeLbls"></div>
   <div class="aetag" id="aeTag"></div>
-  <div class="views">
+</div>
+<div class="tl">
+  <div class="views row">
     <button class="btn sm" data-a="rotL">⟲ 90°</button>
     <button class="btn sm" data-a="rotR">90° ⟳</button>
     <button class="btn sm" data-a="top">מלמעלה</button>
@@ -258,8 +260,6 @@ root.innerHTML = `
     <button class="btn sm" data-a="zout">－</button>
     <button class="btn sm" data-a="lbl" id="aeLblBtn">שמות מפרקים</button>
   </div>
-</div>
-<div class="tl">
   <div class="row">
     <button class="btn sm" data-a="play" id="aePlay">▶ הפעלה</button>
     <button class="btn sm" data-a="pkey">⏮ תנוחה קודמת</button>
