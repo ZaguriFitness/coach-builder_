@@ -1062,7 +1062,7 @@ html[data-lang="en"] .gbackb svg,html[data-lang="en"] .stn + i{transform:scaleX(
 /* the opening backdrop, as in Calisthenics: deep night with a blue glow behind the figure, the logo faint in the dark */
 #splash{background:radial-gradient(90% 55% at 50% 40%,rgba(47,108,255,.17),transparent 62%),radial-gradient(70% 38% at 50% 86%,rgba(255,236,214,.06),transparent 70%),linear-gradient(180deg,#0b0d14 0%,#05060a 55%,#030304 100%)}
 /* the coach chose: the ZF stands out in the empty top, behind the app's name (above the 3D scene, faded out before the figure; the edges of the picture faded too) */
-.spwm{position:absolute;inset:0;z-index:1;pointer-events:none;background:url(icons/bg-f.webp) 50% 0/auto 52% no-repeat;opacity:.4;mix-blend-mode:screen;filter:brightness(1.7) contrast(1.15);
+.spwm{position:absolute;inset:0;z-index:1;pointer-events:none;background:url(icons/bg-f6.webp) 50% 0/auto 52% no-repeat;opacity:.4;mix-blend-mode:screen;filter:brightness(1.7) contrast(1.15);
   -webkit-mask:radial-gradient(62% 27% at 50% 21%,#000 55%,transparent);mask:radial-gradient(62% 27% at 50% 21%,#000 55%,transparent)}
 /* a band of light sweeps across the app's name, again and again */
 .spbrand b{background:linear-gradient(105deg,transparent 41%,rgba(90,165,255,.95) 46.5%,#fff 50%,rgba(90,165,255,.95) 53.5%,transparent 59%) no-repeat,linear-gradient(180deg,#fff 20%,#9fc4ff);
@@ -1157,7 +1157,7 @@ body[data-v="ana"]{overflow:hidden}
 #panel .items>.gh.open+li.it,#panel .items>.gh.open+li.gnone{margin-top:2px}
 #panel .items>li.it:has(+li.gh),#panel .items>li.gnone{margin-bottom:10px}
 /* the metal F behind the app (the opening screen covers it) */
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("icons/bg-f.webp") center 40%/cover no-repeat;opacity:.07;filter:grayscale(1)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("icons/bg-f6.webp") center 40%/cover no-repeat;opacity:.07;filter:grayscale(1)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body::before{opacity:.32}}
 :root[data-theme="dark"] body::before{opacity:.32}
 /* glass: the cards are see-through (blurred) so the background shows through them */
@@ -1165,7 +1165,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--rf-top:rgba(46,46,54,.36);--rf-bot:rgba(16,16,20,.3)}}
 :root[data-theme="dark"]{--rf-top:rgba(46,46,54,.36);--rf-bot:rgba(16,16,20,.3)}
 .subtile,.ex,.tcard,.it,.ghb,.plan,.pgc{-webkit-backdrop-filter:none;backdrop-filter:none}
-@media (max-width:979px){.panel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url("icons/bg-f.webp") center 40%/cover no-repeat;opacity:.12;filter:grayscale(1)}}
+@media (max-width:979px){.panel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url("icons/bg-f6.webp") center 40%/cover no-repeat;opacity:.12;filter:grayscale(1)}}
 @media (max-width:979px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) .panel::before{opacity:.5}}
 @media (max-width:979px){:root[data-theme="dark"] .panel::before{opacity:.5}}
 body::before{opacity:.12}
@@ -3129,6 +3129,7 @@ function loadModel(){
       for(let i=0;i<n*3;i++){pos[i]=b[i%3]+pq[i]/65535*s;nrm[i]=nq[i]/127;}
       for(let i=0;i<n*2;i++) uv[i]=uq[i]/65535;
       for(let i=0;i<n*4;i++) sw[i]=wq[i]/255;
+      thumbRig(meta,pos,jq,sw);
       const g=new T.BufferGeometry();
       g.setAttribute("position",new T.BufferAttribute(pos,3));g.setAttribute("normal",new T.BufferAttribute(nrm,3));
       g.setAttribute("uv",new T.BufferAttribute(uv,2));g.setAttribute("skinIndex",new T.Uint16BufferAttribute(Array.from(jq),4));
@@ -3158,6 +3159,16 @@ function muscleAct(mus,groups){
   if(mus){set(mus[1],0.4);set(mus[0],1);}
   return a;
 }
+// the thumb: the model moves it with the palm (no bone of its own), so around a bar it stuck out in the air. It gets
+// its own bone (thmL / thmR, from its base at the wrist) so it can close round the bar from the other side of the
+// fingers, as in a real grip. Its skin: the hand's skin out past the thumb's base, blended in over 2 cm.
+function thumbRig(meta,pos,jq,sw){if(meta.bones.some(b=>b.name==="thmR")) return;
+  for(const s of ["L","R"]){const g=s==="R"?1:-1,hi=meta.bones.findIndex(b=>b.name==="hand"+s);if(hi<0) return;
+    const ti=meta.bones.length;meta.bones.push({name:"thm"+s,parent:"hand"+s,head:[-47*g,92.5,8.2],tail:[-44.3*g,88,14.5]});
+    for(let i=0;i<pos.length/3;i++){const x=pos[i*3]*g,y=pos[i*3+1],z=pos[i*3+2];if(x>-42.5||x<-52||y>94||y<86||z<8.6) continue;
+      let k=-1,e=-1;for(let j=0;j<4;j++){if(jq[i*4+j]===hi) k=j;else if(sw[i*4+j]===0&&e<0) e=j;}if(k<0) continue;
+      const r=Math.min(1,Math.max(0,(z-8.6)/2))*Math.min(1,Math.max(0,(94-y)/1.5)),w=sw[i*4+k];if(r<=0) continue;
+      if(e>=0){jq[i*4+e]=ti;sw[i*4+e]=w*r;sw[i*4+k]=w*(1-r);}else if(r>0.5) jq[i*4+k]=ti;}}}
 // fingers that wrap a handle: the model has one rigid bone for the four fingers, so a held bar is wrapped in the
 // vertex shader instead: each finger bends along an arc round the grip point, from the knuckles to the tip
 const GRIP_R=2.5;   // handle radius + finger half-thickness (model cm)
@@ -3954,10 +3965,13 @@ function poseModel(Mo,k,cfg){
     const held=!grip&&cfg.grip&&!flat;
     Mo._bar=!!cfg.bar;const gf=grip||held?gripFit(held?(cfg.bar?1.45:1.6):t.c.t==="ring"?1.6:t.c.thick?BAR_R+0.5:t.c.t==="pole"?2.2:BAR_R,s):null;
     // opening screen: the barbell grip closes a little less, so the short little finger shows over the bar instead of hiding in it
-    const th=held?(window.__spg?1.05:gf.k):grip?0.25+(gf.k-0.25)*t.w:(flat?0.25*(1-t.w)+0.05*t.w:0.25), th2=held?(window.__spg?1.15:gf.m):grip?0.2+(gf.m-0.2)*t.w:(flat?0.2*(1-t.w):0.2);
+    const th=held?(window.__spg?(window.SPK||1.3):gf.k):grip?0.25+(gf.k-0.25)*t.w:(flat?0.25*(1-t.w)+0.05*t.w:0.25), th2=held?(window.__spg?(window.SPM||1.4):gf.m):grip?0.2+(gf.m-0.2)*t.w:(flat?0.2*(1-t.w):0.2);
     // fingers opened (-) / closed (+) in the animation editor (_jg, degrees)
     const jg=k["_jg"+s]?k["_jg"+s][0]*Math.PI/180:0,cl=x=>Math.max(-0.35,Math.min(1.9,x+jg));
-    fb.quaternion.setFromAxisAngle(ax,jg?cl(th):th);if(B["ftip"+s]) B["ftip"+s].quaternion.setFromAxisAngle(ax,jg?cl(th2):th2);}
+    fb.quaternion.setFromAxisAngle(ax,jg?cl(th):th);if(B["ftip"+s]) B["ftip"+s].quaternion.setFromAxisAngle(ax,jg?cl(th2):th2);
+    // the thumb closes round the bar from the other side of the fingers (turned in across the palm, then bent over it)
+    const tb=B["thm"+s];if(tb){const on=held?1:grip?t.w:0,g=s==="R"?1:-1,A1=(window.THA!=null?window.THA:60)*Math.PI/180*on,A2=(window.THB!=null?window.THB:0)*Math.PI/180*on;
+      const A3=(window.THC!=null?window.THC:-45)*Math.PI/180*on;tb.quaternion.setFromAxisAngle(ax,-A3).multiply(new T.Quaternion().setFromAxisAngle(v(HAND_F[s]).normalize(),-g*A1)).multiply(new T.Quaternion().setFromAxisAngle(v(HAND_N[s]).normalize(),g*A2));}}
   Mo.grp.updateMatrixWorld(true);
   Mo.tg=tg;Mo.d=d;Mo.side={[KL]:"L",[KR]:"R"};
   if(window.__pen) gripProbe(Mo,tg);
@@ -7791,7 +7805,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798486638";
+const APPV = "1798488662";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
@@ -7818,16 +7832,27 @@ function openSplash(){
   const place = () => { if (!ctl) return; const b = ctl.mix(0, ...CAM), top = ctl.mix(1, ...CAM); ctl.mix(u, ...camAt(u));
     if (b){ bot = b; chev.style.left = b.x + "px"; chev.style.marginLeft = "-32px"; chev.style.top = (b.y - 150) + "px"; if (top) range = Math.max(150, b.y - top.y); } };
   const brand = sp.querySelector(".spbrand");
-  const show = v => { u = Math.max(0, Math.min(1, v)); if (ctl) ctl.mix(u, ...camAt(u));
+  // the finger sets where the press should be (uT); the figure and the camera follow it on a soft spring (as in the
+  // Calisthenics app), so a fast swipe still shows a smooth, unhurried press instead of jumping to the top
+  let uT = 0, uV = 0, tl = 0, arrive = null;
+  const draw = () => { if (ctl) ctl.mix(u, ...camAt(u));
     host.style.scale = String(1 + 0.16 * u); if (brand) brand.style.opacity = String(Math.max(0, 1 - u * 1.6)); };
-  const tween = (to, ms, then) => { cancelAnimationFrame(raf); const from = u, t0 = performance.now();
-    const step = now => { const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3); show(from + (to - from) * e); if (k < 1) raf = requestAnimationFrame(step); else if (then) then(); };
-    raf = requestAnimationFrame(step); };
+  const loop = now => { const dt = Math.min(0.05, (now - (tl || now)) / 1000); tl = now;
+    const k = 70, d = 2 * Math.sqrt(k) * 0.9; uV += (k * (uT - u) - d * uV) * dt; u += uV * dt;
+    if (u < 0){ u = 0; uV = Math.max(0, uV); } if (u > 1){ u = 1; uV = Math.min(0, uV); }
+    draw();
+    if (arrive && u > 0.985){ const f = arrive; arrive = null; f(); }
+    if (Math.abs(uT - u) > 0.0005 || Math.abs(uV) > 0.0005 || arrive) raf = requestAnimationFrame(loop); else { raf = 0; tl = 0; } };
+  const show = v => { uT = Math.max(0, Math.min(1, v)); if (!raf){ tl = 0; raf = requestAnimationFrame(loop); } };
+  const tween = (to, ms, then) => { if (then) arrive = then; show(to); };
   const finish = () => { if (done) return; done = true; sp.classList.add("drag");
-    tween(1, 260, () => { setTimeout(() => { sp.classList.add("out"); setTimeout(() => { if (ctl) ctl.stop(); sp.remove(); splashOn = false; window.__spg = false; }, 480); }, 120); }); };
-  sp.addEventListener("pointerdown", ev => { if (done) return; y0 = ev.clientY; u0 = u; cancelAnimationFrame(raf); sp.classList.add("drag"); try { sp.setPointerCapture(ev.pointerId); } catch(e){} });
-  sp.addEventListener("pointermove", ev => { if (y0 == null || done) return; show(u0 + (y0 - ev.clientY) / range); });
-  const up = () => { if (y0 == null || done) return; y0 = null; if (u > 0.55) finish(); else { sp.classList.remove("drag"); tween(0, 300); } };
+    tween(1, 0, () => { setTimeout(() => { sp.classList.add("out"); setTimeout(() => { cancelAnimationFrame(raf); if (ctl) ctl.stop(); sp.remove(); splashOn = false; window.__spg = false; }, 480); }, 420); }); };
+  sp.addEventListener("pointerdown", ev => { if (done) return; y0 = ev.clientY; u0 = uT; sp.classList.add("drag"); try { sp.setPointerCapture(ev.pointerId); } catch(e){} });
+  let fv = 0, fy = 0, ft = 0;
+  sp.addEventListener("pointermove", ev => { if (y0 == null || done) return; const t = performance.now();
+    if (ft){ fv = 0.65 * fv + 0.35 * ((fy - ev.clientY) / Math.max(1, t - ft)); } fy = ev.clientY; ft = t;
+    show(u0 + (y0 - ev.clientY) / range); });
+  const up = () => { if (y0 == null || done) return; y0 = null; const v = fv; fv = 0; ft = 0; if (uT > 0.5 || (v > 0.45 && uT > 0.06)) finish(); else { sp.classList.remove("drag"); tween(0, 300); } };
   sp.addEventListener("pointerup", up); sp.addEventListener("pointercancel", up);
   sp.addEventListener("keydown", ev => { if (["Enter"," ","ArrowUp"].includes(ev.key)){ ev.preventDefault(); finish(); } });
   const rs = () => { if (!sp.isConnected){ removeEventListener("resize", rs); return; } if (ctl && !done){ ctl.size(innerWidth, innerHeight); place(); } };
