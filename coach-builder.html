@@ -5122,6 +5122,7 @@ async function initCloud(){
       else if (!link) setTimeout(() => confirmJoin(user), 600);   // already signed in on this phone: ask before joining with this account
     }
     if (link){ enterAthlete(fs, user, link); return; }
+    if (!jc){ try { localStorage.removeItem("cb-athname"); } catch(e){} }
     const base = `users/${user.uid}/`;
     const wrap = {collection: c => fs.collection(base + c), doc: path => fs.doc(base + path)};
     try {
@@ -5157,7 +5158,8 @@ const AUTH_ERR = {
 let JOINING = false;
 (() => { try { const q = new URLSearchParams(location.search).get("join");
   if (q && /^[A-Za-z0-9]{12,40}$/.test(q)){ localStorage.setItem("cb-join", q);
-    const u = new URL(location.href); u.searchParams.delete("join"); history.replaceState(null, "", u.pathname + u.search + u.hash); } } catch(e){} })();
+    const n = (new URLSearchParams(location.search).get("n") || "").slice(0, 30); localStorage.setItem("cb-athname", n);
+    const u = new URL(location.href); u.searchParams.delete("join"); u.searchParams.delete("n"); history.replaceState(null, "", u.pathname + u.search + u.hash); } } catch(e){} })();
 function joinCode(){ try { return localStorage.getItem("cb-join") || ""; } catch(e){ return ""; } }
 function dropJoin(){ try { localStorage.removeItem("cb-join"); } catch(e){} }
 async function claimJoin(fs, user, code){
@@ -5228,13 +5230,14 @@ function enterAthlete(fs, user, link){
   }, () => {});
 }
 // the trainee's opening screen greets them by the time of day and their name (the coach asked); the coach's stays CoachBuilder
-function greetWord(){ const h = new Date().getHours(); return h >= 5 && h < 12 ? "בוקר טוב" : h < 15 ? "צהריים טובים" : h < 18 ? "אחר הצהריים טובים" : "ערב טוב"; }
+function greetWord(){ const h = new Date().getHours(); return h >= 5 && h < 12 ? "בוקר טוב" : h >= 12 && h < 15 ? "צהריים טובים" : h >= 15 && h < 18 ? "אחר הצהריים טובים" : h >= 18 && h < 22 ? "ערב טוב" : "לילה טוב"; }
 function spGreet(){ const b = document.querySelector("#splash .spbrand b"); if (!b) return;
-  let nm = "", ath = false; try { nm = localStorage.getItem("cb-athname") || ""; ath = !!localStorage.getItem("cb-join") || localStorage.getItem("cb-athname") != null; } catch(e){}
+  let nm = "", ath = false; try { nm = localStorage.getItem("cb-athname") || ""; ath = localStorage.getItem("cb-athname") != null; } catch(e){}
   if (!ath && !document.documentElement.classList.contains("athlete")) return;
   const first = (nm || "").trim().split(/\s+/)[0];
   b.className = "spgreet"; b.removeAttribute("dir");
-  b.innerHTML = first ? `<span>${esc(greetWord())},</span><span>${esc(first)}</span>` : `<span>ברוכים הבאים</span>`; }
+  const joining = !document.documentElement.classList.contains("athlete") && !!localStorage.getItem("cb-join");
+  b.innerHTML = first ? `<span>${esc(joining ? "ברוכים הבאים" : greetWord())},</span><span>${esc(first)}</span>` : `<span>ברוכים הבאים</span>`; }
 function athleteLost(user){
   for (const k of Object.keys(T)) delete T[k]; activeId = null; ready = true; renderAll();
   pref("cb-ath-" + user.uid, ""); try { localStorage.removeItem("cb-athname"); } catch(e){}
@@ -5269,7 +5272,8 @@ async function inviteNew(){
 }
 async function inviteShare(){
   const t = cur(); if (!t || !t.invite) return;
-  const url = location.origin + location.pathname + "?join=" + t.invite;
+  const fn = (t.name || "").trim().split(/\s+/)[0] || "";
+  const url = location.origin + location.pathname + "?join=" + t.invite + (fn ? "&n=" + encodeURIComponent(fn) : "");
   const text = `${t.name}, זו הכניסה שלך לתוכנית האימון ב-CoachBuilder. נרשמים פעם אחת עם מייל וסיסמה.`;
   try { if (navigator.share){ await navigator.share({title:"תוכנית האימון שלך", text, url}); return; } } catch(e){ if (e && e.name === "AbortError") return; }
   try { await navigator.clipboard.writeText(text + "\n" + url); toast("הקישור הועתק. אפשר להדביק בוואטסאפ"); } catch(e){ prompt("העתיקו את הקישור:", url); }
@@ -7824,7 +7828,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798497245";
+const APPV = "1798497420";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
