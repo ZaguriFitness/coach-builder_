@@ -336,6 +336,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .apphead{display:flex;align-items:center;gap:12px;margin:0 calc(-1 * max(16px,env(safe-area-inset-left,0px))) 14px;padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));
   border-bottom:1px solid var(--glass-b);background:color-mix(in srgb,var(--bg) 60%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
 .apphead .logo{width:42px;height:42px;flex:none;filter:drop-shadow(0 6px 14px color-mix(in srgb,var(--k3) 45%,transparent))}
+/* the app icon in the bar breathes a soft blue glow, again and again */
+.apphead .logo{animation:lgpulse 2.8s ease-in-out infinite}
+@keyframes lgpulse{0%,100%{filter:drop-shadow(0 0 2px rgba(70,140,255,.35)) drop-shadow(0 6px 14px color-mix(in srgb,var(--k3) 45%,transparent))}
+  50%{filter:drop-shadow(0 0 9px rgba(90,165,255,.95)) drop-shadow(0 0 20px rgba(60,130,255,.6))}}
+@media (prefers-reduced-motion:reduce){.apphead .logo{animation-duration:6s}}
 .htxt{min-width:0}
 .apphead h1{white-space:nowrap}
 .apphead h1{font-size:1.5rem;font-weight:800;line-height:1.1;text-align:right;
@@ -917,6 +922,13 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
   clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(180deg,rgba(150,175,230,.38),rgba(150,175,230,.08))}
 .list.hrow>li:has(.tile.on){background:var(--accent)}
 .list.hrow>li.hgap{visibility:hidden}
+/* own exercises in the honeycomb: the letter smaller and the "שלי" / "כפול?" tags just under it, in the wide middle of the hexagon (not cut by its lower sides) */
+.hexg .tile:has(.tlt) .tlb{padding-top:20%}
+.hexg .tile:has(.tlt) .tlim{width:42%}
+.hexg .tlim b{font-size:1.35rem}
+.hexg .tlt{order:1;flex-wrap:nowrap;gap:3px;margin:1px 0 3px}
+.hexg .tln{order:2}
+.hexg .tlt .tag{font-size:.56rem;padding:0 6px;line-height:1.5}
 .hexg .tile{height:100%;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);border-radius:0!important;box-shadow:none!important;
   background:radial-gradient(90% 70% at 50% 35%,#252b3a,#0d1018)!important}
 .hexg .tile.on{background:radial-gradient(90% 70% at 50% 35%,color-mix(in srgb,var(--accent) 45%,#1a2340),#0b1020)!important}
@@ -3873,7 +3885,8 @@ function poseModel(Mo,k,cfg){
     // a barbell, dumbbell or kettlebell in the hands: the fingers wrap round the handle
     const held=!grip&&cfg.grip&&!flat;
     Mo._bar=!!cfg.bar;const gf=grip||held?gripFit(held?(cfg.bar?1.45:1.6):t.c.t==="ring"?1.6:t.c.thick?BAR_R+0.5:t.c.t==="pole"?2.2:BAR_R,s):null;
-    const th=held?gf.k:grip?0.25+(gf.k-0.25)*t.w:(flat?0.25*(1-t.w)+0.05*t.w:0.25), th2=held?gf.m:grip?0.2+(gf.m-0.2)*t.w:(flat?0.2*(1-t.w):0.2);
+    // opening screen: the barbell grip closes a little less, so the short little finger shows over the bar instead of hiding in it
+    const th=held?(window.__spg?1.05:gf.k):grip?0.25+(gf.k-0.25)*t.w:(flat?0.25*(1-t.w)+0.05*t.w:0.25), th2=held?(window.__spg?1.15:gf.m):grip?0.2+(gf.m-0.2)*t.w:(flat?0.2*(1-t.w):0.2);
     fb.quaternion.setFromAxisAngle(ax,th);if(B["ftip"+s]) B["ftip"+s].quaternion.setFromAxisAngle(ax,th2);}
   Mo.grp.updateMatrixWorld(true);
   Mo.tg=tg;Mo.d=d;Mo.side={[KL]:"L",[KR]:"R"};
@@ -7510,7 +7523,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798404290";
+const APPV = "1798480714";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
@@ -7528,7 +7541,7 @@ function openSplash(){
   // coming back from the anatomy page goes straight to the home screen (once)
   let skip = ANIM || /[?&]open=/.test(location.search); try { skip = skip || sessionStorage.getItem("cb-nosplash") === "1" || sessionStorage.getItem("cb-skip1") === "1"; sessionStorage.removeItem("cb-skip1"); } catch(e){}
   if (skip){ sp.remove(); return; }
-  splashOn = true;
+  splashOn = true; window.__spg = true;
   const host = $("sphost"), chev = sp.querySelector(".spchev"), CAM = [1.57, 0.4, 1.25];
   let ctl = null, u = 0, y0 = null, u0 = 0, range = 160, bot = null, done = false, raf = 0;
   const place = () => { if (!ctl) return; const b = ctl.mix(0, ...CAM), top = ctl.mix(1, ...CAM); ctl.mix(u, ...CAM);
@@ -7540,7 +7553,7 @@ function openSplash(){
     const step = now => { const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3); show(from + (to - from) * e); if (k < 1) raf = requestAnimationFrame(step); else if (then) then(); };
     raf = requestAnimationFrame(step); };
   const finish = () => { if (done) return; done = true; sp.classList.add("drag");
-    tween(1, 260, () => { setTimeout(() => { sp.classList.add("out"); setTimeout(() => { if (ctl) ctl.stop(); sp.remove(); splashOn = false; }, 480); }, 120); }); };
+    tween(1, 260, () => { setTimeout(() => { sp.classList.add("out"); setTimeout(() => { if (ctl) ctl.stop(); sp.remove(); splashOn = false; window.__spg = false; }, 480); }, 120); }); };
   sp.addEventListener("pointerdown", ev => { if (done) return; y0 = ev.clientY; u0 = u; cancelAnimationFrame(raf); sp.classList.add("drag"); try { sp.setPointerCapture(ev.pointerId); } catch(e){} });
   sp.addEventListener("pointermove", ev => { if (y0 == null || done) return; show(u0 + (y0 - ev.clientY) / range); });
   const up = () => { if (y0 == null || done) return; y0 = null; if (u > 0.55) finish(); else { sp.classList.remove("drag"); tween(0, 300); } };
