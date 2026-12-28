@@ -499,7 +499,7 @@ const RANGE = {
   arm: [["back", 0.87], ["across", 0.8]],     // upper arm: ~60° behind the body, across the chest
   leg: [["back", 0.5], ["out", 0.75], ["across", 0.45]], // thigh: ~30° behind, ~50° out to the side, ~27° across
   trunk: 60,                                  // the trunk bends at most 60° from where it was, in one move
-  wrist: {wf: [-70, 80], wd: [-25, 30]},      // wrist: back 70° / toward the palm 80°; to the sides 25° / 30°
+  wrist: {wf: [-70, 80], wd: [-25, 30], wt: [-120, 120]},   // wt: the forearm turns the hand over (pronation + / supination −)      // wrist: back 70° / toward the palm 80°; to the sides 25° / 30°
 };
 function limbDirs(f0, s){ const ax = axes(f0), out = mul(ax.lat, s === "L" ? 1 : -1);
   return {back: mul(ax.fwd, -1), out, across: mul(out, -1)}; }
@@ -640,7 +640,24 @@ const dragEnd = e => { if (!drag) return; e.stopPropagation(); if (drag.P) moveE
 vpHost.addEventListener("pointerup", dragEnd, true); vpHost.addEventListener("pointercancel", dragEnd, true);
 // orbit happens in the engine; keep markers and labels in step
 vpHost.addEventListener("pointermove", () => { if (!drag && S.ed && S.f){ requestAnimationFrame(() => { placeHandles(S.f); S.ed.render(); drawLabels(S.f); }); } });
-vpHost.addEventListener("wheel", e => { if (!S.ed) return; e.preventDefault(); const c = S.ed.cam3(); S.ed.setCam(null, null, clamp(c.dist * (e.deltaY > 0 ? 1.1 : 0.9), 60, 2000)); show(S.t); }, {passive: false});
+// two fingers (the coach asked): spread / pinch to zoom in and out, and move both to slide the view to a spot,
+// so a hand or a foot can be looked at up close; the one-finger turn and the joint drags stay as they were
+const PT = new Map(); let pinch = null;
+const pinchInfo = () => { const [a, b] = [...PT.values()]; return {d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2}; };
+vpHost.addEventListener("pointerdown", e => { if (e.pointerType !== "touch") return; PT.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if (PT.size === 2 && S.ed && !drag){ const c = S.ed.cam3(), i = pinchInfo(); pinch = {d0: i.d, x: i.x, y: i.y, dist0: c.dist}; e.stopPropagation(); } }, true);
+vpHost.addEventListener("pointermove", e => { if (!PT.has(e.pointerId)) return; PT.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if (!pinch || PT.size < 2) return; e.stopPropagation(); e.preventDefault();
+  const i = pinchInfo(), c = S.ed.cam3(), TH = T(), cam = S.ed.cam, h = S.ed.cv.getBoundingClientRect().height || 400;
+  // slide: the spot under the fingers follows them
+  const k = 2 * c.dist * Math.tan((cam.fov || 40) * Math.PI / 360) / h, rt = new TH.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), up = new TH.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+  c.ctr.addScaledVector(rt, -(i.x - pinch.x) * k).addScaledVector(up, (i.y - pinch.y) * k); pinch.x = i.x; pinch.y = i.y;
+  S.ed.setCam(null, null, clamp(pinch.dist0 * pinch.d0 / Math.max(10, i.d), 25, 2000));
+  requestAnimationFrame(() => { if (S.f){ placeHandles(S.f); S.ed.render(); drawLabels(S.f); } }); }, true);
+const pinchEnd = e => { PT.delete(e.pointerId); if (pinch && PT.size < 2){ pinch = null; e.stopPropagation(); } };
+vpHost.addEventListener("pointerup", pinchEnd, true); vpHost.addEventListener("pointercancel", pinchEnd, true);
+vpHost.addEventListener("touchmove", e => { if (e.touches.length > 1) e.preventDefault(); }, {passive: false});
+vpHost.addEventListener("wheel", e => { if (!S.ed) return; e.preventDefault(); const c = S.ed.cam3(); S.ed.setCam(null, null, clamp(c.dist * (e.deltaY > 0 ? 1.1 : 0.9), 25, 2000)); show(S.t); }, {passive: false});
 
 // ---------------------------------------------------------------- the panel
 function renderJoints(){
@@ -650,19 +667,19 @@ function renderJoints(){
   $("aeJ").innerHTML = `${B("head", true)}${B("neck")}${B("pelv")}${B("sh" + R)}${B("sh" + L)}${B("el" + R)}${B("el" + L)}${B("wr" + R)}${B("wr" + L)}${B("kn" + R)}${B("kn" + L)}${B("ft" + R)}${B("ft" + L)}`;
 }
 // each control: a slider and − / + for small, exact steps
-const ABS = new Set(["hy", "wf", "wd"]);   // these show where the joint is now; the others move from here
+const ABS = new Set(["hy", "wf", "wd", "wt"]);   // these show where the joint is now; the others move from here
 function sliders(defs){
   return defs.map(([id, lab, ends, min, max, val]) => `<div class="sl"><label>${lab} <span>${ends}</span></label>
     <div class="slr"><button class="nb" data-n="${id}" data-v="1" aria-label="${lab} +">+</button><input type="range" data-s="${id}" min="${min}" max="${max}" step="1" value="${val || 0}" dir="ltr"><button class="nb" data-n="${id}" data-v="-1" aria-label="${lab} −">−</button></div></div>`).join("");
 }
-function wNow(s){ const w = S.f && S.f["_w" + s]; return w ? [Math.round(w[0] || 0), Math.round(w[1] || 0)] : [0, 0]; }
+function wNow(s){ const w = S.f && S.f["_w" + s]; return w ? [Math.round(w[0] || 0), Math.round(w[1] || 0), Math.round(w[2] || 0)] : [0, 0, 0]; }
 function hyNow(){ if (!S.f) return 0; return Math.round(S.f._hy || 0); }
 function renderCtl(){
   const n = S.sel, b = n.replace(/[LR]$/, "");
   let html = `<div class="selname">${H(jName(n))}</div><div class="seldesc">${H(JDESC[b] || "")}</div>`;
   if (b === "el" || b === "kn"){ const m = b === "el" ? RANGE.swivel.el : RANGE.swivel.kn; html += sliders([["sw", b === "el" ? "סיבוב המרפק" : "סיבוב הברך", "פנימה ↔ החוצה", -m, m]]); }
   else if (b === "wr"){ const w = wNow(n.slice(-1));
-    html += sliders([["wf", "כיפוף שורש כף היד", "+ לכיוון כף היד · − אחורה", RANGE.wrist.wf[0], RANGE.wrist.wf[1], w[0]], ["wd", "הטיית כף היד לצד", "", RANGE.wrist.wd[0], RANGE.wrist.wd[1], w[1]],
+    html += sliders([["wf", "כיפוף שורש כף היד", "+ לכיוון כף היד · − אחורה", RANGE.wrist.wf[0], RANGE.wrist.wf[1], w[0]], ["wd", "הטיית כף היד לצד", "", RANGE.wrist.wd[0], RANGE.wrist.wd[1], w[1]], ["wt", "סיבוב כף היד (פרונציה / סופינציה)", "+ פרונציה · − סופינציה", RANGE.wrist.wt[0], RANGE.wrist.wt[1], w[2]],
       ["fw", "היד קדימה / אחורה", "+ קדימה · − אחורה", -30, 30], ["up", "היד למעלה / למטה", "+ למעלה · − למטה", -30, 30], ["sd", "היד לצד", "+ החוצה · − פנימה", -30, 30]]); }
   else if (n === "head") html += sliders([["nod", "הטיה קדימה / אחורה", "+ סנטר לחזה · − מבט למעלה", -60, 60], ["tilt", "הטיה לצד", "+ אוזן לכתף " + S.sideOf.L, -45, 45], ["hy", "סיבוב הראש", "מבט ימינה ↔ שמאלה", -80, 80, hyNow()]]);
   else html += sliders([["fw", "קדימה / אחורה", "+ קדימה · − אחורה", -30, 30], ["up", "למעלה / למטה", "+ למעלה · − למטה", -30, 30],
@@ -682,17 +699,17 @@ function renderCtl(){
 // − / +: one small step (1 unit, or 2° for turns)
 function nudge(id, sgn){
   if (!S.ed) return;
-  const s = S.sel.slice(-1), deg = /^(sw|nod|tilt|hy|wf|wd)$/.test(id), st = deg ? 2 : 1;
+  const s = S.sel.slice(-1), deg = /^(sw|nod|tilt|hy|wf|wd|wt)$/.test(id), st = deg ? 2 : 1;
   beginEdit(S.sel);
   let v = sgn * st;
   if (id === "hy") v = clamp(hyNow() + v, -80, 80);
-  if (id === "wf" || id === "wd"){ const w = wNow(s), R = RANGE.wrist[id]; v = clamp((id === "wf" ? w[0] : w[1]) + v, R[0], R[1]); }
+  if (id === "wf" || id === "wd" || id === "wt"){ const w = wNow(s), R = RANGE.wrist[id]; v = clamp(w[{wf:0, wd:1, wt:2}[id]] + v, R[0], R[1]); }
   sliderMove(id, v); endEdit();
 }
 function sliderMove(id, v){
   const f0 = ED.f0, n = ED.n, ax = axes(f0);
-  if (id === "wf" || id === "wd"){ const k = "_w" + n.slice(-1), base = f0[k] || [0, 0], i = id === "wf" ? 0 : 1;
-    moveEdit(null, d => { const c = (ED.d0[k] || [0, 0]).slice(); c[i] = (c[i] || 0) + (v - (base[i] || 0)); c[1 - i] = c[1 - i] || 0; d[k] = c; }); return; }
+  if (id === "wf" || id === "wd" || id === "wt"){ const k = "_w" + n.slice(-1), base = f0[k] || [0, 0, 0], i = {wf:0, wd:1, wt:2}[id];
+    moveEdit(null, d => { const c = (ED.d0[k] || [0, 0, 0]).slice(); for (let j = 0; j < 3; j++) c[j] = c[j] || 0; c[i] += v - (base[i] || 0); d[k] = c; }); return; }
   if (id === "hy"){ const base = f0._hy || 0; moveEdit(null, d => { d._hy = (ED.d0._hy || 0) + (v - base); }); return; }
   if (id === "sw"){ const s = n.slice(-1), b = n.slice(0, 2), r = f0[(b === "el" ? "sh" : "hp") + s], e = f0[(b === "el" ? "wr" : "ft") + s], m = f0[n];
     const a = nrm(sub(e, r)); moveEdit(rotAbout(m, r, a, v * D2R * (s === "L" ? 1 : -1))); return; }
