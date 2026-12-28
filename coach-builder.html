@@ -922,6 +922,10 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
   clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(180deg,rgba(150,175,230,.38),rgba(150,175,230,.08))}
 .list.hrow>li:has(.tile.on){background:var(--accent)}
 .list.hrow>li.hgap{visibility:hidden}
+/* the flower of four: the sides half a step down, the last one right under the middle one */
+.list.hrow.fl1>li:not(:nth-child(2)){translate:0 calc(50% + 2px)}
+.list.hrow.fl2>li{translate:0 calc(23% + 1px)}
+.hexg.flw{padding-bottom:18%}
 /* own exercises in the honeycomb: the letter smaller and the "שלי" / "כפול?" tags just under it, in the wide middle of the hexagon (not cut by its lower sides) */
 .hexg .tile:has(.tlt) .tlb{padding-top:20%}
 .hexg .tile:has(.tlt) .tlim{width:42%}
@@ -937,7 +941,7 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
 .hexg .tlim img{padding:0}
 .hexg .tln{font-size:.6rem;-webkit-line-clamp:3;line-height:1.18;font-weight:700;color:#eef1f7}
 .hexg .tlp{top:33%;bottom:auto;left:4%;width:22px;height:22px;font-size:.8rem;border-width:1.2px;background:rgba(0,0,0,.55)}
-@media (min-width:640px){.list.hrow>li{flex:0 0 170px}.list.hrow{margin-bottom:-43px}.hexg{padding-bottom:53px}.hexg .tln{font-size:.74rem}}
+@media (min-width:640px){.list.hrow.fl2>li{translate:0 47px}.hexg.flw{padding-bottom:90px}.list.hrow>li{flex:0 0 170px}.list.hrow{margin-bottom:-43px}.hexg{padding-bottom:53px}.hexg .tln{font-size:.74rem}}
 /* "i": opens the exercise's explanation (how-to, mistakes, 3D) - right corner of every exercise picture */
 .ibtn{all:unset;box-sizing:border-box;position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:italic 800 1rem/1 Georgia,serif;color:#4C8DFF;background:#24262d;border:1px solid rgba(255,255,255,.14);box-shadow:0 2px 6px rgba(0,0,0,.4);cursor:pointer;z-index:2}
 .ibtn:active{transform:scale(.92)}
@@ -1047,7 +1051,7 @@ html[data-lang="en"] .gbackb svg,html[data-lang="en"] .stn + i{transform:scaleX(
 #sphost{transform-origin:50% 55%}
 /* the opening backdrop, as in Calisthenics: deep night with a blue glow behind the figure, the logo faint in the dark */
 #splash{background:radial-gradient(90% 55% at 50% 40%,rgba(47,108,255,.17),transparent 62%),radial-gradient(70% 38% at 50% 86%,rgba(255,236,214,.06),transparent 70%),linear-gradient(180deg,#0b0d14 0%,#05060a 55%,#030304 100%)}
-.spwm{position:absolute;inset:0;pointer-events:none;background:url(icons/bg-f.webp) center 60%/cover no-repeat;opacity:.08;mix-blend-mode:screen}
+.spwm{position:absolute;inset:0;pointer-events:none;background:url(icons/bg-f2.webp) center 60%/cover no-repeat;opacity:.08;mix-blend-mode:screen}
 /* a band of light sweeps across the app's name, again and again */
 .spbrand b{background:linear-gradient(105deg,transparent 41%,rgba(90,165,255,.95) 46.5%,#fff 50%,rgba(90,165,255,.95) 53.5%,transparent 59%) no-repeat,linear-gradient(180deg,#eef1f7 25%,#a4adbf);
   background-size:300% 100%,100% 100%;-webkit-background-clip:text;background-clip:text;animation:spShine 3.6s 1s ease-in-out infinite}
@@ -1141,7 +1145,7 @@ body[data-v="ana"]{overflow:hidden}
 #panel .items>.gh.open+li.it,#panel .items>.gh.open+li.gnone{margin-top:2px}
 #panel .items>li.it:has(+li.gh),#panel .items>li.gnone{margin-bottom:10px}
 /* the metal F behind the app (the opening screen covers it) */
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("icons/bg-f.webp") center 40%/cover no-repeat;opacity:.07;filter:grayscale(1)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("icons/bg-f2.webp") center 40%/cover no-repeat;opacity:.07;filter:grayscale(1)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body::before{opacity:.32}}
 :root[data-theme="dark"] body::before{opacity:.32}
 /* glass: the cards are see-through (blurred) so the background shows through them */
@@ -1149,7 +1153,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--rf-top:rgba(46,46,54,.36);--rf-bot:rgba(16,16,20,.3)}}
 :root[data-theme="dark"]{--rf-top:rgba(46,46,54,.36);--rf-bot:rgba(16,16,20,.3)}
 .subtile,.ex,.tcard,.it,.ghb,.plan,.pgc{-webkit-backdrop-filter:none;backdrop-filter:none}
-@media (max-width:979px){.panel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url("icons/bg-f.webp") center 40%/cover no-repeat;opacity:.12;filter:grayscale(1)}}
+@media (max-width:979px){.panel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url("icons/bg-f2.webp") center 40%/cover no-repeat;opacity:.12;filter:grayscale(1)}}
 @media (max-width:979px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) .panel::before{opacity:.5}}
 @media (max-width:979px){:root[data-theme="dark"] .panel::before{opacity:.5}}
 body::before{opacity:.12}
@@ -5253,14 +5257,17 @@ function tile(e){
 }
 // the exercises of a category as a honeycomb: rows of 3 and 2 hexagons, each row tucked into the one above.
 // The end is always symmetric and nothing sits on top of a hexagon above it: one left over goes in the middle (between
-// the two above), two go to both sides, four make a small diamond (1, 2, 1)
+// the two above), two go to both sides; four make a flower, never a row of one: the first in the middle, the next two
+// at its sides half a step lower, the last right under the first ("F" rows)
 function hexRows(n){
   if (n === 2) return ["11"];
   const L = []; for (let k = 0; k < Math.floor(n / 5); k++) L.push("111", "11");
-  L.push(...[[], ["010"], ["101"], ["111"], ["010", "11", "010"]][n % 5]);
+  L.push(...[[], ["010"], ["101"], ["111"], ["F111", "F010"]][n % 5]);
   return L; }
-const grid = xs => { let i = 0;
-  return `<div class="hexg">${hexRows(xs.length).map(r => `<ul class="list hrow">${[...r].map(c => c === "1" ? tile(xs[i++]) : '<li class="hgap" aria-hidden="true"></li>').join("")}</ul>`).join("")}</div>`; };
+const grid = xs => { let i = 0; const rows = hexRows(xs.length);
+  const row = r => { if (r === "F111") { const [a, b, c] = xs.slice(i, i += 3); return [b, a, c].map(tile).join(""); }   // the first in the middle
+    return [...r.replace("F", "")].map(c => c === "1" ? tile(xs[i++]) : '<li class="hgap" aria-hidden="true"></li>').join(""); };
+  return `<div class="hexg${rows.includes("F111") ? " flw" : ""}">${rows.map(r => `<ul class="list hrow${r[0] === "F" ? (r === "F111" ? " fl1" : " fl2") : ""}">${row(r)}</ul>`).join("")}</div>`; };
 // Vitruvian-style figure (0..100 box): used in the wheel hub and in the logo
 const VITRU = `<rect x="16" y="16" width="68" height="68" fill="none" style="stroke:var(--k4)" stroke-width="4"/>
   <g stroke="#8d8378" stroke-width="3.2" stroke-linecap="round" opacity=".8"><path d="M50 40 22 25M50 40 78 25M50 60 31 82M50 60 69 82"/></g>
@@ -7528,7 +7535,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798480848";
+const APPV = "1798481043";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
