@@ -1054,7 +1054,7 @@ html[data-lang="en"] .gbackb svg,html[data-lang="en"] .stn + i{transform:scaleX(
 /* the app's name over the scene, like the Calisthenics opening; the scene comes closer as the bar is pushed up */
 .spbrand{position:absolute;top:calc(env(safe-area-inset-top,0px) + 7vh);left:0;right:0;display:grid;justify-items:center;gap:12px;pointer-events:none;z-index:2;
   animation:spUp .9s .15s cubic-bezier(.2,.8,.2,1) backwards}
-.spbrand img{width:64px;height:64px;border-radius:18px;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 14px 34px -10px rgba(47,108,255,.75),0 0 46px -8px rgba(47,108,255,.55)}
+.spbrand .splogo{display:block;width:64px;height:64px;border-radius:16px;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 14px 34px -10px rgba(47,108,255,.75),0 0 46px -8px rgba(47,108,255,.55)}
 .spbrand b{font-family:"Rubik",system-ui,sans-serif;font-weight:800;font-size:2.15rem;letter-spacing:.01em;line-height:1;
   background:linear-gradient(180deg,#fff 30%,#c9cfdc);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(0,0,0,.8))}
 .spvig{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(2,4,9,.7),transparent 30%),linear-gradient(0deg,#030304 0,rgba(3,3,4,.85) 6%,transparent 22%),radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.7) 100%)}
@@ -1184,7 +1184,10 @@ body::before{opacity:.12}
 <script>try { var sk = localStorage.getItem("cb-skin"); if (sk) document.documentElement.dataset.skin = sk; } catch(e){}</script>
 </head>
 <body>
-<div id="splash" role="button" tabindex="0" aria-label="כניסה לאפליקציה: גררו את המוט למעלה"><div class="spwm" aria-hidden="true"></div><div id="sphost"></div><div class="spvig" aria-hidden="true"></div><div class="spbrand" aria-hidden="true"><img src="icons/icon-192.png" alt=""><b dir="ltr">CoachBuilder</b></div><div class="spchev" aria-hidden="true"><i></i><i></i><i></i></div><div class="sphint" aria-hidden="true">החלק למעלה</div></div>
+<div id="splash" role="button" tabindex="0" aria-label="כניסה לאפליקציה: גררו את המוט למעלה"><div class="spwm" aria-hidden="true"></div><div id="sphost"></div><div class="spvig" aria-hidden="true"></div><div class="spbrand" aria-hidden="true"><svg class="splogo" viewBox="0 0 48 48" aria-hidden="true"><defs><radialGradient id="sp_lgGlow" cx=".5" cy=".46" r=".55"><stop offset="0" style="stop-color:var(--k4)" stop-opacity=".38"/><stop offset="1" style="stop-color:var(--k4)" stop-opacity="0"/></radialGradient><linearGradient id="sp_lgTile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22252c"/><stop offset="1" stop-color="#0c0d10"/></linearGradient></defs>
+      <rect width="48" height="48" rx="12" fill="url(#sp_lgTile)"/><rect width="48" height="48" rx="12" fill="url(#sp_lgGlow)"/><rect x=".75" y=".75" width="46.5" height="46.5" rx="11.25" fill="none" style="stroke:var(--k4)" stroke-opacity=".55" stroke-width="1.5"/>
+      <circle cx="24" cy="26" r="18.5" fill="none" style="stroke:var(--k4)" stroke-opacity=".7" stroke-width="1.1"/><rect x="8" y="8" width="32" height="32" fill="none" style="stroke:var(--k4)" stroke-width="1.4"/>
+      <image href="icons/logo-fig.webp?v=4" x="7" y="7" width="34" height="34"/></svg><b dir="ltr">CoachBuilder</b></div><div class="spchev" aria-hidden="true"><i></i><i></i><i></i></div><div class="sphint" aria-hidden="true">החלק למעלה</div></div>
 
 <div class="app" dir="rtl">
   <header class="apphead homeonly">
@@ -7805,7 +7808,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798488662";
+const APPV = "1798495814";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
