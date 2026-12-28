@@ -933,23 +933,25 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
 .list.hrow.fl2>li{translate:0 calc(23% + 1px)}
 .hexg.flw{padding-bottom:18%}
 /* own exercises in the honeycomb: the letter smaller and the "שלי" / "כפול?" tags just under it, in the wide middle of the hexagon (not cut by its lower sides) */
-.hexg .tile:has(.tlt) .tlb{padding-top:20%}
-.hexg .tile:has(.tlt) .tlim{width:42%}
+.hexg .tile:has(.tlt) .tlim{top:12%;width:30%}
 .hexg .tlim b{font-size:1.35rem}
-.hexg .tlt{order:1;flex-wrap:nowrap;gap:3px;margin:1px 0 3px}
-.hexg .tln{order:2}
+.hexg .tlt{position:absolute;top:38.5%;left:0;right:0;flex-wrap:nowrap;gap:3px;margin:0}
 .hexg .tlt .tag{font-size:.56rem;padding:0 6px;line-height:1.5}
 .hexg .tile{height:100%;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);border-radius:0!important;box-shadow:none!important;
   background:radial-gradient(90% 70% at 50% 35%,#252b3a,#0d1018)!important}
 .hexg .tile.on{background:radial-gradient(90% 70% at 50% 35%,color-mix(in srgb,var(--accent) 45%,#1a2340),#0b1020)!important}
-.hexg .tlb{justify-content:flex-start;gap:2px;padding:15% 15% 0}
-.hexg .tlim{width:70%;border-radius:0;background:none;border:0;flex:none}
+.hexg .tlb{display:block;padding:0}
+.hexg .tlim{position:absolute;top:8%;left:0;right:0;margin:auto;width:47%;border-radius:0;background:none;border:0}
 .hexg .tlim img{padding:0}
-.hexg .tln{font-size:.6rem;-webkit-line-clamp:3;line-height:1.18;font-weight:700;color:#eef1f7}
+/* the name fills the lower half of the hexagon: two floats shaped like its lower sides, so every line wraps inside it;
+   fitHex() gives each name the largest letters that keep the whole of it inside */
+.hexg .tln{position:absolute;top:50.5%;bottom:0;left:5px;right:5px;display:block;-webkit-line-clamp:none;overflow:visible;overflow-wrap:normal;font-size:9.5px;line-height:1.13;font-weight:700;color:#eef1f7}
+.hexg .tln::before{content:"";width:50%;height:100%;float:left;shape-outside:polygon(0 45%,100% 95%,100% 100%,0 100%)}
+.hexg .tln>i{float:right;width:50%;height:100%;shape-outside:polygon(100% 45%,0 95%,0 100%,100% 100%)}
 /* the plus sits in the upper-left corner of the hexagon (the corner at 0,25%): its centre is 15px from the left side and
    15px from the upper-left side (on the line that halves the corner: 15px across, 15 x 0.586 = 8.8px below the corner) */
 .hexg .tlp{top:calc(25% + 8.8px - 11px);bottom:auto;left:4px;width:22px;height:22px;font-size:.8rem;border-width:1.2px;background:rgba(0,0,0,.55)}
-@media (min-width:640px){.list.hrow.fl2>li{translate:0 47px}.hexg.flw{padding-bottom:90px}.list.hrow>li{flex:0 0 170px}.list.hrow{margin-bottom:-43px}.hexg{padding-bottom:53px}.hexg .tln{font-size:.74rem}}
+@media (min-width:640px){.list.hrow.fl2>li{translate:0 47px}.hexg.flw{padding-bottom:90px}.list.hrow>li{flex:0 0 170px}.list.hrow{margin-bottom:-43px}.hexg{padding-bottom:53px}}
 /* "i": opens the exercise's explanation (how-to, mistakes, 3D) - right corner of every exercise picture */
 .ibtn{all:unset;box-sizing:border-box;position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:italic 800 1rem/1 Georgia,serif;color:#4C8DFF;background:#24262d;border:1px solid rgba(255,255,255,.14);box-shadow:0 2px 6px rgba(0,0,0,.4);cursor:pointer;z-index:2}
 .ibtn:active{transform:scale(.92)}
@@ -5446,7 +5448,7 @@ function tile(e){
   const on = inDay(e.id), dup = e.own && simOf(e).length;
   return `<li><div class="tile${on?" on":""}"><button type="button" class="tlb" data-act="info" data-id="${esc(e.id)}" aria-label="${esc(e.he)}">
     <span class="tlim">${e.own?`<b aria-hidden="true">${esc(String(e.he||"?").trim().charAt(0))}</b>`:`<img src="ex/${esc(e.id)}.webp?v=12" alt="" loading="lazy" decoding="async" onerror="this.remove()">`}</span>
-    <span class="tln">${esc(e.he)}</span>${e.own?`<span class="tlt"><span class="tag own">שלי</span>${dup?`<span class="tag dup">כפול?</span>`:""}</span>`:""}</button>
+    <span class="tln"><i aria-hidden="true"></i>${esc(e.he)}</span>${e.own?`<span class="tlt"><span class="tag own">שלי</span>${dup?`<span class="tag dup">כפול?</span>`:""}</span>`:""}</button>
     <button type="button" class="tlp" data-act="toggle" data-id="${esc(e.id)}" aria-pressed="${on}" aria-label="${on?"הסר מהתוכנית":"הוסף לתוכנית"}: ${esc(e.he)}">${on?"✓":"+"}</button></div></li>`;
 }
 // the exercises of a category as a honeycomb: rows of 3 and 2 hexagons, each row tucked into the one above.
@@ -6171,10 +6173,27 @@ function fitAll(){
   for (const [el, fs, cw, sw] of m){ if (!cw) continue; el.dataset.fit = "1"; if (sw <= cw + 1) continue;
     const r = cw / sw; if (r >= 0.86) el.style.fontSize = Math.floor(fs * r * 10) / 10 + "px"; else { el.style.fontSize = fs * 0.9 + "px"; el.classList.add("fitwrap"); } }
 }
-{ let fitQ = 0; const q = () => { if (!fitQ) fitQ = requestAnimationFrame(() => { fitQ = 0; fitAll(); }); };
+// exercise names in the honeycomb: the largest letters (in half pixels) with which every line is whole and inside the
+// hexagon. All the names are tried together, so a whole category takes a handful of layouts
+function fitHex(){
+  const L = [...document.querySelectorAll(".hexg .tln:not([data-fit])")].filter(el => el.offsetParent !== null).map(el => { const t = el.closest(".tile"), r = t.getBoundingClientRect();
+    return {el, t, W:r.width, H:r.height, lo:15, hi:2 * Math.max(11, Math.min(20, r.width * .125)) | 0, R:document.createRange()}; }).filter(x => x.W);
+  if (!L.length) return;
+  for (const x of L) x.R.setStartAfter(x.el.querySelector("i")), x.R.setEndAfter(x.el.lastChild);
+  const inside = (x, fs) => { const b = x.t.getBoundingClientRect(), h4 = x.H / 4, half = y => x.W / 2 * Math.min(1, y / h4, (x.H - y) / h4);
+    for (const q of x.R.getClientRects()){ if (!q.width) continue; const c = (q.top + q.bottom) / 2 - b.top, m = Math.min(half(c - .42 * fs), half(c + .42 * fs)) - 2;
+      if (c + .42 * fs > x.H || x.W / 2 - (q.left - b.left) > m || q.right - b.left - x.W / 2 > m) return false; }
+    return true; };
+  let open = L;
+  while (open.length){ for (const x of open){ x.at = (x.lo + x.hi + 1) >> 1; x.el.style.fontSize = x.at / 2 + "px"; }
+    for (const x of open) if (inside(x, x.at / 2)) x.lo = x.at; else x.hi = x.at - 1;
+    open = open.filter(x => x.lo < x.hi); }
+  for (const x of L){ x.el.style.fontSize = x.lo / 2 + "px"; x.el.dataset.fit = "1"; }
+}
+{ let fitQ = 0; const q = () => { if (!fitQ) fitQ = requestAnimationFrame(() => { fitQ = 0; fitAll(); fitHex(); }); };
   new MutationObserver(q).observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:["hidden","class"]});
-  addEventListener("resize", () => { document.querySelectorAll(".fit1").forEach(el => delete el.dataset.fit); q(); });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { document.querySelectorAll(".fit1").forEach(el => delete el.dataset.fit); q(); }); }
+  addEventListener("resize", () => { document.querySelectorAll(".fit1,.hexg .tln").forEach(el => delete el.dataset.fit); q(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { document.querySelectorAll(".fit1,.hexg .tln").forEach(el => delete el.dataset.fit); q(); }); }
 let VIEW = "lib";
 // swipe left/right to move between the bottom-bar screens, in the bar's order: a swipe to the left goes to the screen
 // on the left (exercises -> trainees -> rehab -> anatomy -> timer), a swipe to the right goes back. In the timer window a
