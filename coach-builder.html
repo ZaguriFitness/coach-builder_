@@ -1048,6 +1048,11 @@ html[data-lang="en"] .gbackb svg,html[data-lang="en"] .stn + i{transform:scaleX(
 /* the opening backdrop, as in Calisthenics: deep night with a blue glow behind the figure, the logo faint in the dark */
 #splash{background:radial-gradient(90% 55% at 50% 40%,rgba(47,108,255,.17),transparent 62%),radial-gradient(70% 38% at 50% 86%,rgba(255,236,214,.06),transparent 70%),linear-gradient(180deg,#0b0d14 0%,#05060a 55%,#030304 100%)}
 .spwm{position:absolute;inset:0;pointer-events:none;background:url(icons/bg-f.webp) center 60%/cover no-repeat;opacity:.08;mix-blend-mode:screen}
+/* a band of light sweeps across the app's name, again and again */
+.spbrand b{background:linear-gradient(105deg,transparent 41%,rgba(90,165,255,.95) 46.5%,#fff 50%,rgba(90,165,255,.95) 53.5%,transparent 59%) no-repeat,linear-gradient(180deg,#eef1f7 25%,#a4adbf);
+  background-size:300% 100%,100% 100%;-webkit-background-clip:text;background-clip:text;animation:spShine 3.6s 1s ease-in-out infinite}
+@keyframes spShine{0%{background-position:92% 0,0 0}55%,100%{background-position:8% 0,0 0}}
+@media (prefers-reduced-motion:reduce){.spbrand b{animation:none}}
 @keyframes spUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){.spchev i{animation:none;opacity:.9}}
 /* progress */
@@ -7523,7 +7528,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798480714";
+const APPV = "1798480848";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
