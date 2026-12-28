@@ -831,11 +831,28 @@ body.npopen .panel{padding-bottom:262px}body.npopen .pfoot{display:none}
 .bcards .bc .bl b{font-size:1.55rem;letter-spacing:.01em;color:#f1f4fb}
 .bcards .bc.press{filter:drop-shadow(0 0 10px #FF8A1F)}
 .bcards .bc img:not(.bh){opacity:.9!important}.bcards .bc .bh{opacity:0!important}.bcards .bc.press .bh{opacity:1!important}.bcards .bc .il{display:none!important}.bcards .bc .id{display:block!important}.bcards .bc .id.bh{display:block!important}
-/* other frame shapes: plain rectangles (sharp or rounded corners) or cut corners */
-.bcards[data-shape]{--bh:118px;--gap:10px}
+/* other frame shapes, all straight: round = rows with rounded corners, cut = rows with cut corners, one = one frame with
+   level dividers, grid = two straight columns, hex = a honeycomb of six */
+.bcards[data-shape]{--bh:112px;--gap:14px}
 .bcards[data-shape] .bc{clip-path:none;margin-top:var(--gap);border-radius:var(--rad,0)!important}
 .bcards[data-shape] .bc:first-child{margin-top:0}
+.bcards[data-shape="round"]{--rad:24px}
+.bcards[data-shape="cut"]{--rad:20px}
 .bcards[data-shape="cut"] .bc{border-radius:0!important;clip-path:polygon(var(--rad) 0,calc(100% - var(--rad)) 0,100% var(--rad),100% calc(100% - var(--rad)),calc(100% - var(--rad)) 100%,var(--rad) 100%,0 calc(100% - var(--rad)),0 var(--rad))}
+.bcards[data-shape="one"]{--bh:122px;--gap:0px;--rad:24px}
+.bcards[data-shape="one"] .bc{border-radius:0!important}
+.bcards[data-shape="one"] .bc:first-child{border-radius:var(--rad) var(--rad) 0 0!important}
+.bcards[data-shape="one"] .bc:nth-last-child(2){border-radius:0 0 var(--rad) var(--rad)!important}
+.bcards[data-shape="grid"]{--rad:24px;--gap:14px;display:grid!important;grid-template-columns:1fr 1fr;gap:var(--gap)!important}
+.bcards[data-shape="grid"] .bc{margin:0;height:auto;aspect-ratio:1/1.12!important}
+.bcards[data-shape="hex"]{--gap:7px;display:block!important;aspect-ratio:1/1.75;padding:0}
+.bcards[data-shape="hex"] .bc{position:absolute;margin:0;width:56.6%;height:28%;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.bcards[data-shape="hex"] .bc:nth-child(odd){right:0}.bcards[data-shape="hex"] .bc:nth-child(even){left:0}
+.bcards[data-shape="hex"] .bc:nth-child(1){top:0}.bcards[data-shape="hex"] .bc:nth-child(2){top:14.4%}.bcards[data-shape="hex"] .bc:nth-child(3){top:28.8%}
+.bcards[data-shape="hex"] .bc:nth-child(4){top:43.2%}.bcards[data-shape="hex"] .bc:nth-child(5){top:57.6%}.bcards[data-shape="hex"] .bc:nth-child(6){top:72%}
+:is(.bcards[data-shape="grid"],.bcards[data-shape="hex"]) .bc img{width:100%!important;inset:0!important;object-position:50% 30%;-webkit-mask:linear-gradient(#000 52%,rgba(0,0,0,.12) 88%)!important;mask:linear-gradient(#000 52%,rgba(0,0,0,.12) 88%)!important}
+:is(.bcards[data-shape="grid"],.bcards[data-shape="hex"]) .bc .bl{left:0!important;right:0!important;top:auto;bottom:12px;transform:none;text-align:center!important}
+:is(.bcards[data-shape="grid"],.bcards[data-shape="hex"]) .bc .bl b{font-size:1.35rem}
 .zap{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .zap path{fill:none;stroke-linejoin:round;stroke-linecap:round}
 .zap .zb{stroke:rgba(120,170,255,.42);stroke-width:1.3}
@@ -946,7 +963,9 @@ small.en{font-size:.55em;font-weight:600;color:var(--muted);-webkit-text-fill-co
 .hexg .tlim{width:70%;border-radius:0;background:none;border:0;flex:none}
 .hexg .tlim img{padding:0}
 .hexg .tln{font-size:.6rem;-webkit-line-clamp:3;line-height:1.18;font-weight:700;color:#eef1f7}
-.hexg .tlp{top:33%;bottom:auto;left:4%;width:22px;height:22px;font-size:.8rem;border-width:1.2px;background:rgba(0,0,0,.55)}
+/* the plus sits in the upper-left corner of the hexagon (the corner at 0,25%): its centre is 15px from the left side and
+   15px from the upper-left side (on the line that halves the corner: 15px across, 15 x 0.586 = 8.8px below the corner) */
+.hexg .tlp{top:calc(25% + 8.8px - 11px);bottom:auto;left:4px;width:22px;height:22px;font-size:.8rem;border-width:1.2px;background:rgba(0,0,0,.55)}
 @media (min-width:640px){.list.hrow.fl2>li{translate:0 47px}.hexg.flw{padding-bottom:90px}.list.hrow>li{flex:0 0 170px}.list.hrow{margin-bottom:-43px}.hexg{padding-bottom:53px}.hexg .tln{font-size:.74rem}}
 /* "i": opens the exercise's explanation (how-to, mistakes, 3D) - right corner of every exercise picture */
 .ibtn{all:unset;box-sizing:border-box;position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:italic 800 1rem/1 Georgia,serif;color:#4C8DFF;background:#24262d;border:1px solid rgba(255,255,255,.14);box-shadow:0 2px 6px rgba(0,0,0,.4);cursor:pointer;z-index:2}
@@ -2127,9 +2146,9 @@ ZP.ohp=e=>{const n=e.en,eq=e.eq;
 function ZOHP_DB(fr){const raw=fr.map(f=>({kind:"raw",K:zkeys(f),g:true,props3d:[],flat:f}));
   const K0=raw[0].K,fw=Math.sign((K0.knL[0]-K0.pelv[0])||1),a=27,b=25;
   for(const [s,sg] of [["L",1],["R",-1]]){const K=raw[0].K,sh=K["sh"+s];
-    const d=[fw*0.6,-0.1,sg*0.9],dl=Math.hypot(...d),el=[0,1,2].map(i=>sh[i]+d[i]/dl*a);
+    const d=[fw*0.45,-0.55,sg*0.9],dl=Math.hypot(...d),el=[0,1,2].map(i=>sh[i]+d[i]/dl*a);
     K["el"+s]=el;K["wr"+s]=[el[0],el[1]+b,el[2]];
-    const T=raw[1].K,st=T["sh"+s],wr=[st[0]+fw*7,st[1]+49,sg*15];T["wr"+s]=wr;
+    const T=raw[1].K,st=T["sh"+s],wr=[st[0]+fw*7,st[1]+49,sg*19];T["wr"+s]=wr;
     const dv=[wr[0]-st[0],wr[1]-st[1],wr[2]-st[2]],L=Math.hypot(...dv),dir=dv.map(v=>v/L),x=(L*L+a*a-b*b)/(2*L),hb=Math.sqrt(Math.max(0,a*a-x*x));
     let pp=[0,0,sg];const dp=pp[0]*dir[0]+pp[1]*dir[1]+pp[2]*dir[2];pp=pp.map((v,i)=>v-dp*dir[i]);const pl=Math.hypot(...pp);pp=pp.map(v=>v/pl);
     T["el"+s]=[0,1,2].map(i=>st[i]+dir[i]*x+pp[i]*hb);}
@@ -3891,7 +3910,9 @@ function poseModel(Mo,k,cfg){
         // forward when sitting or standing, the handles in one line across the shoulders and the plates out to the
         // sides (not the hammer grip with the plates toward the face)
         if(cfg.press){const dn=wpos("root").sub(wpos("neck")).normalize(),ac=wpos("uarmR").sub(wpos("uarmL")).normalize();
-          const fw=new T.Vector3().crossVectors(dn,ac).normalize();inw.copy(cfg.press==="ohp"?fw:dn.add(fw)).normalize();}
+          // fw = the way the chest (and the feet, when sitting) faces: across the shoulders x down the trunk. The other order
+          // points behind the back and turned the palms backward. Lying down the palms follow the trunk toward the feet; the more upright the trunk, the more fw counts
+          const fw=new T.Vector3().crossVectors(ac,dn).normalize(),up=Math.max(0,-dn.y);inw.copy(cfg.press==="ohp"?fw:dn.addScaledVector(fw,up)).normalize();}
         const ip=inw.addScaledVector(aw,-inw.dot(aw)),il=cfg.fly?1:ip.length();
         if(il>0.35){ip.normalize();const Np=v(HAND_N[s]).applyQuaternion(Wl);Np.addScaledVector(aw,-Np.dot(aw)).normalize();
           const phi=Math.atan2(aw.dot(new T.Vector3().crossVectors(Np,ip)),Np.dot(ip))*Math.min(1,(il-0.35)/0.25);
@@ -5455,40 +5476,67 @@ function wheelSVG(){ return wheelSVG0(GROUPS.filter(g => !WHEEL_OUT.includes(g.k
 // a dark and a light set); a tapped card flashes its area orange, then opens the area. Nothing changes on touch-down:
 // iPhone Safari drops a short tap when something appears under the finger at that moment
 const BODY_CARDS = ["shoulders","chest","back","arms","core","legs"];
+// the cards' frames: "" = the slanted chain, or round / cut / one / grid / hex (all straight); ?home=grid shows one to try
+const HOME_SHAPE = (location.search.match(/[?&]home=(round|cut|one|grid|hex)\b/) || [, ""])[1];
 function bodyCards(){
-  return `<div class="bcards" role="group" aria-label="בחרו אזור">${BODY_CARDS.map(k => { const g = GROUPS.find(x => x.k === k); if (!g) return "";
+  return `<div class="bcards"${HOME_SHAPE ? ` data-shape="${HOME_SHAPE}"` : ""} role="group" aria-label="בחרו אזור">${BODY_CARDS.map(k => { const g = GROUPS.find(x => x.k === k); if (!g) return "";
     const im = (s, c) => `<img class="${c}" src="anatomy/parts/${k}-${s}.webp?r=15" alt="" loading="lazy" decoding="async">`;
     return `<button type="button" class="bc" data-act="grp" data-g="${k}" aria-label="${g.he}">${im("l","il")}${im("d","id")}${im("lh","il bh")}${im("dh","id bh")}
       <span class="bl"><b>${g.he}</b><small dir="ltr">${GEN[k] || ""}</small></span></button>`; }).join("")}<svg class="zap" aria-hidden="true"><path class="zb"/><path class="zf zh"/><path class="zf zh2"/><path class="zf"/><path class="zf zf2"/></svg></div>`;
 }
 // the home cards are a chain of slanted frames (the coach's sketch); one current of light runs along all their edges
 // without end, like a snake: down the chain on one side of each card, back up on the other side, across every seam twice
-// a closed line through the points with each corner rounded (or cut straight) by up to r
-function zapRound(P0, r, cut){
+// a closed line through the points; a point [x, y, r, cut] has its corner rounded (or cut straight) by up to r
+function zapRound(P0){
   const P = P0.filter((p, i) => { const q = P0[(i + P0.length - 1) % P0.length]; return Math.hypot(p[0]-q[0], p[1]-q[1]) > .5; }), n = P.length, f = v => v.toFixed(1);
-  if (!r) return "M" + P.map(p => f(p[0]) + " " + f(p[1])).join("L") + "Z";
   let d = "";
   for (let i = 0; i < n; i++){ const a = P[(i + n - 1) % n], c = P[i], b = P[(i + 1) % n], d1 = Math.hypot(a[0]-c[0], a[1]-c[1]), d2 = Math.hypot(b[0]-c[0], b[1]-c[1]);
-    const k = Math.min(r, d1 / 2, d2 / 2), p1 = [c[0] + (a[0]-c[0]) * k / d1, c[1] + (a[1]-c[1]) * k / d1], p2 = [c[0] + (b[0]-c[0]) * k / d2, c[1] + (b[1]-c[1]) * k / d2];
-    d += (i ? "L" : "M") + f(p1[0]) + " " + f(p1[1]) + (cut ? "L" : "Q" + f(c[0]) + " " + f(c[1]) + " ") + f(p2[0]) + " " + f(p2[1]); }
+    const k = Math.min(c[2] || 0, d1, d2);
+    if (!k){ d += (i ? "L" : "M") + f(c[0]) + " " + f(c[1]); continue; }
+    const p1 = [c[0] + (a[0]-c[0]) * k / d1, c[1] + (a[1]-c[1]) * k / d1], p2 = [c[0] + (b[0]-c[0]) * k / d2, c[1] + (b[1]-c[1]) * k / d2];
+    d += (i ? "L" : "M") + f(p1[0]) + " " + f(p1[1]) + (c[3] ? "L" : "Q" + f(c[0]) + " " + f(c[1]) + " ") + f(p2[0]) + " " + f(p2[1]); }
   return d + "Z";
+}
+// the straight shapes: every card is a closed outline (corners clockwise), and the current passes from each card to the
+// next in the middle of the sides that face each other: half of each outline on the way out, the other half on the way back
+function zapTour(O){
+  const mid = (o, e) => { const a = o[e], b = o[(e + 1) % o.length]; return [(a[0]+b[0])/2, (a[1]+b[1])/2]; }, n = O.length;
+  const cen = O.map(o => o.reduce((s, p) => [s[0] + p[0]/o.length, s[1] + p[1]/o.length], [0, 0]));
+  // the side of outline i that faces outline j
+  const side = (i, j) => { const dx = cen[j][0]-cen[i][0], dy = cen[j][1]-cen[i][1]; let best = 0, bv = -1e9;
+    O[i].forEach((_, e) => { const m = mid(O[i], e), x = m[0]-cen[i][0], y = m[1]-cen[i][1], v = (x*dx + y*dy) / (Math.hypot(x, y) || 1); if (v > bv){ bv = v; best = e; } }); return best; };
+  // corners met going clockwise from the middle of side e1 to the middle of side e2 (all of them when it is one side)
+  const walk = (o, e1, e2) => { const out = []; let e = e1; do { e = (e + 1) % o.length; out.push(o[e]); } while (e !== e2); return out; };
+  const inn = [0], ex = []; for (let i = 0; i + 1 < n; i++){ ex[i] = side(i, i + 1); inn[i + 1] = side(i + 1, i); }
+  const P = []; P.push(mid(O[0], inn[0]));
+  for (let i = 0; i < n - 1; i++) P.push(...walk(O[i], inn[i], ex[i]), mid(O[i], ex[i]), mid(O[i + 1], inn[i + 1]));
+  P.push(...walk(O[n - 1], inn[n - 1], inn[n - 1]));
+  for (let i = n - 2; i >= 0; i--) P.push(mid(O[i + 1], inn[i + 1]), mid(O[i], ex[i]), ...walk(O[i], ex[i], inn[i]));
+  return P;
 }
 function zapLayout(){
   const box = document.querySelector(".bcards"); if (!box) return; const sv = box.querySelector(".zap"); if (!sv) return;
   const cs = [...box.querySelectorAll(".bc")]; if (!cs.length) return;
-  const shape = box.dataset.shape || "slant", cs0 = getComputedStyle(box);
-  const b0 = box.getBoundingClientRect(), sl = shape === "slant" ? (parseFloat(cs0.getPropertyValue("--sl")) || 30) : 0, P = [];
-  const rad = shape === "slant" ? 0 : parseFloat(cs0.getPropertyValue("--rad")) || 0, cut = shape === "cut";
-  const C = cs.map(c => { const r = c.getBoundingClientRect(), x0 = r.left - b0.left, x1 = r.right - b0.left, y0 = r.top - b0.top, y1 = r.bottom - b0.top;
-    return {TL:[x0, y0 + sl], TR:[x1, y0], BR:[x1, y1 - sl], BL:[x0, y1]}; });
-  const n = C.length, at = p => P.push(p);
-  // down: top of the first card, then one side of each card and its lower seam
-  at(C[0].TL); at(C[0].TR);
-  for (let i = 0; i < n; i++){ const c = C[i]; if (i % 2 === 0){ at(c.TR); at(c.BR); at(c.BL); } else { at(c.TL); at(c.BL); at(c.BR); } }
-  // back up: the other side of each card, crossing each seam again
-  for (let i = n - 1; i >= 0; i--){ const c = C[i]; if (i % 2 === 0){ at(c.BL); at(c.TL); if (i) at(C[i-1].BL); } else { at(c.BR); at(c.TR); if (i) at(C[i-1].BR); } }
-  at(C[0].TL);
-  const d = zapRound(P, rad, cut);
+  const shape = box.dataset.shape || "slant", cs0 = getComputedStyle(box), b0 = box.getBoundingClientRect(), P = [];
+  const px = v => parseFloat(cs0.getPropertyValue(v)) || 0, box4 = c => { const r = c.getBoundingClientRect(); return [r.left - b0.left, r.right - b0.left, r.top - b0.top, r.bottom - b0.top]; };
+  if (shape !== "slant"){
+    const R = px("--rad"), last = cs.length - 1;
+    const O = cs.map((c, i) => { const [x0, x1, y0, y1] = box4(c), w = x1 - x0, ym = (y0 + y1) / 2;
+      if (shape === "hex") return [[x0 + w*.25, y0], [x0 + w*.75, y0], [x1, ym], [x0 + w*.75, y1], [x0 + w*.25, y1], [x0, ym]];
+      const cut = shape === "cut", t = shape === "one" && i ? 0 : R, b = shape === "one" && i < last ? 0 : R;
+      return [[x0, y0, t, cut], [x1, y0, t, cut], [x1, y1, b, cut], [x0, y1, b, cut]]; });
+    P.push(...zapTour(shape === "grid" ? [0, 1, 3, 2, 4, 5].map(i => O[i]) : O));   // two columns: a snake, side to side and down
+  } else {
+    const sl = px("--sl") || 30, C = cs.map(c => { const [x0, x1, y0, y1] = box4(c); return {TL:[x0, y0 + sl], TR:[x1, y0], BR:[x1, y1 - sl], BL:[x0, y1]}; });
+    const n = C.length, at = p => P.push(p);
+    // down: top of the first card, then one side of each card and its lower seam
+    at(C[0].TL); at(C[0].TR);
+    for (let i = 0; i < n; i++){ const c = C[i]; if (i % 2 === 0){ at(c.TR); at(c.BR); at(c.BL); } else { at(c.TL); at(c.BL); at(c.BR); } }
+    // back up: the other side of each card, crossing each seam again
+    for (let i = n - 1; i >= 0; i--){ const c = C[i]; if (i % 2 === 0){ at(c.BL); at(c.TL); if (i) at(C[i-1].BL); } else { at(c.BR); at(c.TR); if (i) at(C[i-1].BR); } }
+    at(C[0].TL);
+  }
+  const d = zapRound(P);
   sv.setAttribute("viewBox", `0 0 ${b0.width.toFixed(1)} ${b0.height.toFixed(1)}`);
   for (const pth of sv.querySelectorAll("path")) pth.setAttribute("d", d);
   const L = sv.querySelector(".zf").getTotalLength(); box.style.setProperty("--zl", L.toFixed(0));
