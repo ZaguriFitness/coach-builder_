@@ -40,6 +40,14 @@ canvas{display:block;touch-action:none}
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--card);border-top-left-radius:20px;border-top-right-radius:20px;box-shadow:0 -10px 30px rgba(0,0,0,.5);max-height:52vh;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .25s}
 #sheet.open{transform:none}
 #sheet.mini{transform:translateY(calc(100% - 92px))}
+/* tapping a muscle opens only a small strip (name, what it does, more ▴) so the muscle stays in sight; the full card opens on request */
+#sheet .sum{display:none;font-size:13.5px;line-height:1.45;color:var(--muted);margin:2px 0 0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#sheet.peek{transform:none}
+#sheet.peek .sbody{display:none}
+#sheet:not(.peek) .sum{display:none}
+#sheet .more{display:none;margin:6px 0 2px;background:var(--card2);border:0;color:inherit;font:inherit;font-size:13px;font-weight:600;border-radius:999px;padding:5px 14px;cursor:pointer}
+#sheet.peek .more{display:inline-block}
+#sheet.peek .handle{padding-bottom:10px}
 .handle{padding:8px 16px 4px;cursor:pointer}
 .handle i{display:block;width:40px;height:5px;border-radius:3px;background:#555;margin:0 auto 6px}
 .shead{display:flex;align-items:flex-start;gap:8px}
@@ -154,7 +162,7 @@ if (window.parent !== window){ document.documentElement.classList.add("emb");
 <div class="toast" id="toast"></div>
 <div class="credit">3D data: <a href="https://lifesciencedb.jp/bp3d/" target="_blank">BodyParts3D</a> © DBCLS, CC BY-SA 2.1 JP</div>
 
-<div id="sheet"><div class="handle" id="handle"><i></i><div class="shead"><div class="t"><div class="nm" id="sNm"></div><div class="en" id="sEn"></div></div><button class="x" id="sClose">✕</button></div></div><div class="sbody" id="sBody"></div></div>
+<div id="sheet"><div class="handle" id="handle"><i></i><div class="shead"><div class="t"><div class="nm" id="sNm"></div><div class="en" id="sEn"></div></div><button class="x" id="sClose">✕</button></div><div class="sum" id="sSum"></div><button class="more" id="sMore">עוד פרטים ▴</button></div><div class="sbody" id="sBody"></div></div>
 
 <div id="search"><div style="display:flex;gap:8px"><input id="q" placeholder="חיפוש" autocomplete="off"><button class="x" id="qClose" style="width:46px;height:46px">✕</button></div><div id="results"></div></div>
 
@@ -791,14 +799,16 @@ function showCard(m){const u=m.userData,[k,he,l,grp,act]=u.info;const c=k?M[k]:n
   ${c.syn&&c.syn.length?`<h3>שרירים עוזרים <i class="he2">Synergists</i></h3><div class="chips">${c.syn.filter(s=>byKey[s]).map(s=>`<button data-go="${s}">${M[s].he}</button>`).join('')}</div>`:''}
   ${c.lab?`<div style="margin-top:12px"><button class="btn pri" data-lab="${c.lab}">🧪 פתח במעבדת אי-ספיקה</button></div>`:''}`;}
  else h+=`<h3>פעולות <i class="he2">Actions</i></h3><p style="font-size:14px;margin:4px 0">${act||'—'}</p>`;
- $('sBody').innerHTML=h;$('sBody').scrollTop=0;$('sheet').className='open';setSheetVar();
+ $('sBody').innerHTML=h;$('sBody').scrollTop=0;
+ const acts=c?c.a:(act?[act]:[]);$('sSum').textContent=acts.slice(0,3).join(' · ');
+ $('sheet').className=innerWidth>=900?'open':'peek';setSheetVar();
 }
 // the info sheet slides up over the model; the model itself stays where it is (no jump when a muscle is tapped)
 function setSheetVar(){requestAnimationFrame(()=>{camera.clearViewOffset();camera.updateProjectionMatrix();});}
 $('sBody').addEventListener('click',e=>{const g=e.target.dataset.go;if(g&&byKey[g]){const t=byKey[g].find(x=>x.userData.side===(st.sel&&st.sel.userData.side))||byKey[g][0];select(t,true);}
  const lb=e.target.dataset.lab;if(lb){page('lab');setLab(lb);}});
 $('sClose').onclick=e=>{e.stopPropagation();deselect();};
-$('handle').onclick=()=>{const s=$('sheet');s.className=s.classList.contains('mini')?'open':'mini';setSheetVar();};
+$('handle').onclick=e=>{if(e.target.closest('#sClose'))return;const s=$('sheet');s.className=s.classList.contains('open')&&innerWidth<900?'peek':'open';setSheetVar();};
 // ---------- buttons ----------
 $('bPeel').onclick=()=>{if(st.layer>1){st.layer--;if(st.sel&&st.sel.userData.layer>st.layer){st.sel=null;$('sheet').className='';setSheetVar();}applyAll();toast('שכבה '+st.layer+' · '+LVN(st.layer));}};
 $('bAdd').onclick=()=>{if(st.layer<8){st.layer++;applyAll();toast('שכבה '+st.layer+' · '+LVN(st.layer));}};
