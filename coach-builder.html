@@ -1051,10 +1051,12 @@ html[data-lang="en"] .gbackb svg,html[data-lang="en"] .stn + i{transform:scaleX(
 #sphost{transform-origin:50% 55%}
 /* the opening backdrop, as in Calisthenics: deep night with a blue glow behind the figure, the logo faint in the dark */
 #splash{background:radial-gradient(90% 55% at 50% 40%,rgba(47,108,255,.17),transparent 62%),radial-gradient(70% 38% at 50% 86%,rgba(255,236,214,.06),transparent 70%),linear-gradient(180deg,#0b0d14 0%,#05060a 55%,#030304 100%)}
-.spwm{position:absolute;inset:0;pointer-events:none;background:url(icons/bg-f2.webp) center 60%/cover no-repeat;opacity:.08;mix-blend-mode:screen}
+/* the coach chose: the ZF stands out in the empty top, behind the app's name (above the 3D scene, faded out before the figure; the edges of the picture faded too) */
+.spwm{position:absolute;inset:0;z-index:1;pointer-events:none;background:url(icons/bg-f2.webp) 50% 0/auto 52% no-repeat;opacity:.4;mix-blend-mode:screen;filter:brightness(1.7) contrast(1.15);
+  -webkit-mask:radial-gradient(62% 27% at 50% 21%,#000 55%,transparent);mask:radial-gradient(62% 27% at 50% 21%,#000 55%,transparent)}
 /* a band of light sweeps across the app's name, again and again */
-.spbrand b{background:linear-gradient(105deg,transparent 41%,rgba(90,165,255,.95) 46.5%,#fff 50%,rgba(90,165,255,.95) 53.5%,transparent 59%) no-repeat,linear-gradient(180deg,#eef1f7 25%,#a4adbf);
-  background-size:300% 100%,100% 100%;-webkit-background-clip:text;background-clip:text;animation:spShine 3.6s 1s ease-in-out infinite}
+.spbrand b{background:linear-gradient(105deg,transparent 41%,rgba(90,165,255,.95) 46.5%,#fff 50%,rgba(90,165,255,.95) 53.5%,transparent 59%) no-repeat,linear-gradient(180deg,#fff 20%,#9fc4ff);
+  background-size:300% 100%,100% 100%;font-size:2.6rem;filter:drop-shadow(0 0 18px rgba(60,140,255,.55));-webkit-background-clip:text;background-clip:text;animation:spShine 3.6s 1s ease-in-out infinite}
 @keyframes spShine{0%{background-position:92% 0,0 0}55%,100%{background-position:8% 0,0 0}}
 @media (prefers-reduced-motion:reduce){.spbrand b{animation:none}}
 @keyframes spUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
@@ -7535,7 +7537,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798481043";
+const APPV = "1798481096";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
