@@ -141,6 +141,7 @@ const css = `
 
 // ---------------------------------------------------------------- helpers
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const EN = typeof LANG !== "undefined" && LANG === "en";
 const H = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]], add = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
 const mul = (a, s) => [a[0]*s, a[1]*s, a[2]*s], dot = (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
@@ -196,7 +197,7 @@ function collisions(k, depthMin){
 
 // ---------------------------------------------------------------- names
 const PARTHE = {torso:"גו", head:"ראש", ua:"זרוע", fa:"אמה", hd:"כף יד", th:"ירך", sn:"שוק", ft:"כף רגל"};
-const JHE = {wr:"שורש כף היד", el:"מרפק", ft:"קרסול", kn:"ברך", hp:"ירך", head:"ראש וצוואר", neck:"עמוד שדרה (גו)", pelv:"אגן", sh:"כתף"};
+const JHE = {wr:"שורשי כף היד", el:"מרפקים", ft:"קרסוליים", kn:"ברכיים", hp:"ירכיים", head:"ראש וצוואר", neck:"עמוד שדרה (גו)", pelv:"אגן", sh:"כתפיים"};
 const JDESC = {
   wr:"גוררים — המרפק מתיישר ומתכופף לבד, הזרוע שומרת על אורכה. כיפוף והטיה של כף היד במחוונים",
   el:"גוררים — המרפק מסתובב סביב הזרוע, כף היד נשארת במקום",
@@ -212,7 +213,7 @@ const JDESC = {
 const S = {
   list: [], id: null, e: null, fr: null, fix: {}, saved: "{}", undo: [], redo: [],
   cur: null, ed: null, t: 0, playing: false, speed: 0.5, last: 0,
-  sel: "wrL", sideOf: {L: "שמאל", R: "ימין"}, mirror: false, handsStay: false,
+  sel: "wrL", sideOf: {L: "שמאל", R: "ימין"}, handsStay: false,
   depth: 3, hitsTL: [], filter: "all", q: "", scan: {}, scanQ: [],
 };
 
@@ -226,8 +227,8 @@ root.innerHTML = `
   <h1>עורך אנימציות</h1>
   <div class="cur"><b id="aeName">בחרו תרגיל מהרשימה</b><small id="aeEn"></small></div>
   <span class="st" id="aeSt"></span>
-  <button class="btn sm" data-a="undo" title="ביטול">↶ ביטול</button>
-  <button class="btn sm" data-a="redo" title="חזרה">↷ חזרה</button>
+  <button class="btn sm" data-a="undo" title="${EN ? "Undo" : "ביטול"}">↶ ${EN ? "Undo" : "ביטול"}</button>
+  <button class="btn sm" data-a="redo" title="${EN ? "Redo" : "חזרה"}">↷ ${EN ? "Redo" : "חזרה"}</button>
   <button class="btn sm" data-a="vid">🎥 תנועה מסרטון</button>
   <button class="btn pri" data-a="save" id="aeSave" disabled>💾 שמירה</button>
   <button class="btn sm" data-a="export" title="הורדת כל התיקונים כקובץ">⬇ ייצוא</button>
@@ -374,7 +375,6 @@ async function openEx(id){
   S.sideOf = {L: "שמאל", R: "ימין"};
   try { const f = S.ed.show(0), Mo = S.ed.Mo; if (Mo && Mo.bones.handL){ const w = new (T().Vector3)(); Mo.bones.handL.getWorldPosition(w);
       const dL = len(sub([w.x, w.y, w.z], f.wrL)), dR = len(sub([w.x, w.y, w.z], f.wrR)); if (dR < dL) S.sideOf = {L: "ימין", R: "שמאל"}; } } catch(err){}
-  { const f = S.ed.keys[0]; S.mirror = !!(f.wrL && f.wrR && f.ftL && f.ftR) && S.ed.keys.every(k => ["wr", "el", "kn", "ft"].every(j => !k[j+"L"] || !k[j+"R"] || len(sub(mirrorPt(k, k[j+"L"]), k[j+"R"])) < 4)); }
   addHandles(); if (!INL) scanTimeline(); renderJoints(); renderCtl(); show(0);
 }
 
@@ -384,8 +384,10 @@ const JOINTS = ["head", "neck", "pelv", "shL", "shR", "elL", "elR", "wrL", "wrR"
 // the model's own side (L / R) of a joint: the drawing's letters may be the other way round, and the turns kept on the
 // model's hands and feet (_w wrist, _jp forearm, _ja ankle, _jg fingers) go by the model's
 const mside = n => S.sideOf[n.slice(-1)] === "שמאל" ? "L" : "R";
-const jcol = n => /L$/.test(n) ? 0x4da3ff : /R$/.test(n) ? 0xff9f43 : 0xb69cff;
-function jName(n){ const b = n.replace(/[LR]$/, ""), s = /[LR]$/.test(n) ? " " + S.sideOf[n.slice(-1)] : ""; return JHE[b] + s; }
+const JONE = new Set(["head", "neck", "pelv"]);   // joints that have no other side
+const jcol = n => JONE.has(n) ? 0xb69cff : 0x4da3ff;
+const isSel = n => n === S.sel || n === twin(S.sel);
+function jName(n){ return JHE[n.replace(/[LR]$/, "")]; }
 function partName(p){ const b = p.replace(/[LR]$/, ""), s = /[LR]$/.test(p) ? " " + S.sideOf[p.slice(-1)] : ""; return PARTHE[b] + s; }
 function addHandles(){
   const TH = T(), sc = S.ed.scene; HANDLES = {}; HIT = [];
@@ -405,8 +407,8 @@ function jpos(n, f){ const Mo = S.ed && S.ed.Mo; if (!Mo || !f[n]) return f[n];
   const w = new (T().Vector3)(); b.getWorldPosition(w); if (n === "head"){ const u = axes(f).up; return [w.x + u[0] * 6, w.y + u[1] * 6, w.z + u[2] * 6]; } return [w.x, w.y, w.z]; }
 function placeHandles(f){
   S.jp = {}; for (const n of JOINTS){ const m = HANDLES[n], p = jpos(n, f); S.jp[n] = p; if (!m) continue; m.visible = !!p; if (!p) continue;
-    m.position.set(p[0], p[1], p[2]); m.scale.setScalar(n === S.sel ? 3.4 : 2.3);
-    m.material.color.setHex(n === S.sel ? 0xffffff : jcol(n)); }
+    m.position.set(p[0], p[1], p[2]); m.scale.setScalar(isSel(n) ? 3.2 : 2.3);
+    m.material.color.setHex(isSel(n) ? 0xffffff : jcol(n)); }
   const hits = INL ? [] : collisions(f, S.depth);
   HIT.forEach((m, i) => { const h = hits[i]; m.visible = !!h; if (h){ m.position.set(h.p[0], h.p[1], h.p[2]); m.scale.setScalar(5 + h.depth); } });
   return hits;
@@ -420,7 +422,7 @@ function drawLabels(f){
   const box = $("aeLbls"); if (!S.ed){ box.innerHTML = ""; return; }
   if (!labelsOn){ const n = S.sel, q = f[n] && projectVp(S.jp[n]); box.innerHTML = q ? `<div class="lbl" style="left:${q.x}px;top:${q.y}px;color:#fff">${H(jName(n))}</div>` : ""; return; }
   box.innerHTML = JOINTS.filter(n => f[n]).map(n => { const q = projectVp(S.jp[n]); const c = "#" + jcol(n).toString(16).padStart(6, "0");
-    return `<div class="lbl" style="left:${q.x}px;top:${q.y}px;color:${n === S.sel ? "#fff" : c}">${H(jName(n))}</div>`; }).join("");
+    return `<div class="lbl" style="left:${q.x}px;top:${q.y}px;color:${isSel(n) ? "#fff" : c}">${H(jName(n))}</div>`; }).join("");
 }
 
 // ---------------------------------------------------------------- time
@@ -440,7 +442,7 @@ function show(t){
   const hits = placeHandles(f); S.ed.render(); drawLabels(f);
   $("aeTime").textContent = `${S.t.toFixed(2)} / ${T0.toFixed(2)} שנ'`;
   const tg = target(S.t), w = where(S.t);
-  let tag = tg.kind === "key" ? `<span class="pill key">✎ תנוחה ${tg.i + 1} מתוך ${S.ed.keys.length}</span>`
+  let tag = tg.kind === "key" ? `<span class="pill key">✎ ${EN ? "Pose" : "תנוחה"} ${tg.i + 1} ${EN ? "of" : "מתוך"} ${S.ed.keys.length}</span>`
     : `<span class="pill mid">✎ מעבר: תנוחה ${w.a + 1} ← ${w.b + 1}  (${Math.round((w.a < w.b ? w.e : 1 - w.e) * 100)}%)</span>`;
   if (hits.length) tag += `<span class="pill hit">⚠ ${hits.length === 1 ? "חיתוך" : hits.length + " חיתוכים"}: ${H(partName(hits[0].a))} ↔ ${H(partName(hits[0].b))}</span>`;
   $("aeTag").innerHTML = tag;
@@ -590,7 +592,8 @@ function axes(f){ const up = nrm(sub(f.neck, f.pelv)); let lat = sub(f.shL, f.sh
   // forward = where the face is (the drawings set the head a little in front of the neck)
   let fwd = cross(up, lat); if (f.head && dot(sub(f.head, f.neck), fwd) < 0) fwd = mul(fwd, -1);
   return {up, lat, fwd}; }
-function mirrorPt(f, P){ const {lat} = axes(f), o = f.pelv, d = dot(sub(P, o), lat); return sub(P, mul(lat, 2 * d)); }
+function mirrorVec(f, v){ const {lat} = axes(f); return sub(v, mul(lat, 2 * dot(v, lat))); }
+const twin = n => /[LR]$/.test(n) ? n.slice(0, -1) + (n.slice(-1) === "L" ? "R" : "L") : null;   // the same joint on the other side
 // new positions for the joints that move when joint n is pulled to P (from the frame f0)
 function solve(f0, n, P){
   const o = {}, s = n.slice(-1), b = n.replace(/[LR]$/, "");
@@ -664,8 +667,10 @@ function moveEdit(P, extra, outs){
   const put = o => { for (const j in o){ if (j[0] === "_"){ const a = ED.f0[j] || [0, 0], c = d[j] || [0, 0]; d[j] = [c[0] + o[j][0] - a[0], c[1] + o[j][1] - (a[1] || 0)]; continue; }
     const ch = sub(o[j], ED.f0[j]); d[j] = add(d[j] || [0, 0, 0], ch); } };
   if (P) put(solve(ED.f0, ED.n, P));
-  if (P && S.mirror && /[LR]$/.test(ED.n)){ const s = ED.n.slice(-1), o = s === "L" ? "R" : "L", n2 = ED.n.slice(0, -1) + o;
-    if (ED.f0[n2]) put(solve(ED.f0, n2, mirrorPt(ED.f0, P))); }
+  // both sides always move together, by the same amount (the coach asked): the other side takes this side's move mirrored,
+  // from wherever it is, so the two sides of a lunge keep their own places. (The hip's drag moves the pelvis: once)
+  const n2 = twin(ED.n);
+  if (P && n2 && ED.f0[n2] && ED.n.slice(0, 2) !== "hp") put(solve(ED.f0, n2, add(ED.f0[n2], mirrorVec(ED.f0, sub(P, ED.f0[ED.n])))));
   if (extra) extra(d);
   if (outs) for (const o of outs) if (o) put(o);
   applyFix(); show(S.t);
@@ -707,10 +712,9 @@ vpHost.addEventListener("wheel", e => { if (!S.ed) return; e.preventDefault(); c
 
 // ---------------------------------------------------------------- the panel
 function renderJoints(){
-  const B = (n, full) => `<button class="jb${n === S.sel ? " sel" : ""}${full ? " full" : ""}" data-j="${n}"><i style="background:#${jcol(n).toString(16).padStart(6, "0")}"></i>${H(jName(n))}</button>`;
-  // left / right as the body has them
-  const L = S.sideOf.L === "שמאל" ? "L" : "R", R = L === "L" ? "R" : "L";
-  $("aeJ").innerHTML = `${B("head", true)}${B("neck")}${B("pelv")}${B("sh" + R)}${B("sh" + L)}${B("el" + R)}${B("el" + L)}${B("wr" + R)}${B("wr" + L)}${B("hp" + R)}${B("hp" + L)}${B("kn" + R)}${B("kn" + L)}${B("ft" + R)}${B("ft" + L)}`;
+  // one button for both sides of a joint; the dots on the body are there on each side
+  const cur = S.sel.replace(/[LR]$/, "");
+  $("aeJ").innerHTML = ["head", "neck", "pelv", "sh", "el", "wr", "hp", "kn", "ft"].map(b => `<button class="jb${b === cur ? " sel" : ""}" data-j="${b}"><i style="background:#${jcol(JONE.has(b) ? b : b + "L").toString(16).padStart(6, "0")}"></i>${H(JHE[b])}</button>`).join("");
   if (INL){ const b = $("aeJ").querySelector(".sel"), J = $("aeJ"); if (b){ const x = b.getBoundingClientRect(), y = J.getBoundingClientRect(); J.scrollLeft += (x.left + x.right) / 2 - (y.left + y.right) / 2; } }
 }
 // each control: a slider and − / + for small, exact steps
@@ -741,10 +745,8 @@ function renderCtl(){
   else if (n === "head") html += sliders([["nod", "הטיה קדימה / אחורה", "+ סנטר לחזה · − מבט למעלה", -60, 60], ["tilt", "הטיה לצד", "+ אוזן לכתף " + S.sideOf.L, -45, 45], ["hy", "סיבוב הראש", "מבט ימינה ↔ שמאלה", -80, 80, hyNow()]]);
   else if (n === "neck") html += sliders([["tf", "כפיפה / פשיטה", "+ קדימה · − אחורה", -60, 60], ["ts", "כפיפה לצד", "+ לצד " + S.sideOf.L, -40, 40], ["tt", "סיבוב הגו", "+ לצד " + S.sideOf.L, -50, 50]]);
   else html += sliders(move("האגן", "+ לצד " + S.sideOf.L));
-  if (/[LR]$/.test(n)) html += `<label class="tg"><input type="checkbox" id="aeMir" ${S.mirror ? "checked" : ""}> שני הצדדים יחד (סימטרי)</label>`;
   if (/^(neck|pelv)$/.test(n)) html += `<label class="tg"><input type="checkbox" id="aeHS" ${S.handsStay ? "checked" : ""}> כפות הידיים נשארות במקום (אחיזה)</label>`;
   $("aeCtl").innerHTML = html;
-  const mi = $("aeMir"); if (mi) mi.onchange = () => { S.mirror = mi.checked; };
   const hs = $("aeHS"); if (hs) hs.onchange = () => { S.handsStay = hs.checked; };
   for (const inp of $("aeCtl").querySelectorAll("input[type=range]")){
     const id = inp.dataset.s;
@@ -766,11 +768,9 @@ function nudge(id, sgn){
 function sliderMove(id, v){
   const f0 = ED.f0, n = ED.n, ax = axes(f0);
   if (HELD[id]){ const [k0, i] = HELD[id];
-    // both sides together: the other hand / foot gets the same turn
-    const ks = [mside(n)]; if (S.mirror) ks.push(ks[0] === "L" ? "R" : "L");
-    moveEdit(null, d => { for (const q of ks){ const k = k0 + q, c = (ED.d0[k] || [0, 0]).slice(); c[i] = (c[i] || 0) + (v - ((f0[k] || [0, 0])[i] || 0)); c[1 - i] = c[1 - i] || 0; d[k] = c; } }); return; }
-  if (TURN.has(id)){ const other = S.mirror && /[LR]$/.test(n) ? n.slice(0, -1) + (n.slice(-1) === "L" ? "R" : "L") : null;
-    moveEdit(null, null, [turn(f0, n, id, v), other && f0[other] ? turn(f0, other, id, v) : null]); return; }
+    const m = mside(n), ch = v - ((f0[k0 + m] || [0, 0])[i] || 0);   // the same change on both sides
+    moveEdit(null, d => { for (const q of ["L", "R"]){ const k = k0 + q, c = (ED.d0[k] || [0, 0]).slice(); c[i] = (c[i] || 0) + ch; c[1 - i] = c[1 - i] || 0; d[k] = c; } }); return; }
+  if (TURN.has(id)){ const o = twin(n); moveEdit(null, null, [turn(f0, n, id, v), o && f0[o] ? turn(f0, o, id, v) : null]); return; }
   if (id === "hy"){ const base = f0._hy || 0; moveEdit(null, d => { d._hy = (ED.d0._hy || 0) + (v - base); }); return; }
   if (id === "nod" || id === "tilt"){ const L = len(sub(f0.head, f0.neck)), ax2 = id === "nod" ? ax.lat : ax.fwd;
     moveEdit(rotAbout(f0.head, f0.neck, ax2, v * D2R * (id === "nod" ? -1 : 1))); void L; return; }
@@ -781,7 +781,7 @@ function sliderMove(id, v){
 // ---------------------------------------------------------------- buttons
 root.addEventListener("click", e => {
   const nb = e.target.closest("[data-n]"); if (nb){ nudge(nb.dataset.n, +nb.dataset.v); return; }
-  const j = e.target.closest("[data-j]"); if (j){ S.sel = j.dataset.j; renderJoints(); renderCtl(); if (S.f){ placeHandles(S.f); S.ed.render(); drawLabels(S.f); } return; }
+  const j = e.target.closest("[data-j]"); if (j){ const b = j.dataset.j; S.sel = JONE.has(b) ? b : S.sel.startsWith(b) ? S.sel : b + "L"; renderJoints(); renderCtl(); if (S.f){ placeHandles(S.f); S.ed.render(); drawLabels(S.f); } return; }
   const x = e.target.closest(".aeit[data-id]"); if (x){ openEx(x.dataset.id); return; }
   const fb = e.target.closest("[data-f]"); if (fb){ S.filter = fb.dataset.f; root.querySelectorAll("[data-f]").forEach(b => b.classList.toggle("on", b === fb)); renderList(); return; }
   const a = e.target.closest("[data-a]"); if (!a) return;
@@ -805,8 +805,9 @@ root.addEventListener("click", e => {
   if (act === "undo" && S.undo.length){ S.redo.push(JSON.stringify(S.fix)); S.fix = JSON.parse(S.undo.pop()); applyFix(); scanTimeline(); show(S.t); status(); renderCtl(); }
   if (act === "redo" && S.redo.length){ S.undo.push(JSON.stringify(S.fix)); S.fix = JSON.parse(S.redo.pop()); applyFix(); scanTimeline(); show(S.t); status(); renderCtl(); }
   if (act === "rjoint"){ pushUndo(); const tg = target(S.t), d = entry(tg, false);
-    if (d){ const s = S.sel; for (const k of Object.keys(d)){ if (k === s || (S.sel === "head" && k === "_hy") ||
-        (/^(wr|ft)/.test(s) && k === s.replace(/^wr/, "el").replace(/^ft/, "kn")) || (/[LR]$/.test(s) && /^_(w|j[a-z])[LR]$/.test(k) && k.slice(-1) === mside(s) && ({wr: ["_w", "_jp", "_jg"], el: ["_jp", "_jr"], sh: ["_js", "_jr"], hp: ["_jl"], kn: ["_jl"], ft: ["_ja"]})[s.slice(0, 2)].includes(k.slice(0, -1))) || (s === "neck" || s === "pelv")) delete d[k]; } }
+    if (d){ const b = S.sel.replace(/[LR]$/, "");   // what this joint's own moves write, on both sides (for the trunk and the pelvis: every point)
+      const own = {head: ["head", "_hy"], sh: ["el", "wr", "_js", "_jr"], el: ["el", "wr", "_jp", "_jr"], wr: ["wr", "el", "_w", "_jp", "_jg"], hp: ["kn", "ft", "_jl"], kn: ["kn", "ft", "_jl"], ft: ["ft", "kn", "_ja"]}[b];
+      for (const k of Object.keys(d)) if (own ? own.includes(k.replace(/[LR]$/, "")) : k[0] !== "_") delete d[k]; }
     clean(); applyFix(); scanTimeline(); show(S.t); status(); renderCtl(); }
   if (act === "rall"){ if (!confirm("לאפס את כל התיקונים בתרגיל הזה?")) return; pushUndo(); S.fix = {}; applyFix(); scanTimeline(); show(S.t); status(); renderCtl(); }
   if (act === "save") save();

@@ -8,7 +8,7 @@
 // the app's language: Hebrew (default) or English, one at a time. English swaps the Hebrew text for its translation.
 window.LANG = (function(){ try { return localStorage.getItem("cb-lang") === "en" ? "en" : "he"; } catch(e){ return "he"; } })();
 document.documentElement.dataset.lang = LANG;
-if (LANG === "en"){ document.documentElement.lang = "en"; document.documentElement.dir = "ltr"; document.write('<script src="lang/en.js?v=2"><\/script>'); }
+if (LANG === "en"){ document.documentElement.lang = "en"; document.documentElement.dir = "ltr"; document.write('<script src="lang/en.js?v=3"><\/script>'); }
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
@@ -3560,6 +3560,7 @@ function gripFit(r,s){const key=s+r.toFixed(2);if(GRIPFIT[key])return GRIPFIT[ke
   return GRIPFIT[key]={k,m,c:ax.clone().multiplyScalar(a).addScaledVector(F,f).addScaledVector(N,n)};}
 function restOf(M){if(REST&&REST.M===M) return REST;const T=window.THREE,R={};for(const bd of M.meta.bones) R[bd.name]=new T.Vector3(...bd.head);
   REST={M,R};return REST;}
+const KEY0=new WeakMap();   // a key changed in the animation editor -> the same key before the change
 // bend plane (hinge axis, in the parent's frame) of every limb in every key; straight limbs borrow it from the nearest bent key
 function prepKeys(keys,cfg){
   const T=window.THREE;
@@ -3573,6 +3574,10 @@ function prepKeys(keys,cfg){
     // natural plane for a straight limb: the rest hinge carried along by the swing from rest to the drawn direction
     const hs=keys.map((k,i)=>{const K=s==="L"?fr[i].KL:fr[i].KR,h=limbHinge(k,K,L,li?fr[i].Qr:fr[i].Qt,s);
       return Object.assign(h,{h:h.sn>0.2?h.h:null});});
+    // changed by the coach: a straight limb keeps the plane it had before the change, carried along with it - so the same
+    // move on both sides turns both knees / elbows alike, also when the sides differ later in the exercise (a lunge)
+    const hs0=keys.some(k=>KEY0.has(k))?keys.map(k=>{const o=KEY0.get(k)||k,f=bodyFrame(o,cfg),h=limbHinge(o,s==="L"?f.KL:f.KR,L,li?f.Qr:f.Qt,s);
+      return Object.assign(h,{h:h.sn>0.2?h.h:null});}):hs;
     // joint limits: the upper arm / thigh can only rotate so far about its own axis (shoulder ~±105°, hip ~±40°).
     // A drawn bend plane beyond that (a 2D side drawing cannot show an elbow flaring out) is turned toward the
     // natural plane about the joint→hand line, so the hand still lands where it should. The angle is unwrapped
@@ -3583,8 +3588,8 @@ function prepKeys(keys,cfg){
       // (no bent key at all: the first key's natural plane, carried from key to key) - never a plane that
       // depends on the arm's direction alone, which spins for raised arms
       const tv=(x,a,b)=>{const r=transport([x.x,x.y,x.z],[a.x,a.y,a.z],[b.x,b.y,b.z]);return new T.Vector3(r[0],r[1],r[2]);};
-      if(!h){let bj=-1;for(let j=0;j<keys.length;j++) if(hs[j].h&&(bj<0||Math.abs(j-i)<Math.abs(bj-i))) bj=j;
-        h=bj>=0?tv(hs[bj].h,hs[bj].u,hs[i].u):(i&&hs[i-1].hFinal?tv(hs[i-1].hFinal,hs[i-1].u,hs[i].u):hs[i].hf);}
+      if(!h){let bj=-1;for(let j=0;j<keys.length;j++) if(hs0[j].h&&(bj<0||Math.abs(j-i)<Math.abs(bj-i))) bj=j;
+        h=bj>=0?(hs0===hs?tv(hs[bj].h,hs[bj].u,hs[i].u):tv(tv(hs0[bj].h,hs0[bj].u,hs0[i].u),hs0[i].u,hs[i].u)):(i&&hs[i-1].hFinal?tv(hs[i-1].hFinal,hs[i-1].u,hs[i].u):hs[i].hf);}
       // straight arms hanging from a bar or rings with no bend anywhere in the move (dead hang, scapular pull-up):
       // the elbow crease faces the head, as in the bottom of a pull-up (the biceps never faces forward there)
       const cH=k._c&&k._c["h"+(s==="L"?fr[i].KL:fr[i].KR)];
@@ -4279,12 +4284,12 @@ function build(host,frames,opt){opt=opt||{};
   // _jp forearm turn, _ja ankle, _jg fingers, _js shoulder blade, _jr / _jl elbow / knee round its limb = [deg, deg] of the model's own left / right (joint points go by the drawing's sides)
   const keys0=keys.map(k=>JSON.parse(JSON.stringify(k)));
   const applyFix=()=>{if(!opt.fix) return;const F=opt.fix.k||{};let hy=false;
-    for(const i in F){const k=keys[+i];if(!k) continue;for(const n in F[i]){const d=F[i][n];
+    for(const i in F){const k=keys[+i];if(!k) continue;KEY0.set(k,keys0[+i]);for(const n in F[i]){const d=F[i][n];
       if(n==="_hy"){k._hy=d;hy=true;continue;}
       if(/^_(w|j[a-z])[LR]$/.test(n)){k[n]=[(d[0]||0),(d[1]||0)];hy=true;continue;}const p=k[n];if(!p||!Array.isArray(p)) continue;
       // a hand / foot resting on something carries its contact point along
       // (raised off the floor or the box, it lets go of it)
-      if(k._c&&/^(wr|ft)[LR]$/.test(n)) for(const m in k._c){const c=k._c[m];if(c&&c.t==="flat"&&d[1]>2&&m===(n[0]==="w"?"h":"f")+n[2]){k._c[m]=null;if(k._cw) k._cw[["hL","hR","fL","fR"].indexOf(m)]=0;continue;}
+      if(k._c&&/^(wr|ft)[LR]$/.test(n)) for(const m of [(n[0]==="w"?"h":"f")+n[2]]){const c=k._c[m];if(c&&c.t==="flat"&&d[1]>2){k._c[m]=null;if(k._cw) k._cw[["hL","hR","fL","fR"].indexOf(m)]=0;continue;}
         if(c&&c.p&&Math.hypot(c.p[0]-p[0],c.p[1]-p[1],c.p[2]-p[2])<16) c.p=c.p.map((z,j)=>z+d[j]);}
       k[n]=[p[0]+d[0],p[1]+d[1],p[2]+d[2]];}}
     if(hy||(opt.fix.m&&/"_(hy|(w|j[a-z])[LR])"/.test(JSON.stringify(opt.fix.m)))) keys.forEach(k=>{if(k._hy==null) k._hy=0;for(const j of ["_w","_jp","_ja","_jg","_js","_jr","_jl"]) for(const q of ["L","R"]) if(!k[j+q]) k[j+q]=[0,0];});};
@@ -5437,7 +5442,7 @@ function inDay(id){ const d = curDay(); return d ? d.items.some(it => it.x === i
 function card(e){
   const on = inDay(e.id);
   return `<li><div class="ex${on?" on":""}${e.own?" sw":""}">${e.own?`<button type="button" class="swdel" data-act="askdelown" data-id="${esc(e.id)}" aria-label="מחק את ${esc(e.he)}">מחק</button>`:""}<button type="button" class="exb${e.own?"":" hasth"}" data-act="info" data-id="${esc(e.id)}">
-    ${e.own?"":`<img class="exth" src="ex/${esc(e.id)}.webp?v=12" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('hasth');this.remove()">`}<span class="exx"><span class="exl"><span class="exn fit1">${esc(e.he)}</span>${e.en?`<bdi class="exe exi" dir="ltr">${esc(e.en)}</bdi>`:""}</span>
+    ${e.own?"":`<img class="exth" src="ex/${esc(e.id)}.webp?v=13" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('hasth');this.remove()">`}<span class="exx"><span class="exl"><span class="exn fit1">${esc(e.he)}</span>${e.en?`<bdi class="exe exi" dir="ltr">${esc(e.en)}</bdi>`:""}</span>
     ${e.cue?`<span class="exc">${esc(e.cue)}</span>`:""}
     <span class="exm">${e.own?`<span class="tag own">שלי</span>${simOf(e).length?`<span class="tag dup">כפול?</span>`:""}`:""}<span class="more">הסבר והדמיה ›</span></span></span></button>
     <button type="button" class="plus" data-act="toggle" data-id="${esc(e.id)}" aria-pressed="${on}" aria-label="${on?"הסר מהתוכנית":"הוסף לתוכנית"}: ${esc(e.he)}">${on?"✓":"+"}</button></div></li>`;
@@ -5447,7 +5452,7 @@ function card(e){
 function tile(e){
   const on = inDay(e.id), dup = e.own && simOf(e).length;
   return `<li><div class="tile${on?" on":""}"><button type="button" class="tlb" data-act="info" data-id="${esc(e.id)}" aria-label="${esc(e.he)}">
-    <span class="tlim">${e.own?`<b aria-hidden="true">${esc(String(e.he||"?").trim().charAt(0))}</b>`:`<img src="ex/${esc(e.id)}.webp?v=12" alt="" loading="lazy" decoding="async" onerror="this.remove()">`}</span>
+    <span class="tlim">${e.own?`<b aria-hidden="true">${esc(String(e.he||"?").trim().charAt(0))}</b>`:`<img src="ex/${esc(e.id)}.webp?v=13" alt="" loading="lazy" decoding="async" onerror="this.remove()">`}</span>
     <span class="tln"><i aria-hidden="true"></i>${esc(e.he)}</span>${e.own?`<span class="tlt"><span class="tag own">שלי</span>${dup?`<span class="tag dup">כפול?</span>`:""}</span>`:""}</button>
     <button type="button" class="tlp" data-act="toggle" data-id="${esc(e.id)}" aria-pressed="${on}" aria-label="${on?"הסר מהתוכנית":"הוסף לתוכנית"}: ${esc(e.he)}">${on?"✓":"+"}</button></div></li>`;
 }
@@ -5967,7 +5972,7 @@ function itemRow(it,i,list,x={}){
   const n = list.length, r = rank(it);
   const e = BYID[it.x] || {he:it.he||"תרגיל שנמחק", en:"", lvl:1};
   return `<li class="it sw${it.done?" done":""}${OPENIT.has(it)?"":" fold"}${x.cls||""}" data-i="${i}">${x.tail||""}<button type="button" class="swdel" data-act="rm" data-i="${i}" aria-label="מחק את ${esc(e.he)}">מחק</button><div class="swl"><button type="button" class="swmv" data-act="itmove" data-i="${i}">העבר</button><button type="button" class="swcp" data-act="itcopy" data-i="${i}">העתק</button></div>
-    <div class="ith" data-act="itfold" data-i="${i}" role="button" aria-expanded="${OPENIT.has(it)?"true":"false"}" aria-label="סטים, חזרות ומשקל"><span class="itn" data-act="info" data-id="${esc(it.x)}" role="button" aria-label="פתיחת התרגיל ${esc(e.he)}">${i+1}</span><span class="itt"><span class="itlink"><span class="fit1">${esc(e.he)}</span></span><span class="itbtns"><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}" aria-label="נעשה היום">${it.plan?"✓ ":""}היום</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}" aria-label="עשינו היום">${it.done?"✓ ":""}בוצע</button></span></span><span class="itthw">${e.own||!e.id?`<span class="itth"></span>`:`<img class="itth" draggable="false" data-act="info" data-id="${esc(it.x)}" src="ex/${esc(e.id)}.webp?v=12" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'itth'}))">`}</span></div>
+    <div class="ith" data-act="itfold" data-i="${i}" role="button" aria-expanded="${OPENIT.has(it)?"true":"false"}" aria-label="סטים, חזרות ומשקל"><span class="itn" data-act="info" data-id="${esc(it.x)}" role="button" aria-label="פתיחת התרגיל ${esc(e.he)}">${i+1}</span><span class="itt"><span class="itlink"><span class="fit1">${esc(e.he)}</span></span><span class="itbtns"><button type="button" class="donebtn todo" data-act="todo" data-i="${i}" aria-pressed="${it.plan?"true":"false"}" aria-label="נעשה היום">${it.plan?"✓ ":""}היום</button><button type="button" class="donebtn" data-act="done" data-i="${i}" aria-pressed="${it.done?"true":"false"}" aria-label="עשינו היום">${it.done?"✓ ":""}בוצע</button></span></span><span class="itthw">${e.own||!e.id?`<span class="itth"></span>`:`<img class="itth" draggable="false" data-act="info" data-id="${esc(it.x)}" src="ex/${esc(e.id)}.webp?v=13" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'itth'}))">`}</span></div>
     <div class="sets">
       <div class="shead${isSec(it)&&!isTL(it)?" stm":""}"><span>סט</span><span>${isTL(it)?"זמן (דק')":`<button type="button" class="sunit" data-act="sunit" data-i="${i}" aria-label="החלפה בין חזרות לשניות">${isSec(it)?"שניות":"חזרות"}<i aria-hidden="true">⇅</i></button>`}</span><span>${isTL(it)?"רמה":"משקל (ק\"ג)"}</span></div>
       ${setsArr(it).map((x,si) => `<div class="srow${it.sets.length>1?" sw":""}${isSec(it)&&!isTL(it)?" stm":""}"><span class="snum">${si+1}</span>
@@ -7610,7 +7615,7 @@ document.addEventListener("click", ev => {
     case "easier": swap(+b.dataset.i, -1); break;
     case "sspick": { const L = curDay().items, a = L[+b.dataset.a]; if (!a) break;
         const nx = b.dataset.b !== "" ? +b.dataset.b : -1, row = j => { const it = L[j], e = BYID[it.x] || {he:it.he||""}, G = GROUPS.find(g => g.k === areaOf(it));
-          return `<button type="button" class="sspk${j === nx ? " nx" : ""}" data-act="sslink" data-a="${b.dataset.a}" data-b="${j}">${e.id && !e.own ? `<img src="ex/${esc(e.id)}.webp?v=12" alt="" loading="lazy">` : `<span></span>`}<span><b>${esc(e.he)}</b><small>${G ? esc(G.he) : "אחר"}</small></span></button>`; };
+          return `<button type="button" class="sspk${j === nx ? " nx" : ""}" data-act="sslink" data-a="${b.dataset.a}" data-b="${j}">${e.id && !e.own ? `<img src="ex/${esc(e.id)}.webp?v=13" alt="" loading="lazy">` : `<span></span>`}<span><b>${esc(e.he)}</b><small>${G ? esc(G.he) : "אחר"}</small></span></button>`; };
         const js = L.map((_, j) => j).filter(j => j !== +b.dataset.a && (!a.ss || L[j].ss !== a.ss)).sort((x, y) => (y === nx) - (x === nx));
         openModal(`<h2>סופרסט עם…</h2><div class="sspl">${js.map(row).join("") || `<p>אין עוד תרגילים ביום הזה</p>`}</div><div class="macts"><button type="button" class="ghost" data-act="cancel">ביטול</button></div>`); break; }
     case "sslink": { const L = curDay().items, a = L[+b.dataset.a], c = L[+b.dataset.b]; if (a && c && a !== c){
@@ -7774,7 +7779,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798482520";
+const APPV = "1798484106";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
