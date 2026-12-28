@@ -4757,6 +4757,8 @@ async function hero(host,h){
   // the coach asked: the splash starts with the bar ON the chest (elbows down below the body), not at 90° elbows
   if(f3[0]&&f3[0].K){const K=f3[0].K,B=window.SPBOT||{el:[48,-188,33],wr:[47,-162,37]};for(const s of ["L","R"]){const z=s==="L"?1:-1;
     if(K["el"+s]) K["el"+s]=[B.el[0],B.el[1],B.el[2]*z];if(K["wr"+s]) K["wr"+s]=[B.wr[0],B.wr[1],B.wr[2]*z];}}
+  // the coach asked: the elbow a little in under the bar, toward the head, so the forearm stands up under it instead of leaning back
+  {const dx=window.SPEL!=null?window.SPEL:-4;for(const f of f3){if(!f.K) continue;for(const s of ["L","R"]){const el=f.K["el"+s];if(el) f.K["el"+s]=[el[0]+dx,el[1],el[2]];}}}
   return build(host,f3,{model:M,act:M?muscleAct(mus,M.meta.groups):null,eq:e.eq,en:e.en,x3d:fr.x3d,h,fov:46,drawn:true,studio:true,hero:true});
 }
 return {mount, stop, hero, dbg:{load,loadModel,makeModel,poseModel,to3d,modelCfg,lerpKeys,build,muscleAct,get cur(){return cur;}}};
@@ -7737,7 +7739,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798484420";
+const APPV = "1798486626";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
