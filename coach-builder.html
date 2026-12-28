@@ -4266,7 +4266,7 @@ function build(host,frames,opt){opt=opt||{};
   const applyFix=()=>{if(!opt.fix) return;const F=opt.fix.k||{};let hy=false;
     for(const i in F){const k=keys[+i];if(!k) continue;for(const n in F[i]){const d=F[i][n];
       if(n==="_hy"){k._hy=d;hy=true;continue;}
-      if(/^_w[LR]$/.test(n)){k[n]=[(d[0]||0),(d[1]||0)];hy=true;continue;}const p=k[n];if(!p||!Array.isArray(p)) continue;
+      if(/^_w[LR]$/.test(n)){k[n]=[(d[0]||0),(d[1]||0),(d[2]||0)];hy=true;continue;}const p=k[n];if(!p||!Array.isArray(p)) continue;
       // a hand / foot resting on something carries its contact point along
       if(k._c&&/^(wr|ft)[LR]$/.test(n)) for(const m in k._c){const c=k._c[m];if(c&&c.p&&Math.hypot(c.p[0]-p[0],c.p[1]-p[1],c.p[2]-p[2])<16) c.p=c.p.map((z,j)=>z+d[j]);}
       k[n]=[p[0]+d[0],p[1]+d[1],p[2]+d[2]];}}
@@ -7731,7 +7731,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798484061";
+const APPV = "1798484134";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
