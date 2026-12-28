@@ -1069,6 +1069,10 @@ html[data-lang="en"] .gbackb svg,html[data-lang="en"] .stn + i{transform:scaleX(
   background-size:300% 100%,100% 100%;font-size:2.6rem;filter:drop-shadow(0 0 18px rgba(60,140,255,.55));-webkit-background-clip:text;background-clip:text;animation:spShine 3.6s 1s ease-in-out infinite}
 @keyframes spShine{0%{background-position:92% 0,0 0}55%,100%{background-position:8% 0,0 0}}
 @media (prefers-reduced-motion:reduce){.spbrand b{animation:none}}
+.spbrand b.spgreet{display:grid;justify-items:center;gap:6px;text-align:center;font-family:inherit;padding:0 18px;line-height:1.15}
+.spbrand b.spgreet span:first-child{font-size:1.55rem;font-weight:700}
+.spbrand b.spgreet span:last-child{font-size:2.6rem;font-weight:800}
+.spbrand b.spgreet span:only-child{font-size:2.3rem}
 @keyframes spUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){.spchev i{animation:none;opacity:.9}}
 /* progress */
@@ -5207,6 +5211,7 @@ function enterAthlete(fs, user, link){
     if (pending[link.tid]) return;
     if (!sn.exists){ athleteLost(user); return; }
     T[link.tid] = JSON.parse(JSON.stringify(sn.data())); ready = true; activeId = link.tid;
+    try { localStorage.setItem("cb-athname", T[link.tid].name || ""); } catch(e){} spGreet();
     if (first){ activeDay = 0; setView("lib"); }
     typing() ? renderQuiet() : renderAll();
     if (first){ first = false; $("panel").classList.add("open");
@@ -5219,9 +5224,17 @@ function enterAthlete(fs, user, link){
     rebuild(); renderLibrary(); renderPanel();
   }, () => {});
 }
+// the trainee's opening screen greets them by the time of day and their name (the coach asked); the coach's stays CoachBuilder
+function greetWord(){ const h = new Date().getHours(); return h >= 5 && h < 12 ? "בוקר טוב" : h < 15 ? "צהריים טובים" : h < 18 ? "אחר הצהריים טובים" : "ערב טוב"; }
+function spGreet(){ const b = document.querySelector("#splash .spbrand b"); if (!b) return;
+  let nm = "", ath = false; try { nm = localStorage.getItem("cb-athname") || ""; ath = !!localStorage.getItem("cb-join") || localStorage.getItem("cb-athname") != null; } catch(e){}
+  if (!ath && !document.documentElement.classList.contains("athlete")) return;
+  const first = (nm || "").trim().split(/\s+/)[0];
+  b.className = "spgreet"; b.removeAttribute("dir");
+  b.innerHTML = first ? `<span>${esc(greetWord())},</span><span>${esc(first)}</span>` : `<span>ברוכים הבאים</span>`; }
 function athleteLost(user){
   for (const k of Object.keys(T)) delete T[k]; activeId = null; ready = true; renderAll();
-  pref("cb-ath-" + user.uid, "");
+  pref("cb-ath-" + user.uid, ""); try { localStorage.removeItem("cb-athname"); } catch(e){}
   openModal(`<h2>הגישה לתוכנית הסתיימה</h2><p class="hint">המאמן סגר את הגישה. אפשר לבקש ממנו קישור חדש.</p>
     <div class="macts"><button type="button" class="ghost" data-act="logout">התנתקות</button></div>`, true);
 }
@@ -7808,7 +7821,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798495814";
+const APPV = "1798496241";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
@@ -7826,7 +7839,7 @@ function openSplash(){
   // coming back from the anatomy page goes straight to the home screen (once)
   let skip = ANIM || /[?&]open=/.test(location.search); try { skip = skip || sessionStorage.getItem("cb-nosplash") === "1" || sessionStorage.getItem("cb-skip1") === "1"; sessionStorage.removeItem("cb-skip1"); } catch(e){}
   if (skip){ sp.remove(); return; }
-  splashOn = true; window.__spg = true;
+  splashOn = true; window.__spg = true; spGreet();
   const host = $("sphost"), chev = sp.querySelector(".spchev"), CAM = [1.57, 0.4, 1.25];
   // as the bar is pushed up the whole scene swings round and comes closer (the coach asked), ending almost from the
   // figure's side just before the app opens
