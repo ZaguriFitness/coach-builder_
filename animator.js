@@ -187,7 +187,7 @@ const JDESC = {
 const S = {
   list: [], id: null, e: null, fr: null, fix: {}, saved: "{}", undo: [], redo: [],
   cur: null, ed: null, t: 0, playing: false, speed: 0.5, last: 0,
-  sel: "wrL", sideOf: {L: "שמאל", R: "ימין"}, mirror: false, handsStay: false,
+  sel: "wrL", sideOf: {L: "שמאל", R: "ימין"}, mirror: true, handsStay: false,
   depth: 3, hitsTL: [], filter: "all", q: "", scan: {}, scanQ: [],
 };
 
@@ -684,10 +684,11 @@ function renderCtl(){
   else if (n === "head") html += sliders([["nod", "הטיה קדימה / אחורה", "+ סנטר לחזה · − מבט למעלה", -60, 60], ["tilt", "הטיה לצד", "+ אוזן לכתף " + S.sideOf.L, -45, 45], ["hy", "סיבוב הראש", "מבט ימינה ↔ שמאלה", -80, 80, hyNow()]]);
   else html += sliders([["fw", "קדימה / אחורה", "+ קדימה · − אחורה", -30, 30], ["up", "למעלה / למטה", "+ למעלה · − למטה", -30, 30],
     ["sd", "לצד", /[LR]$/.test(n) ? "+ החוצה · − פנימה" : "+ לצד " + S.sideOf.L, -30, 30]]);
-  html += `<label class="tg"><input type="checkbox" id="aeMir" ${S.mirror ? "checked" : ""}> שני הצדדים יחד (סימטרי)</label>`;
+  // both sides move together by default (the coach asked); ticking the box moves this side only
+  html += `<label class="tg"><input type="checkbox" id="aeMir" ${S.mirror ? "" : "checked"}> צד אחד בלבד</label>`;
   if (/^(neck|pelv|shL|shR)$/.test(n)) html += `<label class="tg"><input type="checkbox" id="aeHS" ${S.handsStay ? "checked" : ""}> כפות הידיים נשארות במקום (אחיזה)</label>`;
   $("aeCtl").innerHTML = `<h2>כוונון</h2>` + html;
-  const mi = $("aeMir"); if (mi) mi.onchange = () => { S.mirror = mi.checked; };
+  const mi = $("aeMir"); if (mi) mi.onchange = () => { S.mirror = !mi.checked; };
   const hs = $("aeHS"); if (hs) hs.onchange = () => { S.handsStay = hs.checked; };
   for (const inp of $("aeCtl").querySelectorAll("input[type=range]")){
     const id = inp.dataset.s;
@@ -709,7 +710,10 @@ function nudge(id, sgn){
 function sliderMove(id, v){
   const f0 = ED.f0, n = ED.n, ax = axes(f0);
   if (id === "wf" || id === "wd" || id === "wt"){ const k = "_w" + n.slice(-1), base = f0[k] || [0, 0, 0], i = {wf:0, wd:1, wt:2}[id];
-    moveEdit(null, d => { const c = (ED.d0[k] || [0, 0, 0]).slice(); for (let j = 0; j < 3; j++) c[j] = c[j] || 0; c[i] += v - (base[i] || 0); d[k] = c; }); return; }
+    moveEdit(null, d => { const c = (ED.d0[k] || [0, 0, 0]).slice(); for (let j = 0; j < 3; j++) c[j] = c[j] || 0; c[i] += v - (base[i] || 0); d[k] = c;
+      // both sides together: the other wrist gets the same bend and turn (each on its own side)
+      if (S.mirror){ const k2 = "_w" + (k.slice(-1) === "L" ? "R" : "L"), b2 = f0[k2] || [0, 0, 0], c2 = (ED.d0[k2] || [0, 0, 0]).slice();
+        for (let j = 0; j < 3; j++) c2[j] = c2[j] || 0; c2[i] += v - (base[i] || 0); d[k2] = c2; void b2; } }); return; }
   if (id === "hy"){ const base = f0._hy || 0; moveEdit(null, d => { d._hy = (ED.d0._hy || 0) + (v - base); }); return; }
   if (id === "sw"){ const s = n.slice(-1), b = n.slice(0, 2), r = f0[(b === "el" ? "sh" : "hp") + s], e = f0[(b === "el" ? "wr" : "ft") + s], m = f0[n];
     const a = nrm(sub(e, r)); moveEdit(rotAbout(m, r, a, v * D2R * (s === "L" ? 1 : -1))); return; }
