@@ -360,6 +360,11 @@ html.athlete .tab[data-v="tr"],html.athlete [data-act="send"],html.athlete [data
 html.athlete [data-act="editT"],html.athlete [data-act="notes"],html.athlete #newEx,html.athlete [data-act="close"].pclose,
 html.athlete [data-act="addany"],html.athlete [data-act="addgrp"],html.athlete [data-act="progadd"],html.athlete .prog i,html.athlete [data-act="toggle"],
 html.athlete [data-act="sendwhat"],html.athlete .swdel,html.athlete [data-act="itrm"],html.athlete [data-act="rm"],html.athlete .gaddtop,
+.myprog,.athtitle{display:none}
+html.athlete .athtitle{display:block;font-size:1.5rem;font-weight:800;padding:4px 2px 10px;color:var(--k4,#7aa2ff)}
+html:is(.athlete,.joinp) .myprog{display:flex;width:calc(100% - 32px);box-sizing:border-box;align-items:center;justify-content:space-between;gap:10px;margin:10px 16px 0;padding:14px 18px;border-radius:16px;border:1px solid rgba(90,140,255,.55);
+  background:linear-gradient(135deg,rgba(40,90,220,.85),rgba(20,50,150,.85));color:#fff;font-family:inherit;font-size:1.2rem;font-weight:800;line-height:1.2;box-shadow:0 6px 22px rgba(30,80,220,.35);cursor:pointer;text-align:start}
+.myprog svg{width:22px;height:22px;flex:none}
 html.athlete .gh.gemp,html.athlete .gsep,html.athlete .sslk{display:none!important}
 .ptbtn.on{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 /* in the header the sync button is an icon the size of the language and colors buttons, so the row fits the screen */
@@ -1207,6 +1212,7 @@ body::before{opacity:.12}
     <button type="button" class="skinbtn" data-act="skins" aria-label="צבעים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.9.7-1.5 1.6-1.5H16a5 5 0 0 0 5-5c0-4.3-4-7.8-9-7.8z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg></button>
     <div class="hcloud" id="cloud"></div>
   </header>
+  <button type="button" class="myprog" data-act="myprog"><span>תוכנית האימונים שלי</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <div class="addbar" id="addbar" hidden><div><small>מוסיף תרגילים ל</small><b id="addname"></b></div><button type="button" class="primary" data-act="backprog">חזרה לתוכנית</button></div>
 
   <section class="vtr vcare" id="vcare" hidden aria-label="שיקום ומניעה"></section>
@@ -5160,8 +5166,9 @@ let JOINING = false;
   if (q && /^[A-Za-z0-9]{12,40}$/.test(q)){ localStorage.setItem("cb-join", q);
     const n = (new URLSearchParams(location.search).get("n") || "").slice(0, 30); localStorage.setItem("cb-athname", n);
     const u = new URL(location.href); u.searchParams.delete("join"); u.searchParams.delete("n"); history.replaceState(null, "", u.pathname + u.search + u.hash); } } catch(e){} })();
+try { if (localStorage.getItem("cb-join")) document.documentElement.classList.add("joinp"); } catch(e){}
 function joinCode(){ try { return localStorage.getItem("cb-join") || ""; } catch(e){ return ""; } }
-function dropJoin(){ try { localStorage.removeItem("cb-join"); } catch(e){} }
+function dropJoin(){ try { localStorage.removeItem("cb-join"); } catch(e){} document.documentElement.classList.remove("joinp"); }
 async function claimJoin(fs, user, code){
   dropJoin(); JOINING = false;
   let inv; try { const sn = await fs.doc("invites/" + code).get(); inv = sn.exists ? sn.data() : null; }
@@ -5176,14 +5183,16 @@ async function claimJoin(fs, user, code){
     return link;
   } catch(e){ toast("ההצטרפות נכשלה. בדקו חיבור ונסו שוב."); return null; }
 }
-function confirmJoin(user){
+// the join windows wait until the trainee has pushed the bar up on the opening screen (opening a window stops its animation)
+function afterSplash(f){ if (splashOn) setTimeout(() => afterSplash(f), 300); else f(); }
+function confirmJoin(user){ if (splashOn) return afterSplash(() => confirmJoin(user));
   openModal(`<h2>הצטרפות לתוכנית האימון</h2><p class="hint">מחובר כ-<b dir="ltr">${esc(user.email || "")}</b></p>
     <div class="macts"><button type="button" class="primary" id="cj-yes">הצטרפות עם החשבון הזה</button><button type="button" class="ghost" id="cj-other">חשבון אחר</button><button type="button" class="ghost" id="cj-no">ביטול</button></div>`);
   $("cj-yes").onclick = async () => { closeModal(); if (await claimJoin(CLOUD.fs, user, joinCode())) location.reload(); };
   $("cj-other").onclick = () => CLOUD.auth.signOut().then(() => location.reload());
   $("cj-no").onclick = () => { dropJoin(); closeModal(); };
 }
-function openJoin(){
+function openJoin(){ if (splashOn) return afterSplash(openJoin);
   openModal(`<h2>הצטרפות לתוכנית האימון</h2>
     <form id="jform" class="mbox" style="padding:0;border:0;max-height:none;overflow:visible">
       <label>מייל<input id="j-email" type="email" autocomplete="username" required dir="ltr"></label>
@@ -5199,7 +5208,7 @@ function openJoin(){
   $("jform").addEventListener("submit", ev => { ev.preventDefault(); run(async () => { try { await CLOUD.auth.createUserWithEmailAndPassword(em(), pw()); }
     catch(e){ if (e && e.code === "auth/email-already-in-use") await CLOUD.auth.signInWithEmailAndPassword(em(), pw()); else throw e; } }); });
   $("j-old").addEventListener("click", () => { if (!$("jform").reportValidity()) return; run(() => CLOUD.auth.signInWithEmailAndPassword(em(), pw())); });
-  $("j-no").addEventListener("click", () => { dropJoin(); closeModal(); });
+  $("j-no").addEventListener("click", () => closeModal());
   $("j-reset").addEventListener("click", async () => { if (!em()){ err({code:"auth/invalid-email"}); return; }
     try { await CLOUD.auth.sendPasswordResetEmail(em()); toast("נשלח מייל לאיפוס הסיסמה"); } catch(e){ err(e); } });
 }
@@ -6000,7 +6009,7 @@ function renderPanelInner(p, t){
   sortDay(d);
   const total = t.days.reduce((a,x)=>a+x.items.length,0);
   p.innerHTML = `<div class="phead">
-      ${`<div class="ptop"><div><div class="pnrow"><h2>${esc(t.name)}</h2><button type="button" class="pdet ptbtn" data-act="editT">פרטים</button><button type="button" class="pdet ptbtn" data-act="notes">מחברת</button><button type="button" class="pdet ptbtn${t.invite ? " on" : ""}" data-act="invite">${t.athlete ? "מחובר ✓" : "כניסת מתאמן"}</button><button type="button" class="pdet ptbtn" data-act="progress">התקדמות</button></div></div>
+      ${`<div class="athtitle">תוכנית האימונים שלי</div><div class="ptop"><div><div class="pnrow"><h2>${esc(t.name)}</h2><button type="button" class="pdet ptbtn" data-act="editT">פרטים</button><button type="button" class="pdet ptbtn" data-act="notes">מחברת</button><button type="button" class="pdet ptbtn${t.invite ? " on" : ""}" data-act="invite">${t.athlete ? "מחובר ✓" : "כניסת מתאמן"}</button><button type="button" class="pdet ptbtn" data-act="progress">התקדמות</button></div></div>
         <button type="button" class="xbtn pback" data-act="backtr" aria-label="חזרה לרשימת המתאמנים"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`}
       ${progsBar(t)}
       <div class="ttype">
@@ -7716,6 +7725,7 @@ document.addEventListener("click", ev => {
       $("panel").classList.remove("open"); renderLibrary(); const el = $("groups"); window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 80));
       const G = GROUPS.find(x=>x.k===F.g); toast(`מציג תרגילי ${G?G.he:""}. אפשר לחפש בתוך ${G?G.he:"הקטגוריה"} או ללחוץ +`); break; }
     case "find": { setAdding(true); $("panel").classList.remove("open"); const q = $("q"); q.readOnly = false; q.focus(); window.scrollTo(0, 0); break; }
+    case "myprog": if (document.documentElement.classList.contains("athlete")){ setView("lib"); if (cur()) $("panel").classList.add("open"); } else if (joinCode()) openJoin(); break;
     case "backprog": setAdding(false); if (cur()) $("panel").classList.add("open"); break;
   }
   if (armed === null && (a==="delT"||a==="delDay")) {}
@@ -7828,7 +7838,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798528806";
+const APPV = "1798538878";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
