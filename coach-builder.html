@@ -588,8 +588,40 @@ a.tab{text-decoration:none}
 @media (max-width:979px){.panel{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
 .toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 .rtimer{bottom:calc(90px + env(safe-area-inset-bottom,0px))}
-body[data-v="tr"] #layout,body[data-v="tr"] #addbar,body[data-v="care"] #layout,body[data-v="care"] #addbar{display:none!important}
+body[data-v="me"] #layout,body[data-v="me"] #addbar,body[data-v="tr"] #layout,body[data-v="tr"] #addbar,body[data-v="care"] #layout,body[data-v="care"] #addbar{display:none!important}
 .vtr{padding-top:6px}
+/* the trainee's home: this week on top, then a card for each workout of the program; the next one is lit */
+.vme{padding:6px 16px 120px}
+.vme .mehd{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:6px 0 14px}
+.vme .mehd h2{margin:0;font-size:1.6rem;font-family:var(--display);color:var(--accent)}
+.vme .mehd small{color:var(--muted);font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mewk{border-radius:22px;padding:14px 12px 12px;border:1px solid var(--glass-b);background:color-mix(in srgb,var(--surface) 62%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.mewk .wkrow{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.mewk .wd{display:grid;justify-items:center;gap:6px;font-size:.78rem;color:var(--muted)}
+.mewk .wd i{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:.95rem;color:var(--text);
+  border:1.5px solid color-mix(in srgb,var(--text) 14%,transparent);background:color-mix(in srgb,var(--text) 4%,transparent)}
+.mewk .wd.today{color:var(--accent);font-weight:700}.mewk .wd.today i{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.mewk .wd.done i{background:linear-gradient(135deg,#3b7bff,#1c46c8);border-color:transparent;color:#fff;box-shadow:0 4px 14px rgba(40,100,255,.45)}
+.mewk .wkbar{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:.88rem;color:var(--muted)}
+.mewk .wkbar b{color:var(--text)}
+.mewk .wkbar span.trk{flex:1;height:6px;border-radius:6px;background:color-mix(in srgb,var(--text) 10%,transparent);overflow:hidden}
+.mewk .wkbar span.trk em{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#1c46c8,#5b9bff)}
+.melist{display:grid;gap:14px;margin-top:18px}
+.mecard{position:relative;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;padding:14px 14px 14px 12px;border-radius:20px;text-align:start;font:inherit;color:var(--text);cursor:pointer;
+  border:1px solid var(--glass-b);background:color-mix(in srgb,var(--surface) 62%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.mecard .lt{width:52px;height:58px;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:1.5rem;color:var(--accent);
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.mecard .tx{min-width:0;display:grid;gap:3px}
+.mecard .tx b{font-size:1.12rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mecard .tx small{color:var(--muted);font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mecard .tx .when{color:var(--muted);font-size:.78rem}
+.mecard .go{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--text) 7%,transparent)}
+.mecard .go svg{width:18px;height:18px}
+.mecard.next{border-color:color-mix(in srgb,var(--accent) 70%,transparent);box-shadow:0 10px 30px -10px color-mix(in srgb,var(--accent) 70%,transparent)}
+.mecard.next .lt{background:linear-gradient(135deg,#3b7bff,#1c46c8);color:#fff}
+.mecard.next .go{background:var(--accent);color:#fff}
+.mecard .tag{position:absolute;top:-9px;inset-inline-start:16px;padding:2px 10px;border-radius:10px;font-size:.72rem;font-weight:800;background:var(--accent);color:#fff}
+.mecard.donewk .tx .when{color:#5fd08a}
 .vthead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 14px}
 .vthead h2{margin:0;font-size:1.6rem;font-family:var(--display);color:var(--accent)}
 .tlist{display:grid;gap:12px}
@@ -1211,6 +1243,7 @@ body::before{opacity:.12}
   </header>
   <div class="addbar" id="addbar" hidden><div><small>מוסיף תרגילים ל</small><b id="addname"></b></div><button type="button" class="primary" data-act="backprog">חזרה לתוכנית</button></div>
 
+  <section class="vtr vme" id="vme" hidden aria-label="תוכנית האימונים שלי"></section>
   <section class="vtr vcare" id="vcare" hidden aria-label="שיקום ומניעה"></section>
 
   <section class="vtr" id="vtr" hidden aria-label="מתאמנים">
@@ -5223,9 +5256,10 @@ function enterAthlete(fs, user, link){
     if (!sn.exists){ athleteLost(user); return; }
     T[link.tid] = JSON.parse(JSON.stringify(sn.data())); ready = true; activeId = link.tid;
     try { localStorage.setItem("cb-athname", T[link.tid].name || ""); } catch(e){} spGreet();
-    if (first){ activeDay = 0; setView("lib"); }
+    if (first){ activeDay = 0; setView("me"); }
     typing() ? renderQuiet() : renderAll();
-    if (first){ first = false; $("panel").classList.add("open");
+    if (VIEW === "me") renderMe();
+    if (first){ first = false;
       // the coach sees that the trainee is in (and when they last opened the app)
       const tt = T[link.tid], em = user.email || "✓";
       if (tt.athlete !== em || !tt.seen || Date.now() - tt.seen > 3600e3){ tt.athlete = em; tt.seen = Date.now(); save(link.tid); } }
@@ -6330,7 +6364,7 @@ function viewEl(v){ if (v === "lib") return $("layout"); if (v === "tr") return 
     if (m.cbdrag === "move"){ if (mode !== 1){ if (D || Math.abs(m.dx) < 10 || Math.abs(m.dy) > Math.abs(m.dx)) return; mode = 1; lx = m.dx; lt = Date.now(); vx = 0; begin(m.dx > 0 ? 1 : -1); } move(m.dx); }
     else if (m.cbdrag === "end"){ if (mode === 1 && D) end(m.dx); mode = -1; }
     else if (m.cbswipe) swipeNav(m.cbswipe); }); }
-function setView(v){ VIEW = v; document.body.dataset.v = v; showAna(v === "ana"); $("vtr").hidden = v !== "tr"; $("vcare").hidden = v !== "care"; if (v === "care") renderCare(); renderTabs(); }
+function setView(v){ VIEW = v; document.body.dataset.v = v; showAna(v === "ana"); $("vtr").hidden = v !== "tr"; $("vcare").hidden = v !== "care"; if (v === "care") renderCare(); $("vme").hidden = v !== "me"; if (v === "me") renderMe(); renderTabs(); }
 // the 3D anatomy model as a tab: the page sits inside the app, above the bottom bar, and keeps its state between visits
 function showAna(on){ let w = $("vana");
   if (on && !w){ document.body.insertAdjacentHTML("beforeend", `<div class="vana" id="vana"><iframe src="anatomy/index.html?v=${APPV}" title="מודל אנטומי" allow="fullscreen"></iframe></div>`); w = $("vana"); }
@@ -6338,7 +6372,7 @@ function showAna(on){ let w = $("vana");
 addEventListener("message", ev => { if (ev.origin !== location.origin || !ev.data || !ev.data.cbmus) return; const k = ev.data.cbmus; if (!MUSMAP[k]) return;
   setView("lib"); openMuscle(k, true); window.scrollTo(0, 0); });
 function renderTabs(){
-  const open = $("panel").classList.contains("open"), v = open ? "prog" : VIEW === "lib" && F.g === "flex" ? "flex" : VIEW, t = cur();
+  const open = $("panel").classList.contains("open"), v = open || VIEW === "me" ? "prog" : VIEW === "lib" && F.g === "flex" ? "flex" : VIEW, t = cur();
   document.querySelectorAll("#tabs .tab[data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v));
 
 }
@@ -6350,7 +6384,7 @@ $("tabs").addEventListener("click", ev => {
   if (VTOK && !vtPass){ vtRun(b.id === "tabTimer" ? "m" : "t", () => b.click()); return; }
   const v = b.dataset.v;
   if (v === "prog"){ if (!$("picker").hidden) $("picker").hidden = true;
-    if (document.documentElement.classList.contains("athlete")){ setView("lib"); if (cur()) $("panel").classList.add("open"); } else if (joinCode()) openJoin(); renderTabs(); return; }
+    if (document.documentElement.classList.contains("athlete")){ $("panel").classList.remove("open"); setView("me"); window.scrollTo(0, 0); } else if (joinCode()) openJoin(); renderTabs(); return; }
   if (v === "flex"){ if (!$("picker").hidden) $("picker").hidden = true; $("panel").classList.remove("open"); setView("lib");
     F.m = null; F.g = "flex"; F.sub = "all"; F.q = ""; $("q").value = ""; F.q2 = ""; $("q2").value = ""; F.type.clear(); F.eq.clear(); renderLibrary(); renderTabs(); window.scrollTo(0, 0); return; }
   if (!$("picker").hidden) $("picker").hidden = true;
@@ -6374,7 +6408,34 @@ let panelStale = false;
 function typing(){ const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && $("panel").contains(a); }
 function renderQuiet(){ const t = cur(); if (!t){ renderAll(); return; } renderTrainees(); renderLibrary(); renderBar(); panelStale = true; }
 $("panel").addEventListener("focusout", () => setTimeout(() => { if (panelStale && !typing()){ panelStale = false; renderPanel(); } }, 300));
-function renderAll(){ panelStale = false;  const t = cur(); $("panel").hidden = !t; $("layout").classList.toggle("solo", !t); if (!t) $("panel").classList.remove("open"); renderTrainees(); renderLibrary(); renderPanel(); renderBar(); }
+function renderMe(){
+  const box = $("vme"), t = cur(); if (!box) return;
+  if (!t){ box.innerHTML = `<div class="mehd"><h2>תוכנית האימונים שלי</h2></div>`; return; }
+  const logs = t.logs || [], now = new Date(), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+  const LET = ["א","ב","ג","ד","ה","ו","ש"], NM = ["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"];
+  const wk = LET.map((l, i) => { const a = new Date(d0); a.setDate(d0.getDate() + i); const b = new Date(a); b.setDate(a.getDate() + 1);
+    return {l, nm:NM[i], today:a.toDateString() === now.toDateString(), done:logs.some(L => L.date >= a && L.date < b)}; });
+  const nDone = wk.filter(x => x.done).length, per = Math.max(1, t.days.length);
+  // the next workout: the one after the last one done (in program order)
+  const last = logs.slice().sort((a, b) => b.date - a.date)[0];
+  let nx = 0; if (last){ const i = t.days.findIndex(d => d.id === last.day); if (i >= 0) nx = (i + 1) % t.days.length; }
+  const ago = ts => { const d = Math.round((new Date(now.toDateString()) - new Date(new Date(ts).toDateString())) / 864e5);
+    return d <= 0 ? "בוצע היום" : d === 1 ? "בוצע אתמול" : d < 7 ? `בוצע לפני ${d} ימים` : d < 14 ? "בוצע לפני שבוע" : `בוצע לפני ${Math.round(d / 7)} שבועות`; };
+  const grp = d => { const c = {}; d.items.forEach(it => { const e = BYID[it.x], g = e && GROUPS.find(G => G.k === e.g); if (g) c[g.he] = (c[g.he] || 0) + 1; });
+    return Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, 3).join(" · "); };
+  const prog = (t.progs || []).find(p => p.id === t.cur) || (t.progs || [])[0];
+  const arrow = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  box.innerHTML = `<div class="mehd"><h2>תוכנית האימונים שלי</h2>${prog && prog.name ? `<small>${esc(prog.name)}</small>` : ""}</div>
+    <div class="mewk"><div class="wkrow">${wk.map(x => `<div class="wd${x.today ? " today" : ""}${x.done ? " done" : ""}" aria-label="${x.nm}${x.done ? ", בוצע אימון" : ""}"><i>${x.done ? "✓" : x.l}</i>${x.today ? "היום" : ""}</div>`).join("")}</div>
+      <div class="wkbar"><span><b>${nDone}</b> מתוך ${per} אימונים השבוע</span><span class="trk"><em style="width:${Math.min(100, nDone / per * 100)}%"></em></span></div></div>
+    <div class="melist">${t.days.map((d, i) => { const L = logs.filter(x => x.day === d.id).sort((a, b) => b.date - a.date)[0], g = grp(d);
+      const thisWk = L && L.date >= d0;
+      return `<button type="button" class="mecard${i === nx ? " next" : ""}${thisWk ? " donewk" : ""}" data-act="meday" data-i="${i}">${i === nx ? `<span class="tag">הבא בתור</span>` : ""}
+        <span class="lt">${String.fromCharCode(65 + (i % 26))}</span>
+        <span class="tx"><b>${esc(d.name || "אימון " + (i + 1))}</b><small>${d.items.length} תרגילים${g ? " · " + esc(g) : ""}</small><span class="when">${L ? ago(L.date) : "עוד לא בוצע"}</span></span>
+        <span class="go">${arrow}</span></button>`; }).join("")}</div>`;
+}
+function renderAll(){ panelStale = false;  const t = cur(); $("panel").hidden = !t; $("layout").classList.toggle("solo", !t); if (!t) $("panel").classList.remove("open"); renderTrainees(); renderLibrary(); renderPanel(); renderBar(); if (VIEW === "me") renderMe(); }
 
 // ===================== actions =====================
 let toastT;
@@ -7724,6 +7785,7 @@ document.addEventListener("click", ev => {
       $("panel").classList.remove("open"); renderLibrary(); const el = $("groups"); window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 80));
       const G = GROUPS.find(x=>x.k===F.g); toast(`מציג תרגילי ${G?G.he:""}. אפשר לחפש בתוך ${G?G.he:"הקטגוריה"} או ללחוץ +`); break; }
     case "find": { setAdding(true); $("panel").classList.remove("open"); const q = $("q"); q.readOnly = false; q.focus(); window.scrollTo(0, 0); break; }
+    case "meday": activeDay = +b.dataset.i || 0; setView("lib"); renderPanel(); $("panel").classList.add("open"); window.scrollTo(0, 0); break;
     case "backprog": setAdding(false); if (cur()) $("panel").classList.add("open"); break;
   }
   if (armed === null && (a==="delT"||a==="delDay")) {}
@@ -7836,7 +7898,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798566151";
+const APPV = "1798566630";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
