@@ -3980,8 +3980,8 @@ function poseModel(Mo,k,cfg){
     const jg=k["_jg"+s]?k["_jg"+s][0]*Math.PI/180:0,cl=x=>Math.max(-0.35,Math.min(1.9,x+jg));
     fb.quaternion.setFromAxisAngle(ax,jg?cl(th):th);if(B["ftip"+s]) B["ftip"+s].quaternion.setFromAxisAngle(ax,jg?cl(th2):th2);
     // the thumb closes round the bar from the other side of the fingers (turned in across the palm, then bent over it)
-    const tb=B["thm"+s];if(tb){const on=held?1:grip?t.w:0,g=s==="R"?1:-1,A1=(window.THA!=null?window.THA:60)*Math.PI/180*on,A2=(window.THB!=null?window.THB:0)*Math.PI/180*on;
-      const A3=(window.THC!=null?window.THC:60)*Math.PI/180*on;tb.quaternion.setFromAxisAngle(ax,-A3).multiply(new T.Quaternion().setFromAxisAngle(v(HAND_F[s]).normalize(),-g*A1)).multiply(new T.Quaternion().setFromAxisAngle(v(HAND_N[s]).normalize(),g*A2));}}
+    const tb=B["thm"+s];if(tb){const on=held?1:grip?t.w:0,g=s==="R"?1:-1,A1=(window.THA!=null?window.THA:60)*Math.PI/180*on,A2=(window.THB!=null?window.THB:20)*Math.PI/180*on;
+      const A3=(window.THC!=null?window.THC:-20)*Math.PI/180*on;tb.quaternion.setFromAxisAngle(ax,-A3).multiply(new T.Quaternion().setFromAxisAngle(v(HAND_F[s]).normalize(),-g*A1)).multiply(new T.Quaternion().setFromAxisAngle(v(HAND_N[s]).normalize(),g*A2));}}
   Mo.grp.updateMatrixWorld(true);
   Mo.tg=tg;Mo.d=d;Mo.side={[KL]:"L",[KR]:"R"};
   if(window.__pen) gripProbe(Mo,tg);
@@ -7828,7 +7828,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798497420";
+const APPV = "1798528806";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
@@ -7882,7 +7882,7 @@ function openSplash(){
   addEventListener("resize", rs);
   // without 3D (offline, an old device) the opening screen gets out of the way
   const bail = setTimeout(() => { if (!ctl) finish(); }, 9000);
-  TD.hero(host, innerHeight).then(c => { if (!c){ finish(); return; } ctl = c; clearTimeout(bail); if (done){ c.stop(); return; } place(); host.classList.add("on"); })
+  TD.hero(host, innerHeight).then(c => { if (!c){ finish(); return; } ctl = c; window.__spctl = c; clearTimeout(bail); if (done){ c.stop(); return; } place(); host.classList.add("on"); })
     .catch(() => finish());
 }
 // leaving the app (home button, another app) and coming back returns to the same screen: the opening screen shows
