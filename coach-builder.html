@@ -360,11 +360,8 @@ html.athlete .tab[data-v="tr"],html.athlete [data-act="send"],html.athlete [data
 html.athlete [data-act="editT"],html.athlete [data-act="notes"],html.athlete #newEx,html.athlete [data-act="close"].pclose,
 html.athlete [data-act="addany"],html.athlete [data-act="addgrp"],html.athlete [data-act="progadd"],html.athlete .prog i,html.athlete [data-act="toggle"],
 html.athlete [data-act="sendwhat"],html.athlete .swdel,html.athlete [data-act="itrm"],html.athlete [data-act="rm"],html.athlete .gaddtop,
-.myprog,.athtitle{display:none}
+.athtitle,.tab.tprog{display:none}html:is(.athlete,.joinp) .tab.tprog{display:flex}html.joinp .tab[data-v="tr"]{display:none!important}
 html.athlete .athtitle{display:block;font-size:1.5rem;font-weight:800;padding:4px 2px 10px;color:var(--k4,#7aa2ff)}
-html:is(.athlete,.joinp) .myprog{display:flex;width:calc(100% - 32px);box-sizing:border-box;align-items:center;justify-content:space-between;gap:10px;margin:10px 16px 0;padding:14px 18px;border-radius:16px;border:1px solid rgba(90,140,255,.55);
-  background:linear-gradient(135deg,rgba(40,90,220,.85),rgba(20,50,150,.85));color:#fff;font-family:inherit;font-size:1.2rem;font-weight:800;line-height:1.2;box-shadow:0 6px 22px rgba(30,80,220,.35);cursor:pointer;text-align:start}
-.myprog svg{width:22px;height:22px;flex:none}
 html.athlete .gh.gemp,html.athlete .gsep,html.athlete .sslk{display:none!important}
 .ptbtn.on{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 /* in the header the sync button is an icon the size of the language and colors buttons, so the row fits the screen */
@@ -1212,7 +1209,6 @@ body::before{opacity:.12}
     <button type="button" class="skinbtn" data-act="skins" aria-label="צבעים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.9.7-1.5 1.6-1.5H16a5 5 0 0 0 5-5c0-4.3-4-7.8-9-7.8z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg></button>
     <div class="hcloud" id="cloud"></div>
   </header>
-  <button type="button" class="myprog" data-act="myprog"><span>תוכנית האימונים שלי</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <div class="addbar" id="addbar" hidden><div><small>מוסיף תרגילים ל</small><b id="addname"></b></div><button type="button" class="primary" data-act="backprog">חזרה לתוכנית</button></div>
 
   <section class="vtr vcare" id="vcare" hidden aria-label="שיקום ומניעה"></section>
@@ -1248,6 +1244,7 @@ body::before{opacity:.12}
 
 <button type="button" id="tabTimer" aria-label="טיימר" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.5l2.3 1.6M10 3h4M12 3v3.5"/></svg><span id="tmlbl">טיימר</span></button>
 <nav class="tabs" id="tabs" aria-label="מסכים">
+  <button type="button" class="tab tprog" data-v="prog" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 10h7M8.5 13.5h7M8.5 17h4.5"/></svg><span>התוכנית שלי</span></button>
   <button type="button" class="tab" data-v="lib" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><span>תרגילים</span></button>
   <button type="button" class="tab" data-v="tr" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2c2.3.2 4 2 4 4.3"/></svg><span>מתאמנים</span></button>
   <button type="button" class="tab" data-v="care" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M9 11h6M12 8v6"/></svg><span>שיקום</span></button>
@@ -6352,6 +6349,8 @@ $("tabs").addEventListener("click", ev => {
   const b = ev.target.closest(".tab"); if (!b) return;
   if (VTOK && !vtPass){ vtRun(b.id === "tabTimer" ? "m" : "t", () => b.click()); return; }
   const v = b.dataset.v;
+  if (v === "prog"){ if (!$("picker").hidden) $("picker").hidden = true;
+    if (document.documentElement.classList.contains("athlete")){ setView("lib"); if (cur()) $("panel").classList.add("open"); } else if (joinCode()) openJoin(); renderTabs(); return; }
   if (v === "flex"){ if (!$("picker").hidden) $("picker").hidden = true; $("panel").classList.remove("open"); setView("lib");
     F.m = null; F.g = "flex"; F.sub = "all"; F.q = ""; $("q").value = ""; F.q2 = ""; $("q2").value = ""; F.type.clear(); F.eq.clear(); renderLibrary(); renderTabs(); window.scrollTo(0, 0); return; }
   if (!$("picker").hidden) $("picker").hidden = true;
@@ -7725,7 +7724,6 @@ document.addEventListener("click", ev => {
       $("panel").classList.remove("open"); renderLibrary(); const el = $("groups"); window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 80));
       const G = GROUPS.find(x=>x.k===F.g); toast(`מציג תרגילי ${G?G.he:""}. אפשר לחפש בתוך ${G?G.he:"הקטגוריה"} או ללחוץ +`); break; }
     case "find": { setAdding(true); $("panel").classList.remove("open"); const q = $("q"); q.readOnly = false; q.focus(); window.scrollTo(0, 0); break; }
-    case "myprog": if (document.documentElement.classList.contains("athlete")){ setView("lib"); if (cur()) $("panel").classList.add("open"); } else if (joinCode()) openJoin(); break;
     case "backprog": setAdding(false); if (cur()) $("panel").classList.add("open"); break;
   }
   if (armed === null && (a==="delT"||a==="delDay")) {}
@@ -7838,7 +7836,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798538878";
+const APPV = "1798539224";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
