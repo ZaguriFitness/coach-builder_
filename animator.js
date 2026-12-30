@@ -703,10 +703,10 @@ function turn(f0, n, id, v){
 let ED = null;
 // feet locked to the floor: the same place in every pose (TD.feetLocked: the coach's choice, else on when the drawn feet stay put)
 const lockF = () => !!(S.ed && TD.feetLocked && TD.feetLocked(S.fix, S.ed.keys0));
-function beginEdit(n){
+function beginEdit(n, id){
   stopPlay(); pushUndo();
-  // with the feet locked a foot is moved once for the whole exercise: in the first pose, which every pose stands on
-  const tg = lockF() && /^ft[LR]$/.test(n) ? {kind: "key", i: 0} : target(S.t), d = entry(tg, true);
+  // with the feet locked a foot is moved (and its toes turned) once for the whole exercise: in the first pose, which every pose stands on
+  const tg = lockF() && /^ft[LR]$/.test(n) && (!id || !HELD[id] || id === "at") ? {kind: "key", i: 0} : target(S.t), d = entry(tg, true);
   ED = {n, tg, f0: copy(S.f), d0: copy(d), P0: S.f[n] ? S.f[n].slice() : null};
 }
 function moveEdit(P, extra, outs){
@@ -789,8 +789,8 @@ function renderJoints(){
 }
 // each control: a slider and − / + for small, exact steps
 // (ABS: these show where the joint is now; the others move from here)
-const HELD = {wf: ["_w", 0], wd: ["_w", 1], pr: ["_jp", 0], fg: ["_jg", 0], af: ["_ja", 0], ai: ["_ja", 1], cu: ["_js", 0], cf: ["_js", 1], er: ["_jr", 0], kr: ["_jl", 0]};   // turns kept on the model's own bones: [key, index]
-const HRNG = {wf: RANGE.wrist.wf, wd: RANGE.wrist.wd, pr: [-120, 120], fg: [-60, 40], af: [-50, 25], ai: [-25, 35], cu: [-15, 35], cf: [-25, 25], er: [-90, 90], kr: [-45, 45]};
+const HELD = {wf: ["_w", 0], wd: ["_w", 1], pr: ["_jp", 0], fg: ["_jg", 0], af: ["_ja", 0], ai: ["_ja", 1], at: ["_ja", 2], cu: ["_js", 0], cf: ["_js", 1], er: ["_jr", 0], kr: ["_jl", 0]};   // turns kept on the model's own bones: [key, index]
+const HRNG = {wf: RANGE.wrist.wf, wd: RANGE.wrist.wd, pr: [-120, 120], fg: [-60, 40], af: [-50, 25], ai: [-25, 35], at: [-30, 45], cu: [-15, 35], cf: [-25, 25], er: [-90, 90], kr: [-45, 45]};
 const ABS = new Set(["hy", ...Object.keys(HELD)]);
 const TURN = new Set(["sf", "sa", "sr", "ef", "hf", "ha", "hr", "kf", "tf", "ts", "tt"]);   // a limb or the trunk turned about a joint
 function sliders(defs){
@@ -811,7 +811,7 @@ function renderCtl(){
       ...move("היד", "+ החוצה · − פנימה")]);
   else if (b === "hp") html += sliders([["hf", "כפיפה / פשיטה", "+ הירך קדימה ולמעלה · − אחורה", -90, 90], ["ha", "הרחקה / קירוב", "+ הרגל לצד · − פנימה", -60, 60], ["hr", "סיבוב הירך", "+ החוצה · − פנימה", -45, 45]]);
   else if (b === "kn") html += sliders([["kf", "כפיפה / יישור", "+ כפיפה · − יישור", -90, 90], D("kr", "כיוון הברך", "+ החוצה · − פנימה")]);
-  else if (b === "ft") html += sliders([D("af", "כפות הרגליים למעלה / למטה", "+ אצבעות למעלה · − פוינט"), D("ai", "הטיית כף הרגל", "+ פנימה · − החוצה"), ...move("הרגל", "+ החוצה · − פנימה")]);
+  else if (b === "ft") html += sliders([D("af", "כפות הרגליים למעלה / למטה", "+ אצבעות למעלה · − פוינט"), D("ai", "הטיית כף הרגל", "+ פנימה · − החוצה"), D("at", "כיוון האצבעות", "+ החוצה · − פנימה"), ...move("הרגל", "+ החוצה · − פנימה")]);
   else if (n === "head") html += sliders([["nod", "הטיה קדימה / אחורה", "+ סנטר לחזה · − מבט למעלה", -60, 60], ["tilt", "הטיה לצד", "+ אוזן לכתף " + S.sideOf.L, -45, 45], ["hy", "סיבוב הראש", "מבט ימינה ↔ שמאלה", -80, 80, hyNow()]]);
   else if (n === "neck") html += sliders([["tf", "כפיפה / פשיטה", "+ קדימה · − אחורה", -60, 60], ["ts", "כפיפה לצד", "+ לצד " + S.sideOf.L, -40, 40], ["tt", "סיבוב הגו", "+ לצד " + S.sideOf.L, -50, 50]]);
   else html += sliders(move("האגן", "+ לצד " + S.sideOf.L));
@@ -828,7 +828,7 @@ function renderCtl(){
   for (const inp of $("aeCtl").querySelectorAll("input[type=range]")){
     const id = inp.dataset.s;
     inp.addEventListener("pointerdown", () => { if (!S.ed) return; if (!ED) beginEdit(S.sel); });
-    inp.addEventListener("input", () => { if (!S.ed) return; if (!ED) beginEdit(S.sel); sliderMove(id, +inp.value); });
+    inp.addEventListener("input", () => { if (!S.ed) return; if (!ED) beginEdit(S.sel, id); sliderMove(id, +inp.value); });
     inp.addEventListener("change", () => { if (ED){ endEdit(); } if (!ABS.has(id)) inp.value = 0; });
   }
 }
@@ -836,7 +836,7 @@ function renderCtl(){
 function nudge(id, sgn){
   if (!S.ed) return;
   const deg = /^(nod|tilt|hy)$/.test(id) || HELD[id] || TURN.has(id), st = deg ? 2 : 1;
-  beginEdit(S.sel);
+  beginEdit(S.sel, id);
   let v = sgn * st;
   if (id === "hy") v = clamp(hyNow() + v, -80, 80);
   if (HELD[id]) v = clamp(heldNow(id, S.sel) + v, HRNG[id][0], HRNG[id][1]);
@@ -846,7 +846,7 @@ function sliderMove(id, v){
   const f0 = ED.f0, n = ED.n, ax = axes(f0);
   if (HELD[id]){ const [k0, i] = HELD[id];
     const m = mside(n), ch = v - ((f0[k0 + m] || [0, 0])[i] || 0);   // the same change on both sides
-    moveEdit(null, d => { for (const q of S.one ? [m] : ["L", "R"]){ const k = k0 + q, c = (ED.d0[k] || [0, 0]).slice(); c[i] = (c[i] || 0) + ch; c[1 - i] = c[1 - i] || 0; d[k] = c; } }); return; }
+    moveEdit(null, d => { for (const q of S.one ? [m] : ["L", "R"]){ const k = k0 + q, c = (ED.d0[k] || [0, 0]).slice(); c[i] = (c[i] || 0) + ch; for (let j = 0; j < Math.max(2, i + 1); j++) c[j] = c[j] || 0; d[k] = c; } }); return; }
   if (TURN.has(id)){ const o = S.one ? null : twin(n); moveEdit(null, null, [turn(f0, n, id, v), o && f0[o] ? turn(f0, o, id, v) : null]); return; }
   if (id === "hy"){ const base = f0._hy || 0; moveEdit(null, d => { d._hy = (ED.d0._hy || 0) + (v - base); }); return; }
   if (id === "nod" || id === "tilt"){ const L = len(sub(f0.head, f0.neck)), ax2 = id === "nod" ? ax.lat : ax.fwd;

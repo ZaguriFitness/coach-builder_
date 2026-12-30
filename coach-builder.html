@@ -3998,8 +3998,10 @@ function poseModel(Mo,k,cfg){
       W[L[2]+s]=new T.Quaternion().setFromAxisAngle(rr.hr.clone().applyQuaternion(Wl).normalize(),th).multiply(Wl);
       if(t.c&&t.c.t==="flat"&&!t.toe) W[L[2]+s]=soleFix(W[L[2]+s],v(t.c.n||[0,1,0]),t.w);
       // ankle moved in the animation editor (_ja = [toes up + / down -, sole turned in + / out -], degrees)
-      const ja=k["_ja"+s];if(ja&&(ja[0]||ja[1])){const h=rr.hr.clone().applyQuaternion(Wl).normalize(),sh=r.Wp.clone().sub(r.E).normalize(),fo=new T.Vector3().crossVectors(h,sh).normalize();
-        W[L[2]+s]=new T.Quaternion().setFromAxisAngle(h,-ja[0]*Math.PI/180).multiply(new T.Quaternion().setFromAxisAngle(fo,(s==="L"?1:-1)*(ja[1]||0)*Math.PI/180)).multiply(W[L[2]+s]);}}
+      const ja=k["_ja"+s];if(ja&&(ja[0]||ja[1]||ja[2])){const h=rr.hr.clone().applyQuaternion(Wl).normalize(),sh=r.Wp.clone().sub(r.E).normalize(),fo=new T.Vector3().crossVectors(h,sh).normalize();
+        W[L[2]+s]=new T.Quaternion().setFromAxisAngle(h,-ja[0]*Math.PI/180).multiply(new T.Quaternion().setFromAxisAngle(fo,(s==="L"?1:-1)*(ja[1]||0)*Math.PI/180)).multiply(W[L[2]+s]);
+        // toes turned out / in at the ankle (_ja[2], degrees, + out): round the vertical, so the sole stays on the floor
+        if(ja[2]) W[L[2]+s]=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),(s==="L"?-1:1)*ja[2]*Math.PI/180).multiply(W[L[2]+s]);}}
     // the end bone's world position follows from the solved joint (needed by endLowest before the pose is applied)
     t.endPos=r.Wp.clone();
   };
@@ -4364,7 +4366,7 @@ function build(host,frames,opt){opt=opt||{};
   const applyFix=()=>{if(!opt.fix) return;const F=opt.fix.k||{};let hy=false;
     for(const i in F){const k=keys[+i];if(!k) continue;KEY0.set(k,keys0[+i]);for(const n in F[i]){const d=F[i][n];
       if(n==="_hy"){k._hy=d;hy=true;continue;}
-      if(/^_(w|j[a-z])[LR]$/.test(n)){k[n]=[(d[0]||0),(d[1]||0)];if(n[1]==="w") k[n][2]=d[2]||0;hy=true;continue;}const p=k[n];if(!p||!Array.isArray(p)) continue;
+      if(/^_(w|j[a-z])[LR]$/.test(n)){k[n]=[(d[0]||0),(d[1]||0)];if(n[1]==="w"||n.slice(1,3)==="ja") k[n][2]=d[2]||0;hy=true;continue;}const p=k[n];if(!p||!Array.isArray(p)) continue;
       // a hand / foot resting on something carries its contact point along
       // (raised off the floor or the box, it lets go of it)
       if(k._c&&/^(wr|ft)[LR]$/.test(n)) for(const m of [(n[0]==="w"?"h":"f")+n[2]]){const c=k._c[m];if(c&&c.t==="flat"&&d[1]>2){k._c[m]=null;if(k._cw) k._cw[["hL","hR","fL","fR"].indexOf(m)]=0;continue;}
@@ -4373,8 +4375,9 @@ function build(host,frames,opt){opt=opt||{};
     // feet locked to the floor (the coach asked): every pose stands on the first pose's feet, so the feet never slide while
     // the exercise plays; moving a foot in the editor moves it in every pose
     if(feetLocked(opt.fix,keys0)) for(const k of keys.slice(1)) for(const q of ["L","R"]){const a=keys[0]["ft"+q],b=k["ft"+q];if(!a||!b) continue;
-      const dd=[a[0]-b[0],a[1]-b[1],a[2]-b[2]];k["ft"+q]=a.slice();const c=k._c&&k._c["f"+q];if(c&&c.p) c.p=c.p.map((z,j)=>z+dd[j]);}
-    if(hy||(opt.fix.m&&/"_(hy|(w|j[a-z])[LR])"/.test(JSON.stringify(opt.fix.m)))) keys.forEach(k=>{if(k._hy==null) k._hy=0;for(const j of ["_w","_jp","_ja","_jg","_js","_jr","_jl"]) for(const q of ["L","R"]) if(!k[j+q]) k[j+q]=j==="_w"?[0,0,0]:[0,0];});};
+      const dd=[a[0]-b[0],a[1]-b[1],a[2]-b[2]];k["ft"+q]=a.slice();const c=k._c&&k._c["f"+q];if(c&&c.p) c.p=c.p.map((z,j)=>z+dd[j]);
+      const t0=keys[0]["_ja"+q];if(t0&&t0[2]){const j=k["_ja"+q]=(k["_ja"+q]||[0,0,0]).slice();j[2]=t0[2];hy=true;}}
+    if(hy||(opt.fix.m&&/"_(hy|(w|j[a-z])[LR])"/.test(JSON.stringify(opt.fix.m)))) keys.forEach(k=>{if(k._hy==null) k._hy=0;for(const j of ["_w","_jp","_ja","_jg","_js","_jr","_jl"]) for(const q of ["L","R"]) if(!k[j+q]) k[j+q]=j==="_w"||j==="_ja"?[0,0,0]:[0,0];});};
   applyFix();
   const cyl=new T.CylinderGeometry(1,1,1,14), sph=new T.SphereGeometry(1,16,12), tor=new T.TorusGeometry(6.5,1.6,10,24);
   const V=p=>new T.Vector3(p[0],p[1],p[2]);
@@ -7925,7 +7928,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798642085";
+const APPV = "1798642187";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
