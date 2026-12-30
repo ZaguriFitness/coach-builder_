@@ -4377,6 +4377,14 @@ function build(host,frames,opt){opt=opt||{};
     for(const k of keys.slice(1)) for(const q of ["L","R"]){const a=keys[0]["ft"+q],b=k["ft"+q];if(!a||!b||!feetLocked(opt.fix,keys0,q)) continue;
       const dd=[a[0]-b[0],a[1]-b[1],a[2]-b[2]];k["ft"+q]=a.slice();const c=k._c&&k._c["f"+q];if(c&&c.p) c.p=c.p.map((z,j)=>z+dd[j]);
       const t0=keys[0]["_ja"+q];if(t0&&t0[2]){const j=k["_ja"+q]=(k["_ja"+q]||[0,0,0]).slice();j[2]=t0[2];hy=true;}}
+    // grip width (the coach's slider, fix.gw cm a hand): both hands slide along the bar, out or in, in every pose;
+    // the elbows follow part of the way, and a hand resting on something carries its contact point along
+    const gw=+opt.fix.gw||0;if(gw) for(const k of keys){if(!k.wrL||!k.wrR) continue;const c=(k.wrL[2]+k.wrR[2])/2;
+      for(const q of ["L","R"]){const z=k["wr"+q][2],sg=Math.sign(z-c)||(q==="L"?1:-1),dz=c+sg*Math.max(7,Math.abs(z-c)+gw)-z;
+        // (a close grip stops with the hands about 14 cm apart)
+        k["wr"+q]=[k["wr"+q][0],k["wr"+q][1],z+dz];
+        if(k["el"+q]) k["el"+q]=[k["el"+q][0],k["el"+q][1],k["el"+q][2]+dz*0.6];
+        const h=k._c&&k._c["h"+q];if(h&&h.p) h.p=[h.p[0],h.p[1],h.p[2]+dz];}}
     if(hy||(opt.fix.m&&/"_(hy|(w|j[a-z])[LR])"/.test(JSON.stringify(opt.fix.m)))) keys.forEach(k=>{if(k._hy==null) k._hy=0;for(const j of ["_w","_jp","_ja","_jg","_js","_jr","_jl"]) for(const q of ["L","R"]) if(!k[j+q]) k[j+q]=j==="_w"||j==="_ja"?[0,0,0]:[0,0];});};
   applyFix();
   const cyl=new T.CylinderGeometry(1,1,1,14), sph=new T.SphereGeometry(1,16,12), tor=new T.TorusGeometry(6.5,1.6,10,24);
@@ -5084,7 +5092,7 @@ function loadLocal(){
 // coach's own are kept on the device and in the cloud. The newest copy of each exercise wins.
 let ANIMFIX = {};
 const ANIM = /[?&]anim\b/.test(location.search);
-function animFix(id){ const f = ANIMFIX[id]; return f && (f.k || f.m || f.lockF != null) ? f : null; }
+function animFix(id){ const f = ANIMFIX[id]; return f && (f.k || f.m || f.lockF != null || f.gw) ? f : null; }
 function animMerge(src){ let ch = false; for (const [id,f] of Object.entries(src || {})) if (f && (!ANIMFIX[id] || (f.t || 0) > (ANIMFIX[id].t || 0))){ ANIMFIX[id] = f; ch = true; } return ch; }
 function animSave(id, f){ ANIMFIX[id] = Object.assign({}, f, {t: Date.now()});
   const mine = {}; try { Object.assign(mine, JSON.parse(localStorage.getItem("cb-animfix") || "{}")); } catch(e){}
@@ -7935,7 +7943,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798642963";
+const APPV = "1798648295";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
