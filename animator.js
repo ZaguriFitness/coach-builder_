@@ -825,7 +825,7 @@ function renderCtl(){
   // both sides by default; ticking the box moves only one, and shows which one with a button to change over
   if (/[LR]$/.test(n)) html += `<label class="tg"><input type="checkbox" id="aeOne" ${S.one ? "checked" : ""}> צד אחד בלבד</label>${S.one ? `<button class="btn sm" id="aeSide" style="margin-top:6px">⇄ ${H(jName(twin(n)))}</button>` : ""}`;
   // grip width: both hands slide along the bar (wide / narrow grip), for the whole exercise
-  if (/^(wr|el)[LR]$/.test(n) && S.f && S.f.wrL && S.f.wrR) html += sliders([["gw", "רוחב אחיזה", "+ רחבה · − צרה", -25, 35, Math.round(+S.fix.gw || 0)]]);
+  if (/^(wr|el)[LR]$/.test(n) && S.f && S.f.wrL && S.f.wrR) html += sliders([["gw", "רוחב אחיזה", "+ רחבה · − צרה", -25, 25, Math.round(+S.fix.gw || 0)]]);
   if (/^(ft|kn|hp)/.test(n)) html += `<label class="tg"><input type="checkbox" id="aeLock" ${lockF() ? "checked" : ""}> כפות הרגליים נעולות לרצפה</label>`;
   if (/^(neck|pelv)$/.test(n)) html += `<label class="tg"><input type="checkbox" id="aeHS" ${S.handsStay ? "checked" : ""}> כפות הידיים נשארות במקום (אחיזה)</label>`;
   $("aeCtl").innerHTML = html;
@@ -847,7 +847,7 @@ function renderCtl(){
 // − / +: one small step (1 unit, or 2° for turns)
 function nudge(id, sgn){
   if (!S.ed) return;
-  if (id === "gw"){ stopPlay(); pushUndo(); S.fix.gw = clamp((+S.fix.gw || 0) + sgn, -25, 35); if (!S.fix.gw) delete S.fix.gw; applyFix(); scanTimeline(); show(S.t); status(); renderCtl(); return; }
+  if (id === "gw"){ stopPlay(); pushUndo(); S.fix.gw = clamp((+S.fix.gw || 0) + sgn, -25, 25); if (!S.fix.gw) delete S.fix.gw; applyFix(); scanTimeline(); show(S.t); status(); renderCtl(); return; }
   const deg = /^(nod|tilt|hy)$/.test(id) || HELD[id] || TURN.has(id), st = deg ? 2 : 1;
   beginEdit(S.sel, id);
   let v = sgn * st;

@@ -4380,11 +4380,23 @@ function build(host,frames,opt){opt=opt||{};
     // grip width (the coach's slider, fix.gw cm a hand): both hands slide along the bar, out or in, in every pose;
     // the elbows follow part of the way, and a hand resting on something carries its contact point along
     const gw=+opt.fix.gw||0;if(gw) for(const k of keys){if(!k.wrL||!k.wrR) continue;const c=(k.wrL[2]+k.wrR[2])/2;
-      for(const q of ["L","R"]){const z=k["wr"+q][2],sg=Math.sign(z-c)||(q==="L"?1:-1),dz=c+sg*Math.max(7,Math.abs(z-c)+gw)-z;
+      for(const q of ["L","R"]){const z=k["wr"+q][2],sg=Math.sign(z-c)||(q==="L"?1:-1),dz=c+sg*Math.min(Math.max(7,Math.abs(z-c)+gw),Math.max(52,Math.abs(z-c)))-z;
         // (a close grip stops with the hands about 14 cm apart)
-        k["wr"+q]=[k["wr"+q][0],k["wr"+q][1],z+dz];
-        if(k["el"+q]) k["el"+q]=[k["el"+q][0],k["el"+q][1],k["el"+q][2]+dz*0.6];
-        const h=k._c&&k._c["h"+q];if(h&&h.p) h.p=[h.p[0],h.p[1],h.p[2]+dz];}}
+        const W=[k["wr"+q][0],k["wr"+q][1],z+dz],Sh=k["sh"+q],E=k["el"+q];
+        // the arm re-solved from the shoulder to the hand's new place on the bar: upper arm and forearm keep their
+        // lengths, the elbow stays on its side of the arm (out, down...)
+        if(Sh&&E){const sub=(x,y)=>[x[0]-y[0],x[1]-y[1],x[2]-y[2]],L=v=>Math.hypot(v[0],v[1],v[2]),A=L(sub(E,Sh)),B=L(sub(k["wr"+q],E));
+          let d=sub(W,Sh),dl=L(d);const mx=(A+B)*0.995,mn=Math.abs(A-B)+1;
+          // (the hand keeps its place along the bar: out of reach, the bar comes a little closer instead, as a wide lockout is lower)
+          const fit=T=>{const zz=Math.min(Math.abs(d[2]),T*0.98),pp=Math.hypot(d[0],d[1])||1e-3,want=Math.sqrt(Math.max(0,T*T-zz*zz));
+            W[0]=Sh[0]+d[0]*want/pp;W[1]=Sh[1]+d[1]*want/pp;W[2]=Sh[2]+Math.sign(d[2])*zz;d=sub(W,Sh);dl=L(d);};
+          if(dl>mx) fit(mx);else if(dl<mn) fit(mn);
+          const u=d.map(x=>x/dl),x=(A*A-B*B+dl*dl)/(2*dl),r=Math.sqrt(Math.max(0,A*A-x*x));
+          let pl=sub(E,Sh);const pu=pl[0]*u[0]+pl[1]*u[1]+pl[2]*u[2];pl=pl.map((v,i)=>v-u[i]*pu);let pn=L(pl);
+          if(pn<1e-3){pl=[0,-1,0];const t=-u[1];pl=pl.map((v,i)=>v-u[i]*t);pn=L(pl)||1;}
+          k["el"+q]=Sh.map((v,i)=>v+u[i]*x+pl[i]/pn*r);}
+        const ddz=W.map((v,i)=>v-k["wr"+q][i]);k["wr"+q]=W;
+        const h=k._c&&k._c["h"+q];if(h&&h.p) h.p=h.p.map((v,i)=>v+ddz[i]);}}
     if(hy||(opt.fix.m&&/"_(hy|(w|j[a-z])[LR])"/.test(JSON.stringify(opt.fix.m)))) keys.forEach(k=>{if(k._hy==null) k._hy=0;for(const j of ["_w","_jp","_ja","_jg","_js","_jr","_jl"]) for(const q of ["L","R"]) if(!k[j+q]) k[j+q]=j==="_w"||j==="_ja"?[0,0,0]:[0,0];});};
   applyFix();
   const cyl=new T.CylinderGeometry(1,1,1,14), sph=new T.SphereGeometry(1,16,12), tor=new T.TorusGeometry(6.5,1.6,10,24);
@@ -7943,7 +7955,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798648295";
+const APPV = "1798649052";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
