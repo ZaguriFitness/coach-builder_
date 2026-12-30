@@ -579,7 +579,7 @@ function status(msg, cls){ const s = $("aeSt"); if (!s) return; if (INL && msg){
 // makes a pose jump), but nothing is pushed beyond it.
 const RANGE = {
   flex: 150,                                  // elbow / knee: bends up to 150°, never backward
-  swivel: {el: 60, kn: 25},                   // elbow turns round the arm line (the shoulder's rotation); the knee hardly
+  swivel: {el: 60, kn: 50},                   // elbow turns round the arm line (the shoulder's rotation); the knee hardly
   arm: [["back", 0.87], ["across", 0.8]],     // upper arm: ~60° behind the body, across the chest
   leg: [["back", 0.5], ["out", 0.75], ["across", 0.45]], // thigh: ~30° behind, ~50° out to the side, ~27° across
   trunk: 60,                                  // the trunk bends at most 60° from where it was, in one move
@@ -649,7 +649,11 @@ function solve(f0, n, P){
     const h = f0["hp"+s], k0 = f0["kn"+s], e = f0["ft"+s], w = nrm(sub(e, h)), off = sub(k0, add(h, mul(w, dot(sub(k0, h), w))));
     const r = twoBone(h, len(off) < 3 ? add(k0, mul(axes(f0).fwd, 6)) : k0, e, P, RANGE.flex); o["kn"+s] = r.m; o["ft"+s] = r.e; limitLimb(f0, o, s, true); }
   else if (b === "el") o["el"+s] = swivelIn(f0, s, false, P);
-  else if (b === "kn") o["kn"+s] = swivelIn(f0, s, true, P);
+  else if (b === "kn"){ o["kn"+s] = swivelIn(f0, s, true, P);
+    // a (nearly) straight leg has no bend to swing: dragging the knee sideways rolls the whole leg out / in instead (the knee turn)
+    const h = f0["hp"+s], k = f0["kn"+s], e = f0["ft"+s], bent = Math.acos(clamp(dot(nrm(sub(k, h)), nrm(sub(e, k))), -1, 1));
+    if (bent < 0.35){ const ax = axes(f0), out = mul(ax.lat, s === "R" ? -1 : 1), deg = clamp(dot(sub(P, k), out) / Math.max(10, len(sub(k, h))) * 90, -45, 45), j = "_jl" + mside(n), c = f0[j] || [0, 0];
+      o[j] = [(c[0] || 0) + deg * (1 - bent / 0.35), c[1] || 0]; } }
   else if (b === "sh"){ // the shoulder blade: up / down, forward / back; the arm comes along
     const k = "_js" + mside(n), c = f0[k] || [0, 0], d = sub(P, f0[n]), ax = axes(f0), lim = (id, x) => clamp(x, HRNG[id][0], HRNG[id][1]);
     o[k] = [lim("cu", c[0] + dot(d, ax.up) * 4), lim("cf", (c[1] || 0) + dot(d, ax.fwd) * 4)]; }
