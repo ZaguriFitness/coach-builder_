@@ -246,8 +246,8 @@ root.innerHTML = `
   <h1>עורך אנימציות</h1>
   <div class="cur"><b id="aeName">בחרו תרגיל מהרשימה</b><small id="aeEn"></small></div>
   <span class="st" id="aeSt"></span>
-  <button class="btn sm" data-a="undo" title="${EN ? "Undo" : "ביטול"}">↶ ${EN ? "Undo" : "ביטול"}</button>
-  <button class="btn sm" data-a="redo" title="${EN ? "Redo" : "חזרה"}">↷ ${EN ? "Redo" : "חזרה"}</button>
+  <button class="btn sm" data-a="undo" title="${EN ? "Undo" : "צעד אחורה"}">↶ ${EN ? "Undo" : "אחורה"}</button>
+  <button class="btn sm" data-a="redo" title="${EN ? "Redo" : "צעד קדימה"}">↷ ${EN ? "Redo" : "קדימה"}</button>
   <button class="btn sm" data-a="vid">🎥 תנועה מסרטון</button>
   <button class="btn pri" data-a="save" id="aeSave" disabled>💾 שמירה</button>
   <button class="btn sm" data-a="export" title="הורדת כל התיקונים כקובץ">⬇ ייצוא</button>
