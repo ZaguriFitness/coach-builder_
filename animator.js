@@ -156,6 +156,9 @@ const css = `
 #ae.inl .selname{font-size:.92rem}
 #ae.inl .seldesc{display:none}
 #ae.inl .tl .row{gap:4px}
+/* the timeline slider sits above the buttons, well clear of the phone's bottom edge (its swipe-home strip) */
+#ae.inl .tl canvas{order:-1;height:52px}
+#ae.inl .tl{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
 `;
 
 // ---------------------------------------------------------------- helpers
