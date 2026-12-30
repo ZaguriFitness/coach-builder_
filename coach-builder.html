@@ -4370,6 +4370,10 @@ function build(host,frames,opt){opt=opt||{};
       if(k._c&&/^(wr|ft)[LR]$/.test(n)) for(const m of [(n[0]==="w"?"h":"f")+n[2]]){const c=k._c[m];if(c&&c.t==="flat"&&d[1]>2){k._c[m]=null;if(k._cw) k._cw[["hL","hR","fL","fR"].indexOf(m)]=0;continue;}
         if(c&&c.p&&Math.hypot(c.p[0]-p[0],c.p[1]-p[1],c.p[2]-p[2])<16) c.p=c.p.map((z,j)=>z+d[j]);}
       k[n]=[p[0]+d[0],p[1]+d[1],p[2]+d[2]];}}
+    // feet locked to the floor (the coach asked): every pose stands on the first pose's feet, so the feet never slide while
+    // the exercise plays; moving a foot in the editor moves it in every pose
+    if(feetLocked(opt.fix,keys0)) for(const k of keys.slice(1)) for(const q of ["L","R"]){const a=keys[0]["ft"+q],b=k["ft"+q];if(!a||!b) continue;
+      const dd=[a[0]-b[0],a[1]-b[1],a[2]-b[2]];k["ft"+q]=a.slice();const c=k._c&&k._c["f"+q];if(c&&c.p) c.p=c.p.map((z,j)=>z+dd[j]);}
     if(hy||(opt.fix.m&&/"_(hy|(w|j[a-z])[LR])"/.test(JSON.stringify(opt.fix.m)))) keys.forEach(k=>{if(k._hy==null) k._hy=0;for(const j of ["_w","_jp","_ja","_jg","_js","_jr","_jl"]) for(const q of ["L","R"]) if(!k[j+q]) k[j+q]=j==="_w"?[0,0,0]:[0,0];});};
   applyFix();
   const cyl=new T.CylinderGeometry(1,1,1,14), sph=new T.SphereGeometry(1,16,12), tor=new T.TorusGeometry(6.5,1.6,10,24);
@@ -4798,7 +4802,7 @@ function build(host,frames,opt){opt=opt||{};
   function midFix(o,x,e){const F=opt.fix&&opt.fix.m;if(!F) return o;const L=F[Math.min(x.a,x.b)+"-"+Math.max(x.a,x.b)];if(!L||!L.length) return o;
     const u=x.a<x.b?e:1-e;
     for(const m of L){const w=u<=m.u?Math.pow(Math.sin(Math.PI/2*u/m.u),2):Math.pow(Math.sin(Math.PI/2*(1-u)/(1-m.u)),2);if(!(w>1e-4)) continue;
-      for(const n in m.d){const d=m.d[n];if(n==="_hy"){o._hy=(o._hy||0)+d*w;continue;}const p=o[n];if(p&&Array.isArray(p)) o[n]=p.map((z,j)=>z+(d[j]||0)*w);}}
+      for(const n in m.d){const d=m.d[n];if(n==="_hy"){o._hy=(o._hy||0)+d*w;continue;}if(/^ft[LR]$/.test(n)&&feetLocked(opt.fix,keys0)) continue;const p=o[n];if(p&&Array.isArray(p)) o[n]=p.map((z,j)=>z+(d[j]||0)*w);}}
     return o;}
   // where a moment is on the timeline: the move it is in (a→b), holding at a or not, and how far along (eased)
   function where(sec){if(keys.length<2) return {a:0,b:0,hold:true,e:0};
@@ -4852,6 +4856,9 @@ async function mount(host,fr,ring,info){
     host.querySelector(".tdmsg").innerHTML="";}
   catch(e){fallback(host,fr,ring,"התלת-ממד לא נתמך במכשיר הזה");}
 }
+// feet locked to the floor: the coach's choice (fix.lockF), else on when the drawn animation keeps its feet in place
+function feetLocked(fix,keys0){if(fix&&fix.lockF!=null) return !!fix.lockF;if(!keys0||keys0.length<2) return false;
+  const k0=keys0[0];return keys0.every(k=>["L","R"].every(q=>{const a=k0["ft"+q],b=k["ft"+q];return !a||!b||Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<4;}));}
 // the opening screen: the bench press seen from the feet; returns the controller (or null when 3D is not available)
 async function hero(host,h){
   await load();const M=await loadModel().catch(()=>null);if(!host.isConnected) return null;
@@ -4867,7 +4874,7 @@ async function hero(host,h){
   {const dx=window.SPEL!=null?window.SPEL:-4;for(const f of f3){if(!f.K) continue;for(const s of ["L","R"]){const el=f.K["el"+s];if(el) f.K["el"+s]=[el[0]+dx,el[1],el[2]];}}}
   return build(host,f3,{model:M,act:M?muscleAct(mus,M.meta.groups):null,eq:e.eq,en:e.en,x3d:fr.x3d,h,fov:46,drawn:true,studio:true,hero:true});
 }
-return {mount, stop, hero, dbg:{load,loadModel,makeModel,poseModel,to3d,modelCfg,lerpKeys,build,muscleAct,get cur(){return cur;}}};
+return {mount, stop, hero, feetLocked, dbg:{load,loadModel,makeModel,poseModel,to3d,modelCfg,lerpKeys,build,muscleAct,get cur(){return cur;}}};
 })();
 // ===================== exercise details: muscles, steps, mistakes =====================
 const MUS = {
@@ -5067,7 +5074,7 @@ function loadLocal(){
 // coach's own are kept on the device and in the cloud. The newest copy of each exercise wins.
 let ANIMFIX = {};
 const ANIM = /[?&]anim\b/.test(location.search);
-function animFix(id){ const f = ANIMFIX[id]; return f && (f.k || f.m) ? f : null; }
+function animFix(id){ const f = ANIMFIX[id]; return f && (f.k || f.m || f.lockF != null) ? f : null; }
 function animMerge(src){ let ch = false; for (const [id,f] of Object.entries(src || {})) if (f && (!ANIMFIX[id] || (f.t || 0) > (ANIMFIX[id].t || 0))){ ANIMFIX[id] = f; ch = true; } return ch; }
 function animSave(id, f){ ANIMFIX[id] = Object.assign({}, f, {t: Date.now()});
   const mine = {}; try { Object.assign(mine, JSON.parse(localStorage.getItem("cb-animfix") || "{}")); } catch(e){}
@@ -7918,7 +7925,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798641802";
+const APPV = "1798642085";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version

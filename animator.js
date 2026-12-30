@@ -392,7 +392,7 @@ let rl = 0; function renderListSoon(){ if (rl) return; rl = setTimeout(() => { r
 async function openEx(id){
   if (S.id && dirty() && !confirm("יש שינויים שלא נשמרו בתרגיל הזה. לעבור בלי לשמור?")) return;
   const e = BYID[id]; if (!e) return;
-  S.id = id; S.e = e; S.fr = ILLV.zframes(e); S.fix = copy(animFix(id) || {}); delete S.fix.t; S.one = false;
+  S.id = id; S.e = e; S.fr = ILLV.zframes(e); S.fix = copy(animFix(id) || {}); delete S.fix.t; FMK = null; S.one = false;
   // the wrist's turn saved by an earlier version ([bend, tilt, turn]) moves to the forearm's own turn: the same picture, one slider
   for (const d of [...Object.values(S.fix.k || {}), ...Object.values(S.fix.m || {}).flat().map(m => m.d || {})]) for (const q of ["L", "R"]){ const w = d["_w" + q];
     if (w && w.length > 2){ if (w[2]){ const c = d["_jp" + q] || [0, 0]; d["_jp" + q] = [c[0] - w[2], c[1] || 0]; } d["_w" + q] = [w[0] || 0, w[1] || 0]; } }
@@ -442,10 +442,20 @@ const BONE = {sh: "uarm", el: "farm", wr: "hand", hp: "thigh", kn: "shin", ft: "
 function jpos(n, f){ const Mo = S.ed && S.ed.Mo; if (!Mo || !f[n]) return f[n];
   const b = Mo.bones[n === "pelv" ? "root" : n === "neck" || n === "head" ? n : BONE[n.slice(0, 2)] + mside(n)]; if (!b) return f[n];
   const w = new (T().Vector3)(); b.getWorldPosition(w); if (n === "head"){ const u = axes(f).up; return [w.x + u[0] * 6, w.y + u[1] * 6, w.z + u[2] * 6]; } return [w.x, w.y, w.z]; }
+// where the locked feet stand: a mark on the floor under each foot
+let FMK = null;
+function footMarks(f){
+  const T = window.THREE; if (!T || !S.ed) return;
+  if (!FMK){ FMK = ["L", "R"].map(() => { const m = new T.Mesh(new T.RingGeometry(7, 9.5, 40), new T.MeshBasicMaterial({color: 0x4d9bff, transparent: true, opacity: 0.85, side: T.DoubleSide, depthWrite: false}));
+    m.rotation.x = -Math.PI / 2; m.renderOrder = 2; S.ed.scene.add(m); return m; }); }
+  const on = lockF();
+  FMK.forEach((m, i) => { const p = f && f["ft" + "LR"[i]]; m.visible = on && !!p; if (m.visible) m.position.set(p[0], p[1] - 8.3, p[2]); });
+}
 function placeHandles(f){
   S.jp = {}; for (const n of JOINTS){ const m = HANDLES[n], p = jpos(n, f); S.jp[n] = p; if (!m) continue; m.visible = !!p; if (!p) continue;
     m.position.set(p[0], p[1], p[2]); m.scale.setScalar(isSel(n) ? 3.2 : 2.3);
     m.material.color.setHex(isSel(n) ? 0xffffff : jcol(n)); }
+  footMarks(f);
   const hits = INL ? [] : collisions(f, S.depth);
   HIT.forEach((m, i) => { const h = hits[i]; m.visible = !!h; if (h){ m.position.set(h.p[0], h.p[1], h.p[2]); m.scale.setScalar(5 + h.depth); } });
   return hits;
@@ -691,9 +701,12 @@ function turn(f0, n, id, v){
 
 // ---------------------------------------------------------------- an edit in progress (drag or slider)
 let ED = null;
+// feet locked to the floor: the same place in every pose (TD.feetLocked: the coach's choice, else on when the drawn feet stay put)
+const lockF = () => !!(S.ed && TD.feetLocked && TD.feetLocked(S.fix, S.ed.keys0));
 function beginEdit(n){
   stopPlay(); pushUndo();
-  const tg = target(S.t), d = entry(tg, true);
+  // with the feet locked a foot is moved once for the whole exercise: in the first pose, which every pose stands on
+  const tg = lockF() && /^ft[LR]$/.test(n) ? {kind: "key", i: 0} : target(S.t), d = entry(tg, true);
   ED = {n, tg, f0: copy(S.f), d0: copy(d), P0: S.f[n] ? S.f[n].slice() : null};
 }
 function moveEdit(P, extra, outs){
@@ -804,12 +817,14 @@ function renderCtl(){
   else html += sliders(move("האגן", "+ לצד " + S.sideOf.L));
   // both sides by default; ticking the box moves only one, and shows which one with a button to change over
   if (/[LR]$/.test(n)) html += `<label class="tg"><input type="checkbox" id="aeOne" ${S.one ? "checked" : ""}> צד אחד בלבד</label>${S.one ? `<button class="btn sm" id="aeSide" style="margin-top:6px">⇄ ${H(jName(twin(n)))}</button>` : ""}`;
+  if (/^(ft|kn|hp)/.test(n)) html += `<label class="tg"><input type="checkbox" id="aeLock" ${lockF() ? "checked" : ""}> כפות הרגליים נעולות לרצפה</label>`;
   if (/^(neck|pelv)$/.test(n)) html += `<label class="tg"><input type="checkbox" id="aeHS" ${S.handsStay ? "checked" : ""}> כפות הידיים נשארות במקום (אחיזה)</label>`;
   $("aeCtl").innerHTML = html;
   const one = $("aeOne"), sd = $("aeSide"), again = () => { show(S.t); renderJoints(); renderCtl(); };
   if (one) one.onchange = () => { S.one = one.checked; again(); };
   if (sd) sd.onclick = () => { S.sel = twin(S.sel); again(); };
   const hs = $("aeHS"); if (hs) hs.onchange = () => { S.handsStay = hs.checked; };
+  const lk = $("aeLock"); if (lk) lk.onchange = () => { pushUndo(); S.fix.lockF = lk.checked; applyFix(); scanTimeline(); show(S.t); status(); };
   for (const inp of $("aeCtl").querySelectorAll("input[type=range]")){
     const id = inp.dataset.s;
     inp.addEventListener("pointerdown", () => { if (!S.ed) return; if (!ED) beginEdit(S.sel); });
