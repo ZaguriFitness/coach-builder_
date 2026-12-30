@@ -3937,6 +3937,11 @@ function poseModel(Mo,k,cfg){
     // (a bar grip keeps the palm direction chosen per animation in prepKeys)
     if(!li&&t.c&&t.w>0.001&&(t.c.t==="ring"||t.c.t==="pole")) t.orient(r.Wp.clone().sub(r.E).normalize(),r.H,true);
     W[L[0]+s]=map(rr.r1,rr.hr,r.E.clone().sub(S),r.H);W[L[1]+s]=map(rr.r2,rr.hr,r.Wp.clone().sub(r.E),r.H);
+    // a (nearly) straight leg has no bend to swing: the knee turn rolls the whole leg round its own line instead, so the
+    // knee cap and the foot turn out / in (internal / external rotation); fades out as the knee bends
+    if(li&&jr&&jr[0]){const u1=r.E.clone().sub(S).normalize(),u2=r.Wp.clone().sub(r.E).normalize(),bend=u1.angleTo(u2),f=Math.max(0,1-bend/0.7);
+      if(f>0){const Q=new T.Quaternion().setFromAxisAngle(r.Wp.clone().sub(S).normalize(),(s==="L"?1:-1)*(li?-1:1)*jr[0]*Math.PI/180*f);
+        W[L[0]+s]=Q.clone().multiply(W[L[0]+s]);W[L[1]+s]=Q.clone().multiply(W[L[1]+s]);}}
     const Wl=W[L[1]+s];
     if(!li){let Qh2=Wl.clone();
       if(t.Qc){
@@ -7913,7 +7918,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798641239";
+const APPV = "1798641565";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version

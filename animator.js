@@ -118,6 +118,17 @@ const css = `
   #ae .mbar{display:inline-flex}
   #ae .drawer-x{display:block}
   #ae .pn{border:0}
+  /* as in the in-place editor: no view buttons, the figure big and the joint sliders in a column on its left */
+  #ae:not(.inl){grid-template-columns:minmax(0,1fr) minmax(140px,42%);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"hd hd" "vp pn" "tl tl"}
+  #ae .views{display:none!important}
+  #ae:not(.inl) .pn{padding:6px 8px 10px;gap:8px;border-right:1px solid #1e2230}
+  #ae:not(.inl) .jgrid{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:4px}
+  #ae:not(.inl) .jb{flex:none;padding:5px 7px;font-size:.74rem}
+  #ae:not(.inl) .sec{padding:8px}
+  #ae:not(.inl) .sl label{flex-direction:column;gap:1px;font-size:.76rem}
+  #ae:not(.inl) .nb,#ae:not(.inl) .seldesc,#ae:not(.inl) .what,#ae:not(.inl) .hitsec{display:none}
+  #ae:not(.inl) .tl canvas{order:-1}
+  #ae:not(.inl) .tl{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
 }
 /* in place: inside the exercise's window, on its own animation */
 #ae.inl{position:relative;inset:auto;z-index:1;height:100%;overflow:hidden;background:none;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto minmax(130px,27%);grid-template-areas:"hd" "vp" "tl" "pn"}
