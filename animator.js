@@ -119,7 +119,7 @@ const css = `
   #ae .drawer-x{display:block}
   #ae .pn{border:0}
   /* as in the in-place editor: no view buttons, the figure big and the joint sliders in a column on its left */
-  #ae:not(.inl){grid-template-columns:minmax(0,1fr) minmax(140px,42%);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"hd hd" "vp pn" "tl tl"}
+  #ae:not(.inl){grid-template-columns:minmax(0,1fr) minmax(120px,34%);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"hd hd" "vp pn" "tl tl"}
   #ae .views{display:none!important}
   #ae:not(.inl) .pn{padding:6px 8px 10px;gap:8px;border-right:1px solid #1e2230}
   #ae:not(.inl) .jgrid{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:4px}
@@ -150,7 +150,7 @@ const css = `
 #ae.inl .aetag{top:8px;right:8px}
 /* the coach asked: as little as possible on screen, the figure big, and the joint sliders in a column on the figure's
    left (no scrolling down to reach them); no view buttons (one finger turns the view, two fingers zoom) */
-#ae.inl{grid-template-columns:minmax(0,1fr) minmax(140px,42%);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"hd hd" "vp pn" "tl tl"}
+#ae.inl{grid-template-columns:minmax(0,1fr) minmax(120px,34%);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"hd hd" "vp pn" "tl tl"}
 #ae.inl .views{display:none!important}
 #ae.inl .pn{padding:6px 8px 10px;gap:8px;border-right:1px solid #1e2230}
 #ae.inl .sec{padding:8px}
@@ -159,7 +159,7 @@ const css = `
 #ae.inl .jb{flex:none;padding:5px 7px;font-size:.74rem}
 #ae.inl .sec.js{padding:0;border:0}
 #ae.inl .sl{margin-top:8px}
-#ae.inl .sl label{flex-direction:column;gap:1px;font-size:.76rem}
+#ae.inl .sl label{flex-direction:column;gap:1px;font-size:.7rem}
 #ae.inl .slr{gap:4px}
 #ae.inl .nb{display:none}
 #ae.inl .sl input[type=range]{height:30px}
