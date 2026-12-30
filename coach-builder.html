@@ -271,7 +271,7 @@ span.itth{background:none;border:0;box-shadow:none}
 .aehost{flex:1;min-height:0}
 /* on a phone the joints editor takes the whole screen, so the animation itself gets as much room as it can */
 @media (max-width:639px){.mbox.aeon{position:fixed;inset:0;width:100%;max-width:none;max-height:none;height:var(--vvh,100dvh);margin:0;border-radius:0;padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
-  .mbox.aeon .dhead h2,.mbox.aeon .dhead .dtitle{font-size:1.15rem}}
+  .mbox.aeon .dhead{display:none}}
 .dsec h3{font-family:var(--display);font-weight:400;font-size:1.05rem;margin:0 0 6px}
 .mus{display:flex;flex-wrap:wrap;gap:6px}
 .mus span{border-radius:999px;padding:3px 11px;font-size:.88rem;border:1.5px solid var(--line)}
@@ -7913,7 +7913,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798573371";
+const APPV = "1798640954";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version

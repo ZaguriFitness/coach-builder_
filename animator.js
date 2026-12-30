@@ -137,6 +137,25 @@ const css = `
 #ae.inl .sec.js{padding:0;border:0;background:none;position:sticky;top:-8px;z-index:2;background:#0f1117}
 #ae.inl .sec.js h2{display:none}
 #ae.inl .aetag{top:8px;right:8px}
+/* the coach asked: as little as possible on screen, the figure big, and the joint sliders in a column on the figure's
+   left (no scrolling down to reach them); no view buttons (one finger turns the view, two fingers zoom) */
+#ae.inl{grid-template-columns:minmax(0,1fr) minmax(140px,42%);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"hd hd" "vp pn" "tl tl"}
+#ae.inl .views{display:none!important}
+#ae.inl .pn{padding:6px 8px 10px;gap:8px;border-right:1px solid #1e2230}
+#ae.inl .sec{padding:8px}
+#ae.inl .jgrid{display:flex!important;flex-wrap:nowrap;overflow-x:auto;gap:4px;padding-bottom:2px}
+#ae.inl .sec.js{position:static;background:none}
+#ae.inl .jb{flex:none;padding:5px 7px;font-size:.74rem}
+#ae.inl .sec.js{padding:0;border:0}
+#ae.inl .sl{margin-top:8px}
+#ae.inl .sl label{flex-direction:column;gap:1px;font-size:.76rem}
+#ae.inl .slr{gap:4px}
+#ae.inl .nb{display:none}
+#ae.inl .sl input[type=range]{height:30px}
+#ae.inl .sl label span{font-size:.68rem}
+#ae.inl .selname{font-size:.92rem}
+#ae.inl .seldesc{display:none}
+#ae.inl .tl .row{gap:4px}
 `;
 
 // ---------------------------------------------------------------- helpers
