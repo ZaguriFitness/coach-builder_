@@ -2920,8 +2920,10 @@ function equipFix(fr,e){
   // sleds, ropes, straps
   if(is(/sled drag forward/i)){x.push({sled:{k:"pelv",d:[-120,0,0],floor:true}},{band:["pelv",{k:"pelv",d:[-100,0,0],floor:22}],strap:true,r:1.3});}
   if(is(/sled rope pull/i)){fr=zdrop(fr,q=>q.k==="band");x.push({sled:{k:"ftM",d:[78,0,0],floor:true}},{band:["wrM",{k:"ftM",d:[56,0,0],floor:12}],rope:true});}
-  if(eq==="tx"&&!fr.some(f=>(f.pr||[]).some(q=>q.k==="ring"))){const A=bandFrom();
-    if(A){fr=zdrop(fr,q=>q.k==="band");x.push({trx:A,ends:/hamstring|leg curl|pike|knee tuck|mountain|plank|crunch/i.test(n)?["ftL","ftR"]:["wrL","wrR"]});}}
+  // TRX: its own straps (drawings borrowed from the rings had gymnastic rings on short lines from the hands); with no
+  // band to say where it hangs, the anchor is worked out from the first pose (along the arms, or above hands / feet)
+  if(eq==="tx"){const ringy=fr.some(f=>(f.pr||[]).some(q=>q.k==="ring")),A=ringy?null:bandFrom();
+    fr=zdrop(fr,q=>q.k==="band"||q.k==="ring");x.push({trx:A||"auto",ends:/hamstring|leg curl|pike|knee tuck|mountain|plank|crunch/i.test(n)?["ftL","ftR"]:["wrL","wrR"]});}
   // machines
   const STK=d=>({stack:{k:"pelv",d:d||[-38,0,-58],floor:true}});
   if(is(/glute kickback machine/i)) x.push({lever:[{k:"hpMov",out:26},"ftMov"]},{post:{k:"hpMov",out:26,d:[0,-3,0]}},
@@ -4456,7 +4458,7 @@ function build(host,frames,opt){opt=opt||{};
   let mCfg=null;
   if(opt.model){try{Mo=makeModel(opt.model,opt.act||new Float32Array(32),opt.drawn,false);
     // chest presses, push-ups and flys: the chest muscle follows the arm forward (not for arms overhead)
-    if(Mo.uPecF) Mo.uPecF.value=/bench press|chest press|floor press|dumbbell press|squeeze press|svend|push-up|\bfly\b|crossover|pec deck/i.test(opt.en||"")&&!/overhead|shoulder|military|arnold|landmine|pike|handstand/i.test(opt.en||"")?1:0;scene.add(Mo.grp);mCfg=modelCfg(frames,keys,opt.model);if(/^(bb|db|kb)$/.test(opt.eq||"")||/v-bar|close-grip pulldown/i.test(opt.en||"")) mCfg.grip=true;if(opt.eq==="bb") mCfg.bar=true;if(opt.eq==="db"&&/\bfly\b/i.test(opt.en||"")&&!/reverse|rear|cable|band|machine|pec deck/i.test(opt.en||"")) mCfg.fly=true;if((opt.eq==="db"||/dumbbell/i.test(opt.en||""))&&/press/i.test(opt.en||"")&&!/neutral|hammer|squeeze|close|tate|svend|arnold|landmine|clean|devil/i.test(opt.en||"")) mCfg.press=/shoulder|overhead|military|standing dumbbell press|to press|cuban/i.test(opt.en||"")?"ohp":true;
+    if(Mo.uPecF) Mo.uPecF.value=/bench press|chest press|floor press|dumbbell press|squeeze press|svend|push-up|\bfly\b|crossover|pec deck/i.test(opt.en||"")&&!/overhead|shoulder|military|arnold|landmine|pike|handstand/i.test(opt.en||"")?1:0;scene.add(Mo.grp);mCfg=modelCfg(frames,keys,opt.model);if(/^(bb|db|kb)$/.test(opt.eq||"")||/v-bar|close-grip pulldown/i.test(opt.en||"")||(opt.eq==="tx"||/\btrx\b/i.test(opt.en||""))&&!/hamstring|leg curl|pike|knee tuck|mountain|plank|crunch|lunge|pistol|split squat/i.test(opt.en||"")) mCfg.grip=true;if(opt.eq==="bb") mCfg.bar=true;if(opt.eq==="db"&&/\bfly\b/i.test(opt.en||"")&&!/reverse|rear|cable|band|machine|pec deck/i.test(opt.en||"")) mCfg.fly=true;if((opt.eq==="db"||/dumbbell/i.test(opt.en||""))&&/press/i.test(opt.en||"")&&!/neutral|hammer|squeeze|close|tate|svend|arnold|landmine|clean|devil/i.test(opt.en||"")) mCfg.press=/shoulder|overhead|military|standing dumbbell press|to press|cuban/i.test(opt.en||"")?"ohp":true;
     for(const s of segs) s.m.visible=false;for(const n in joints) joints[n].m.visible=false;head.visible=false;}catch(e){Mo=null;}}
   // equipment
   const GY=ILLV.GY, dyn=[], seen=new Set();
@@ -4682,9 +4684,32 @@ function build(host,frames,opt){opt=opt||{};
         if(q.post&&!live(q.band[0])){const a=at(q.band[0],keys[0]);staticCyl([a.x,FY,a.z],[a.x,a.y+6,a.z],2.6,mDark);}
         up(k=>t(at(q.band[0],k),at(q.band[1],k)));}
       if(q.trx){// suspension trainer: one strap from a high anchor, a strap and a yellow handle to each hand / foot
-        const A=at(q.trx,keys[0]),Y=A.clone().add(new T.Vector3(0,-28,0));staticCyl([A.x,A.y,A.z],[A.x,A.y+60,A.z],1.4,mTrx);staticCyl([A.x,A.y,A.z],[Y.x,Y.y,Y.z],1.5,mTrx);
-        for(const e of q.ends){const t=tube(mTrx,1.1,"trx"),h=new T.Mesh(cyl,mTrxH);scene.add(h);
-          up(k=>{const p=at(e,k);t(Y,p);h.position.copy(p);h.scale.set(1.6,9,1.6);h.quaternion.setFromUnitVectors(Yax,Zax);});}}
+        // (as the real one: flat black webbing from a carabiner at the anchor, one strap splitting in two, a yellow cam
+        // buckle on each, and black rubber handles hung in a strap triangle, held in the closed hand at its grip point)
+        let A;if(q.trx==="auto"){const k0=keys[0],ft=q.ends[0][0]==="f",E=V(k0[q.ends[0]]).add(V(k0[q.ends[1]])).multiplyScalar(0.5),
+            R0=ft?null:V(k0.shL).add(V(k0.shR)).multiplyScalar(0.5),d=R0?E.clone().sub(R0).normalize():null;
+          A=d&&d.y>-0.35?E.clone().addScaledVector(d,125):E.clone().add(new T.Vector3(0,ft?110:140,0));A.y=Math.min(A.y,FY+235);}
+        else A=at(q.trx,keys[0]);
+        // the strap splits in two 30 below the anchor, on the way to the hands / feet
+        const E0=V(keys[0][q.ends[0]]).add(V(keys[0][q.ends[1]])).multiplyScalar(0.5),Y=A.clone().add(E0.clone().sub(A).normalize().multiplyScalar(30)),box=new T.BoxGeometry(1,1,1);
+        const mWeb=new T.MeshStandardMaterial({color:0x18181b,roughness:0.85}),mGrip=new T.MeshStandardMaterial({color:0x111113,roughness:0.6}),mSteelC=new T.MeshStandardMaterial({color:0xb9bec8,metalness:0.8,roughness:0.3});
+        if(opt.model) for(const m of [mWeb,mGrip,mSteelC]) m.color.convertSRGBToLinear();
+        // a strap of webbing from a to b: w wide, flat across "side" (a hint, made square to the strap)
+        const web=(w,tk)=>{const m=new T.Mesh(box,mWeb);m.userData.kit="trx";scene.add(m);return (a,b,side)=>{const d=b.clone().sub(a),L=d.length()||0.01;d.divideScalar(L);
+          let x=(side||new T.Vector3(1,0,0)).clone();x.addScaledVector(d,-x.dot(d));if(x.lengthSq()<1e-6){x=new T.Vector3(0,0,1);x.addScaledVector(d,-x.dot(d));}x.normalize();const z=new T.Vector3().crossVectors(x,d);
+          m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,d,z));m.position.copy(a).addScaledVector(d,L/2);m.scale.set(w,L,tk||0.35);};};
+        web(3.8)(A,A.clone().add(new T.Vector3(0,Math.max(20,FY+260-A.y),0)));web(3.8)(Y,A);
+        const cb=new T.Mesh(new T.TorusGeometry(2.6,0.45,8,20),mSteelC);cb.position.copy(A);cb.scale.set(1,1.5,1);scene.add(cb);
+        const lat=V(keys[0].shL||[0,0,1]).sub(V(keys[0].shR||[0,0,0])).setY(0).normalize();
+        for(const e of q.ends){const hand=/^wr/.test(e),sMain=web(3.8),sA=web(2.5),sB=web(2.5),buck=new T.Mesh(box,mTrxH),grip=new T.Mesh(cyl,hand?mGrip:mWeb);scene.add(buck);scene.add(grip);
+          up(k=>{let c=at(e,k),ax=lat.clone();
+            if(hand&&Mo&&Mo.side){const g=gripPoint(Mo,Mo.side[e.slice(2)]);c=g.p.clone();ax=(g.ax||new T.Vector3().crossVectors(g.f,g.n)).clone().normalize();}
+            const toY=Y.clone().sub(c),dl=toY.length()||1;toY.divideScalar(dl);
+            // the handle across the hand; its two ends strap up to a point that hangs toward the split
+            const hl=hand?6.5:7,e1=c.clone().addScaledVector(ax,hl),e2=c.clone().addScaledVector(ax,-hl),apex=c.clone().addScaledVector(toY,Math.min(11,dl*0.5));
+            grip.position.copy(c);grip.scale.set(hand?1.7:1.2,hl*2,hand?1.7:1.2);grip.quaternion.setFromUnitVectors(Yax,ax);
+            const fl=toY.clone().cross(ax);sA(e1,apex,fl);sB(e2,apex,fl);sMain(apex,Y,ax);
+            const bp=apex.clone().lerp(Y,0.45);buck.position.copy(bp);buck.quaternion.setFromUnitVectors(Yax,toY);buck.scale.set(4.6,5.5,1.6);});}}
       if(q.kband) dyn.push({kband:true,feet:!!q.feet,m1:new T.Mesh(cyl,mBand),m2:new T.Mesh(cyl,mBand)});
       if(q.ankw){const mA=new T.MeshStandardMaterial({color:0x2a2e38,roughness:0.9});dyn.push({ankw:true,m1:new T.Mesh(cyl,mA),m2:new T.Mesh(cyl,mA)});}
       if(q.ring){const m=new T.Mesh(tor,mBand);scene.add(m);up(k=>{m.position.copy(at(q.ring,k));m.scale.setScalar(0.62);});}
@@ -4904,7 +4929,7 @@ function build(host,frames,opt){opt=opt||{};
       show(sec){playing=false;cancelAnimationFrame(raf);const f=frameAt(sec);if(Mo)Mo.uTime.value=sec;pose(f);renderer.render(scene,cam);return f;},
       render(){renderer.render(scene,cam);},cam3(){return {az,el,dist,ctr};},setCam(a,e,d){if(a!=null) az=a;if(e!=null) el=e;if(d!=null) dist=d;camUpdate();},
       setFix(f){opt.fix=f;keys.splice(0,keys.length,...keys0.map(k=>JSON.parse(JSON.stringify(k))));applyFix();
-        if(Mo&&opt.model){mCfg=modelCfg(frames,keys,opt.model);if(/^(bb|db|kb)$/.test(opt.eq||"")||/v-bar|close-grip pulldown/i.test(opt.en||"")) mCfg.grip=true;if(opt.eq==="bb") mCfg.bar=true;if(opt.eq==="db"&&/\bfly\b/i.test(opt.en||"")&&!/reverse|rear|cable|band|machine|pec deck/i.test(opt.en||"")) mCfg.fly=true;if((opt.eq==="db"||/dumbbell/i.test(opt.en||""))&&/press/i.test(opt.en||"")&&!/neutral|hammer|squeeze|close|tate|svend|arnold|landmine|clean|devil/i.test(opt.en||"")) mCfg.press=/shoulder|overhead|military|standing dumbbell press|to press|cuban/i.test(opt.en||"")?"ohp":true;}}},
+        if(Mo&&opt.model){mCfg=modelCfg(frames,keys,opt.model);if(/^(bb|db|kb)$/.test(opt.eq||"")||/v-bar|close-grip pulldown/i.test(opt.en||"")||(opt.eq==="tx"||/\btrx\b/i.test(opt.en||""))&&!/hamstring|leg curl|pike|knee tuck|mountain|plank|crunch|lunge|pistol|split squat/i.test(opt.en||"")) mCfg.grip=true;if(opt.eq==="bb") mCfg.bar=true;if(opt.eq==="db"&&/\bfly\b/i.test(opt.en||"")&&!/reverse|rear|cable|band|machine|pec deck/i.test(opt.en||"")) mCfg.fly=true;if((opt.eq==="db"||/dumbbell/i.test(opt.en||""))&&/press/i.test(opt.en||"")&&!/neutral|hammer|squeeze|close|tate|svend|arnold|landmine|clean|devil/i.test(opt.en||"")) mCfg.press=/shoulder|overhead|military|standing dumbbell press|to press|cuban/i.test(opt.en||"")?"ohp":true;}}},
     // for tests: show one moment of the timeline from a chosen angle
     shot(sec,a,e){playing=false;cancelAnimationFrame(raf);if(a!=null){az=a;el=e;camUpdate();}pose(frameAt(sec));renderer.render(scene,cam);return cv.toDataURL("image/png");},
     // for tests: the model's elbow angles (degrees, 180 = straight) at one moment
@@ -8009,7 +8034,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798716268";
+const APPV = "1798716485";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
