@@ -62,6 +62,12 @@ const css = `
 #ae .vp .aetag{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none}
 #ae .pill{background:rgba(15,17,23,.85);border:1px solid #2a3042;border-radius:999px;padding:5px 11px;font-size:.82rem;font-weight:700;backdrop-filter:blur(6px)}
 #ae .pill.key{border-color:#4d7cff;color:#cfe0ff}#ae .pill.mid{border-color:#a78bfa;color:#e2d8ff}
+#ae .vp .aeone{position:absolute;top:10px;left:10px;display:flex;flex-direction:column;gap:5px;align-items:flex-start;direction:ltr}
+#ae .aeone>*{direction:rtl}
+#ae .aeone label,#ae .aeone button{display:flex;align-items:center;gap:5px;background:rgba(15,17,23,.85);border:1px solid #2a3042;border-radius:999px;padding:4px 9px;font-size:.72rem;font-weight:700;color:#cfd5e3;backdrop-filter:blur(6px);cursor:pointer}
+#ae .aeone input{margin:0;width:13px;height:13px;accent-color:#4d7cff}
+#ae .aeone label.on{border-color:#4d7cff;color:#cfe0ff}
+#ae.inl .aeone{top:8px;left:8px}
 #ae .pill.hit{border-color:#ff5a6a;color:#ffc2c8;background:rgba(58,18,24,.9)}
 #ae .views{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto}
 #ae #aeLbls{position:absolute;inset:0;overflow:hidden;pointer-events:none}
@@ -283,6 +289,7 @@ root.innerHTML = `
   <div class="host" id="aeHost"></div>
   <div id="aeLbls"></div>
   <div class="aetag" id="aeTag"></div>
+  <div class="aeone" id="aeOneBox"></div>
 </div>
 <div class="tl">
   <div class="views row">
@@ -824,7 +831,8 @@ function renderCtl(){
   else if (n === "neck") html += sliders([["tf", "כפיפה / פשיטה", "+ קדימה · − אחורה", -60, 60], ["ts", "כפיפה לצד", "+ לצד " + S.sideOf.L, -40, 40], ["tt", "סיבוב הגו", "+ לצד " + S.sideOf.L, -50, 50]]);
   else html += sliders(move("האגן", "+ לצד " + S.sideOf.L));
   // both sides by default; ticking the box moves only one, and shows which one with a button to change over
-  if (/[LR]$/.test(n)) html += `<label class="tg"><input type="checkbox" id="aeOne" ${S.one ? "checked" : ""}> צד אחד בלבד</label>${S.one ? `<button class="btn sm" id="aeSide" style="margin-top:6px">⇄ ${H(jName(twin(n)))}</button>` : ""}`;
+  // one side only: a small switch at the top left of the view (the coach: out of the panel, at hand)
+  $("aeOneBox").innerHTML = /[LR]$/.test(n) ? `<label class="${S.one ? "on" : ""}"><input type="checkbox" id="aeOne" ${S.one ? "checked" : ""}> צד אחד</label>${S.one ? `<button id="aeSide" title="${H(jName(twin(n)))}">⇄ ${H(jName(twin(n)).split(" ").pop())}</button>` : ""}` : "";
   // grip width: both hands slide along the bar (wide / narrow grip), for the whole exercise
   if (/^(wr|el)[LR]$/.test(n) && S.f && S.f.wrL && S.f.wrR) html += sliders([["gw", "רוחב אחיזה", "+ רחבה · − צרה", -25, 25, Math.round(+S.fix.gw || 0)]]);
   if (/^(ft|kn|hp)/.test(n)) html += `<label class="tg"><input type="checkbox" id="aeLock" ${lockF() ? "checked" : ""}> כפות הרגליים נעולות לרצפה</label>`;
