@@ -104,7 +104,7 @@ function render(){
     const gk = e.g0 || e.g;
     if (gk !== g){ if (g !== null) html += `</div>`; html += `<h2>${H(grpName(gk))}</h2><div class="grid">`; g = gk; }
     const m = MARK[e.id];
-    html += `<div class="card${m ? " " + m : ""}" data-i="${i}" id="rvc-${H(e.id)}"><div class="im"><img src="ex/${H(e.id)}.webp?v=15" alt="" loading="lazy" decoding="async" onerror="this.remove()"></div>
+    html += `<div class="card${m ? " " + m : ""}" data-i="${i}" id="rvc-${H(e.id)}"><div class="im"><img src="ex/${H(e.id)}.webp?v=16" alt="" loading="lazy" decoding="async" onerror="this.remove()"></div>
       <div class="bd">${m === "ok" ? `<i class="ok">✓</i>` : m === "bad" ? `<i class="bad">✗</i>` : ""}${fixed(e.id) ? `<i class="fx">נערך</i>` : ""}</div>
       <div class="nm">${H(e.he)}</div></div>`;
   });
