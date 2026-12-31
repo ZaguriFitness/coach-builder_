@@ -236,7 +236,7 @@ function collisions(k, depthMin){
 
 // ---------------------------------------------------------------- names
 const PARTHE = {torso:"גו", head:"ראש", ua:"זרוע", fa:"אמה", hd:"כף יד", th:"ירך", sn:"שוק", ft:"כף רגל"};
-const JHE = {wr:"שורשי כף היד", el:"מרפקים", ft:"קרסוליים", kn:"ברכיים", hp:"ירכיים", head:"ראש וצוואר", neck:"עמוד שדרה (גו)", pelv:"אגן", sh:"כתפיים"};
+const JHE = {all:"כל הדמות", wr:"שורשי כף היד", el:"מרפקים", ft:"קרסוליים", kn:"ברכיים", hp:"ירכיים", head:"ראש וצוואר", neck:"עמוד שדרה (גו)", pelv:"אגן", sh:"כתפיים"};
 const JDESC = {
   wr:"גוררים — המרפק מתיישר ומתכופף לבד, הזרוע שומרת על אורכה. כיפוף והטיה של כף היד במחוונים",
   el:"גוררים — המרפק מסתובב סביב הזרוע, כף היד נשארת במקום",
@@ -427,8 +427,8 @@ const JOINTS = ["head", "neck", "pelv", "shL", "shR", "elL", "elR", "wrL", "wrR"
 // the model's own side (L / R) of a joint: the drawing's letters may be the other way round, and the turns kept on the
 // model's hands and feet (_w wrist, _jp forearm, _ja ankle, _jg fingers) go by the model's
 const mside = n => S.sideOf[n.slice(-1)] === "שמאל" ? "L" : "R";
-const JONE = new Set(["head", "neck", "pelv"]);   // joints that have no other side
-const jcol = n => JONE.has(n) ? 0xb69cff : 0x4da3ff;
+const JONE = new Set(["all", "head", "neck", "pelv"]);   // joints that have no other side
+const jcol = n => n === "all" ? 0xff8a00 : JONE.has(n) ? 0xb69cff : 0x4da3ff;
 const isSel = n => n === S.sel || (!S.one && n === twin(S.sel));
 const JHE1 = {wr: "שורש כף היד", el: "מרפק", ft: "קרסול", kn: "ברך", hp: "ירך", sh: "כתף"};
 function jName(n){ const b = n.replace(/[LR]$/, ""); return S.one && JHE1[b] ? JHE1[b] + " " + S.sideOf[n.slice(-1)] : JHE[b]; }
@@ -836,7 +836,7 @@ vpHost.addEventListener("wheel", e => { if (!S.ed) return; e.preventDefault(); c
 function renderJoints(){
   // one button for both sides of a joint; the dots on the body are there on each side
   const cur = S.sel.replace(/[LR]$/, "");
-  $("aeJ").innerHTML = ["head", "neck", "pelv", "sh", "el", "wr", "hp", "kn", "ft"].map(b => `<button class="jb${b === cur ? " sel" : ""}" data-j="${b}"><i style="background:#${jcol(JONE.has(b) ? b : b + "L").toString(16).padStart(6, "0")}"></i>${H(JHE[b])}</button>`).join("");
+  $("aeJ").innerHTML = ["all", "head", "neck", "pelv", "sh", "el", "wr", "hp", "kn", "ft"].map(b => `<button class="jb${b === cur ? " sel" : ""}" data-j="${b}"><i style="background:#${jcol(JONE.has(b) ? b : b + "L").toString(16).padStart(6, "0")}"></i>${H(JHE[b])}</button>`).join("");
   if (INL){ const b = $("aeJ").querySelector(".sel"), J = $("aeJ"); if (b){ const x = b.getBoundingClientRect(), y = J.getBoundingClientRect(); J.scrollLeft += (x.left + x.right) / 2 - (y.left + y.right) / 2; } }
 }
 // each control: a slider and − / + for small, exact steps
@@ -865,6 +865,8 @@ function renderCtl(){
   else if (b === "kn") html += sliders([["kf", "כפיפה / יישור", "+ כפיפה · − יישור", -90, 90], D("kr", "כיוון הברך", "+ החוצה · − פנימה")]);
   else if (b === "ft") html += sliders([D("af", "כפות הרגליים למעלה / למטה", "+ אצבעות למעלה · − פוינט"), D("ai", "הטיית כף הרגל", "+ פנימה · − החוצה"), D("at", "כיוון האצבעות", "+ החוצה · − פנימה"), ...move("הרגל", "+ החוצה · − פנימה")]);
   else if (n === "head") html += sliders([["nod", "הטיה קדימה / אחורה", "+ סנטר לחזה · − מבט למעלה", -60, 60], ["tilt", "הטיה לצד", "+ אוזן לכתף " + S.sideOf.L, -45, 45], ["hy", "סיבוב הראש", "מבט ימינה ↔ שמאלה", -80, 80, hyNow()]]);
+  // the whole figure: moved as one, in every pose (against the floor and the equipment), by its own forward / up / side
+  else if (n === "all"){ const o = S.fix.offS || [0, 0, 0]; html += sliders([["ofw", "קדימה / אחורה", "+ קדימה · − אחורה", -80, 80, o[0]], ["oup", "למעלה / למטה", "+ למעלה · − למטה", -60, 60, o[1]], ["osd", "לצד", "+ לצד " + S.sideOf.L + " · − לצד " + S.sideOf.R, -80, 80, o[2]]]); }
   else if (n === "neck") html += sliders([["tf", "כפיפה / פשיטה", "+ קדימה · − אחורה", -60, 60], ["ts", "כפיפה לצד", "+ לצד " + S.sideOf.L, -40, 40], ["tt", "סיבוב הגו", "+ לצד " + S.sideOf.L, -50, 50]]);
   else html += sliders(move("האגן", "+ לצד " + S.sideOf.L));
   // both sides by default; ticking the box moves only one, and shows which one with a button to change over
@@ -884,6 +886,9 @@ function renderCtl(){
   for (const lb of $("aeCtl").querySelectorAll(".sl")){ const r = lb.querySelector("input[type=range]"); if (r) lb.querySelector("label").addEventListener("click", () => arrowFor(r.dataset.s)); }
   for (const inp of $("aeCtl").querySelectorAll("input[type=range]")){
     const id = inp.dataset.s;
+    if (/^o(fw|up|sd)$/.test(id)){ inp.addEventListener("pointerdown", () => { stopPlay(); pushUndo(); });
+      inp.addEventListener("input", () => { if (!S.ed) return; setOff(id, +inp.value || 0); });
+      inp.addEventListener("change", () => { scanTimeline(); status(); }); continue; }
     if (id === "gw"){ inp.addEventListener("pointerdown", () => { stopPlay(); pushUndo(); });
       inp.addEventListener("input", () => { if (!S.ed) return; S.fix.gw = +inp.value || 0; if (!S.fix.gw) delete S.fix.gw; applyFix(); show(S.t); });
       inp.addEventListener("change", () => { scanTimeline(); status(); }); continue; }
@@ -892,9 +897,21 @@ function renderCtl(){
     inp.addEventListener("change", () => { if (ED){ endEdit(); } if (!ABS.has(id)) inp.value = 0; });
   }
 }
+// the whole figure's move: kept as the slider values (offS) and as the move itself (off, in the drawing's space: forward
+// is where the figure faces in its first pose, level; lying down, toward its head)
+function setOff(id, v){
+  const o = (S.fix.offS || [0, 0, 0]).slice(); o[["ofw", "oup", "osd"].indexOf(id)] = v;
+  const k0 = S.ed.keys0[0], ax = axes(k0);
+  let fw = [ax.fwd[0], 0, ax.fwd[2]]; if (len(fw) < 0.3) fw = [ax.up[0], 0, ax.up[2]]; fw = len(fw) > 1e-3 ? nrm(fw) : [1, 0, 0];
+  let lt = [ax.lat[0], 0, ax.lat[2]]; lt = sub(lt, mul(fw, dot(lt, fw))); lt = len(lt) > 1e-3 ? nrm(lt) : [0, 0, 1];
+  const off = add(add(mul(fw, o[0]), [0, o[1], 0]), mul(lt, o[2]));
+  if (!o[0] && !o[1] && !o[2]){ delete S.fix.off; delete S.fix.offS; } else { S.fix.off = off; S.fix.offS = o; }
+  applyFix(); show(S.t);
+}
 // − / +: one small step (1 unit, or 2° for turns)
 function nudge(id, sgn){
   if (!S.ed) return;
+  if (/^o(fw|up|sd)$/.test(id)){ stopPlay(); pushUndo(); const o = S.fix.offS || [0, 0, 0]; setOff(id, clamp(o[["ofw", "oup", "osd"].indexOf(id)] + sgn, -80, 80)); scanTimeline(); status(); renderCtl(); return; }
   if (id === "gw"){ stopPlay(); pushUndo(); S.fix.gw = clamp((+S.fix.gw || 0) + sgn, -25, 25); if (!S.fix.gw) delete S.fix.gw; applyFix(); scanTimeline(); show(S.t); status(); renderCtl(); return; }
   const deg = /^(nod|tilt|hy)$/.test(id) || HELD[id] || TURN.has(id), st = deg ? 2 : 1;
   beginEdit(S.sel, id);
