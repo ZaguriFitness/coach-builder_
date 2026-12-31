@@ -449,10 +449,11 @@ function footMarks(f){
   if (!FMK){ FMK = ["L", "R"].map(() => { const m = new T.Mesh(new T.RingGeometry(7, 9.5, 40), new T.MeshBasicMaterial({color: 0x4d9bff, transparent: true, opacity: 0.85, side: T.DoubleSide, depthWrite: false}));
     m.rotation.x = -Math.PI / 2; m.renderOrder = 2; S.ed.scene.add(m); return m; }); }
   // a fixed floor under the feet: a faint grid, so a slide shows against it
-  if (!FMK.grid){ const k0 = S.ed.keys0 && S.ed.keys0[0], ys = k0 ? ["ftL", "ftR"].filter(n => k0[n]).map(n => k0[n][1]) : [];
-    if (ys.length){ const g = new T.GridHelper(400, 40, 0x3a4664, 0x262d40); g.material.transparent = true; g.material.opacity = 0.7; g.material.depthWrite = false;
-      g.position.set(k0.pelv ? k0.pelv[0] : 0, Math.min(...ys) - 8.6, k0.pelv ? k0.pelv[2] : 0); S.ed.scene.add(g); FMK.grid = g; } }
-  FMK.forEach((m, i) => { const p = f && f["ft" + "LR"[i]]; m.visible = lockF("LR"[i]) && !!p; if (m.visible) m.position.set(p[0], p[1] - 8.3, p[2]); });
+  // (on the scene's own floor, where the body lies / stands: the first pose's feet are in the air in a leg raise)
+  if (!FMK.grid){ const k0 = S.ed.keys0 && S.ed.keys0[0], fy = S.ed.floorY;
+    if (k0 && fy != null){ const g = new T.GridHelper(400, 40, 0x3a4664, 0x262d40); g.material.transparent = true; g.material.opacity = 0.7; g.material.depthWrite = false;
+      g.position.set(k0.pelv ? k0.pelv[0] : 0, fy + 0.3, k0.pelv ? k0.pelv[2] : 0); S.ed.scene.add(g); FMK.grid = g; } }
+  FMK.forEach((m, i) => { const p = f && f["ft" + "LR"[i]]; m.visible = lockF("LR"[i]) && !!p; if (m.visible) m.position.set(p[0], S.ed.floorY != null ? S.ed.floorY + 0.6 : p[1] - 8.3, p[2]); });
 }
 function placeHandles(f){
   S.jp = {}; for (const n of JOINTS){ const m = HANDLES[n], p = jpos(n, f); S.jp[n] = p; if (!m) continue; m.visible = !!p; if (!p) continue;

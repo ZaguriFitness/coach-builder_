@@ -4001,7 +4001,9 @@ function poseModel(Mo,k,cfg){
       const ja=k["_ja"+s];if(ja&&(ja[0]||ja[1]||ja[2])){const h=rr.hr.clone().applyQuaternion(Wl).normalize(),sh=r.Wp.clone().sub(r.E).normalize(),fo=new T.Vector3().crossVectors(h,sh).normalize();
         W[L[2]+s]=new T.Quaternion().setFromAxisAngle(h,-ja[0]*Math.PI/180).multiply(new T.Quaternion().setFromAxisAngle(fo,(s==="L"?1:-1)*(ja[1]||0)*Math.PI/180)).multiply(W[L[2]+s]);
         // toes turned out / in at the ankle (_ja[2], degrees, + out): round the vertical, so the sole stays on the floor
-        if(ja[2]) W[L[2]+s]=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),(s==="L"?-1:1)*ja[2]*Math.PI/180).multiply(W[L[2]+s]);}}
+        // a foot on the floor turns about the vertical; a raised one (legs up, lying, hanging) about its own shin
+        if(ja[2]){const fl=k._c&&k._c["f"+s],ax=fl?new T.Vector3(0,1,0):r.E.clone().sub(r.Wp).normalize();
+          W[L[2]+s]=new T.Quaternion().setFromAxisAngle(ax,(s==="L"?-1:1)*ja[2]*Math.PI/180).multiply(W[L[2]+s]);}}}
     // the end bone's world position follows from the solved joint (needed by endLowest before the pose is applied)
     t.endPos=r.Wp.clone();
   };
@@ -4846,7 +4848,7 @@ function build(host,frames,opt){opt=opt||{};
   const ro=new ResizeObserver(()=>{renderer.setSize(W(),HG());cam.aspect=W()/HG();cam.updateProjectionMatrix();renderer.render(scene,cam);});ro.observe(host);
   return {stop(){alive=false;cancelAnimationFrame(raf);ro.disconnect();if(Mo)Mo.dispose();renderer.dispose();cyl.dispose();sph.dispose();tor.dispose();eqGeo.forEach(g=>g.dispose());eqTex.forEach(x=>x.dispose());cv.remove();},
     // for the animation editor
-    ed:{keys,keys0,TL,TOTAL,frameAt,where,scene,cam,renderer,cv,host,get Mo(){return Mo;},
+    ed:{keys,keys0,floorY:FY,TL,TOTAL,frameAt,where,scene,cam,renderer,cv,host,get Mo(){return Mo;},
       show(sec){playing=false;cancelAnimationFrame(raf);const f=frameAt(sec);if(Mo)Mo.uTime.value=sec;pose(f);renderer.render(scene,cam);return f;},
       render(){renderer.render(scene,cam);},cam3(){return {az,el,dist,ctr};},setCam(a,e,d){if(a!=null) az=a;if(e!=null) el=e;if(d!=null) dist=d;camUpdate();},
       setFix(f){opt.fix=f;keys.splice(0,keys.length,...keys0.map(k=>JSON.parse(JSON.stringify(k))));applyFix();
@@ -7955,7 +7957,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798649052";
+const APPV = "1798712095";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
