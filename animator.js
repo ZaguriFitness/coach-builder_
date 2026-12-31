@@ -804,8 +804,8 @@ function renderJoints(){
 }
 // each control: a slider and − / + for small, exact steps
 // (ABS: these show where the joint is now; the others move from here)
-const HELD = {wf: ["_w", 0], wd: ["_w", 1], pr: ["_jp", 0], fg: ["_jg", 0], af: ["_ja", 0], ai: ["_ja", 1], at: ["_ja", 2], cu: ["_js", 0], cf: ["_js", 1], er: ["_jr", 0], kr: ["_jl", 0]};   // turns kept on the model's own bones: [key, index]
-const HRNG = {wf: RANGE.wrist.wf, wd: RANGE.wrist.wd, pr: [-120, 120], fg: [-60, 40], af: [-50, 25], ai: [-25, 35], at: [-30, 45], cu: [-15, 35], cf: [-25, 25], er: [-90, 90], kr: [-45, 45]};
+const HELD = {wf: ["_w", 0], wd: ["_w", 1], pr: ["_jp", 0], fg: ["_jg", 0], hv: ["_jh", 0], af: ["_ja", 0], ai: ["_ja", 1], at: ["_ja", 2], cu: ["_js", 0], cf: ["_js", 1], er: ["_jr", 0], kr: ["_jl", 0]};   // turns kept on the model's own bones: [key, index]
+const HRNG = {wf: RANGE.wrist.wf, wd: RANGE.wrist.wd, pr: [-120, 120], fg: [-60, 40], hv: [-60, 60], af: [-50, 25], ai: [-25, 35], at: [-30, 45], cu: [-15, 35], cf: [-25, 25], er: [-90, 90], kr: [-45, 45]};
 const ABS = new Set(["hy", ...Object.keys(HELD)]);
 const TURN = new Set(["sf", "sa", "sr", "ef", "hf", "ha", "hr", "kf", "tf", "ts", "tt"]);   // a limb or the trunk turned about a joint
 function sliders(defs){
@@ -822,7 +822,7 @@ function renderCtl(){
   if (b === "sh") html += sliders([["sf", "כפיפה / פשיטה", "+ הזרוע קדימה ולמעלה · − אחורה", -90, 90], ["sa", "הרחקה / קירוב", "+ הזרוע לצד · − לגוף", -90, 90], ["sr", "סיבוב הזרוע", "+ החוצה · − פנימה", -90, 90],
       D("cu", "שכמה למעלה / למטה", "+ הרמה · − הורדה"), D("cf", "שכמה קדימה / אחורה", "+ קדימה · − אחורה")]);
   else if (b === "el") html += sliders([["ef", "כפיפה / יישור", "+ כפיפה · − יישור", -90, 90], D("pr", "סיבוב האמה", "+ כף היד למטה · − למעלה"), D("er", "כיוון המרפק", "+ החוצה · − פנימה")]);
-  else if (b === "wr") html += sliders([D("wf", "כיפוף שורש כף היד", "+ לכיוון כף היד · − אחורה"), D("wd", "הטיית כף היד לצד", ""), D("pr", "סיבוב כף היד (עם האמה)", "+ למטה · − למעלה"), D("fg", "אצבעות", "+ סגירה · − פתיחה"),
+  else if (b === "wr") html += sliders([D("wf", "כיפוף שורש כף היד", "+ לכיוון כף היד · − אחורה"), D("wd", "הטיית כף היד לצד", ""), D("pr", "סיבוב כף היד (עם האמה)", "+ למטה · − למעלה"), D("hv", "כיוון כף היד", "+ האצבעות החוצה · − פנימה"), D("fg", "אצבעות", "+ סגירה · − פתיחה"),
       ...move("היד", "+ החוצה · − פנימה")]);
   else if (b === "hp") html += sliders([["hf", "כפיפה / פשיטה", "+ הירך קדימה ולמעלה · − אחורה", -90, 90], ["ha", "הרחקה / קירוב", "+ הרגל לצד · − פנימה", -60, 60], ["hr", "סיבוב הירך", "+ החוצה · − פנימה", -45, 45]]);
   else if (b === "kn") html += sliders([["kf", "כפיפה / יישור", "+ כפיפה · − יישור", -90, 90], D("kr", "כיוון הברך", "+ החוצה · − פנימה")]);
@@ -905,7 +905,7 @@ root.addEventListener("click", e => {
   if (act === "redo" && S.redo.length){ S.undo.push(JSON.stringify(S.fix)); S.fix = JSON.parse(S.redo.pop()); applyFix(); scanTimeline(); show(S.t); status(); renderCtl(); }
   if (act === "rjoint"){ pushUndo(); const tg = target(S.t), d = entry(tg, false);
     if (d){ const b = S.sel.replace(/[LR]$/, "");   // what this joint's own moves write, on both sides (for the trunk and the pelvis: every point)
-      const own = {head: ["head", "_hy"], sh: ["el", "wr", "_js", "_jr"], el: ["el", "wr", "_jp", "_jr"], wr: ["wr", "el", "_w", "_jp", "_jg"], hp: ["kn", "ft", "_jl"], kn: ["kn", "ft", "_jl"], ft: ["ft", "kn", "_ja"]}[b];
+      const own = {head: ["head", "_hy"], sh: ["el", "wr", "_js", "_jr"], el: ["el", "wr", "_jp", "_jr"], wr: ["wr", "el", "_w", "_jp", "_jg", "_jh"], hp: ["kn", "ft", "_jl"], kn: ["kn", "ft", "_jl"], ft: ["ft", "kn", "_ja"]}[b];
       const other = k => S.one && /[LR]$/.test(k) && (k[0] === "_" ? k.slice(-1) !== mside(S.sel) : k.slice(-1) !== S.sel.slice(-1));   // one side only: the other stays
       for (const k of Object.keys(d)) if (own ? own.includes(k.replace(/[LR]$/, "")) && !other(k) : k[0] !== "_") delete d[k]; }
     clean(); applyFix(); scanTimeline(); show(S.t); status(); renderCtl(); }

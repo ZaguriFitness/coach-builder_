@@ -4021,6 +4021,10 @@ function poseModel(Mo,k,cfg){
       // none (the turn runs along the forearm: its twist bone, below)
       const jp=k["_jp"+s];if(jp&&jp[0]){const A=r.Wp.clone().sub(r.E).normalize(),a=(s==="L"?1:-1)*jp[0]*Math.PI/180;
         Qh2=new T.Quaternion().setFromAxisAngle(A,a).multiply(Qh2);}
+      // hand direction (_jh, degrees, + fingers out): the hand turns about its palm's normal, so a palm flat on the floor
+      // stays flat and the fingers swing out / in (a push-up's hands turned out)
+      const jh=k["_jh"+s];if(jh&&jh[0]){const N=v(HAND_N[s]).applyQuaternion(Qh2).normalize();
+        Qh2=new T.Quaternion().setFromAxisAngle(N,(s==="L"?-1:1)*jh[0]*Math.PI/180).multiply(Qh2);}
       W[L[2]+s]=Qh2;}
     else {// feet: flat on what they stand on, pointed when free; a free foot close to the floor turns flat too
       const nf=cfg.g&&t.w<0.5?Math.max(0,Math.min(1,(GROUND()+24-r.Wp.y)/14)):0;
@@ -4429,7 +4433,7 @@ function build(host,frames,opt){opt=opt||{};
           k["el"+q]=Sh.map((v,i)=>v+u[i]*x+pl[i]/pn*r);}
         const ddz=W.map((v,i)=>v-k["wr"+q][i]);k["wr"+q]=W;
         const h=k._c&&k._c["h"+q];if(h&&h.p) h.p=h.p.map((v,i)=>v+ddz[i]);}}
-    if(hy||(opt.fix.m&&/"_(hy|(w|j[a-z])[LR])"/.test(JSON.stringify(opt.fix.m)))) keys.forEach(k=>{if(k._hy==null) k._hy=0;for(const j of ["_w","_jp","_ja","_jg","_js","_jr","_jl"]) for(const q of ["L","R"]) if(!k[j+q]) k[j+q]=j==="_w"||j==="_ja"?[0,0,0]:[0,0];});};
+    if(hy||(opt.fix.m&&/"_(hy|(w|j[a-z])[LR])"/.test(JSON.stringify(opt.fix.m)))) keys.forEach(k=>{if(k._hy==null) k._hy=0;for(const j of ["_w","_jp","_ja","_jg","_js","_jr","_jl","_jh"]) for(const q of ["L","R"]) if(!k[j+q]) k[j+q]=j==="_w"||j==="_ja"?[0,0,0]:[0,0];});};
   applyFix();
   const cyl=new T.CylinderGeometry(1,1,1,14), sph=new T.SphereGeometry(1,16,12), tor=new T.TorusGeometry(6.5,1.6,10,24);
   const V=p=>new T.Vector3(p[0],p[1],p[2]);
@@ -7987,7 +7991,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798712901";
+const APPV = "1798712956";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
