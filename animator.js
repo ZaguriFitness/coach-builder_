@@ -271,7 +271,7 @@ root.innerHTML = `
   <button class="btn sm" data-a="vid">🎥 תנועה מסרטון</button>
   <button class="btn pri" data-a="save" id="aeSave" disabled>💾 שמירה</button>
   <button class="btn sm" data-a="export" title="הורדת כל התיקונים כקובץ">⬇ ייצוא</button>
-  <button class="btn sm" data-a="exit">${INL ? "✕ סיום" : "✕ לאפליקציה"}</button>
+  <button class="btn sm" data-a="exit">${INL ? "✕ סיום" : /[?&]back=review\b/.test(location.search) ? "→ לבדיקת התרגילים" : "✕ לאפליקציה"}</button>
 </div>
 <aside class="ls">
   <div class="top">
@@ -926,7 +926,9 @@ root.addEventListener("click", e => {
   const act = a.dataset.a;
   if (act === "lsopen") root.classList.add("lsopen");
   if (act === "lsclose") root.classList.remove("lsopen");
-  if (act === "exit"){ if (!canLeave()) return; if (INL){ leave(); OPT.close && OPT.close(); return; } location.href = location.pathname + (S.id ? "?open=" + encodeURIComponent(S.id) : ""); }
+  if (act === "exit"){ if (!canLeave()) return; if (INL){ leave(); OPT.close && OPT.close(); return; } // opened from the exercise review: back to it, on this exercise
+    if (/[?&]back=review\b/.test(location.search)){ location.href = location.pathname + "?review" + (S.id ? "#" + encodeURIComponent(S.id) : ""); return; }
+    location.href = location.pathname + (S.id ? "?open=" + encodeURIComponent(S.id) : ""); }
   if (act === "export") exportAll();
   if (!S.ed) return;
   if (act === "play") S.playing ? stopPlay() : startPlay();

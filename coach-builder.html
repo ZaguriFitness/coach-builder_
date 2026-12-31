@@ -5139,7 +5139,7 @@ function loadLocal(){
 // id -> {k: per-key joint moves, m: in-between moves, t: when saved}. Baked ones come from anim-fix.json; the
 // coach's own are kept on the device and in the cloud. The newest copy of each exercise wins.
 let ANIMFIX = {};
-const ANIM = /[?&]anim\b/.test(location.search);
+const ANIM = /[?&](anim|review)\b/.test(location.search), REVIEW = /[?&]review\b/.test(location.search);
 function animFix(id){ const f = ANIMFIX[id]; return f && (f.k || f.m || f.lockF != null || f.gw) ? f : null; }
 function animMerge(src){ let ch = false; for (const [id,f] of Object.entries(src || {})) if (f && (!ANIMFIX[id] || (f.t || 0) > (ANIMFIX[id].t || 0))){ ANIMFIX[id] = f; ch = true; } return ch; }
 function animSave(id, f){ ANIMFIX[id] = Object.assign({}, f, {t: Date.now()});
@@ -7991,7 +7991,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798713109";
+const APPV = "1798715546";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
@@ -8077,7 +8077,7 @@ if (window.visualViewport){ const vv = visualViewport, R = document.documentElem
   const fit = () => { R.style.setProperty("--vvh", vv.height + "px"); R.style.setProperty("--vvt", vv.offsetTop + "px");
     R.classList.toggle("kb", vv.height < innerHeight * 0.8); };
   vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); fit(); }
-if (ANIM){ const sc = document.createElement("script"); sc.src = "animator.js?v=" + APPV; document.body.appendChild(sc); }
+if (ANIM){ const sc = document.createElement("script"); sc.src = (REVIEW ? "review.js" : "animator.js") + "?v=" + APPV; document.body.appendChild(sc); }
 // back from the motion editor: open the exercise that was being fixed
 else { const o = new URLSearchParams(location.search).get("open"); if (o){ try { history.replaceState(null, "", location.pathname); } catch(e){}
   setTimeout(() => { if (BYID[o]) openInfo(o); }, 400); } }
