@@ -4848,10 +4848,24 @@ function build(host,frames,opt){opt=opt||{};
     let tt=sec%TOTAL, x=TL[0];
     for(const s of TL){x=s;if(tt<s.hold+s.move) break;tt-=s.hold+s.move;}
     const a=keys[x.a], b=keys[x.b];
-    if(tt<x.hold) return a;
+    if(tt<x.hold) return handClear(a);
     const u=Math.min(1,(tt-x.hold)/x.move), e=opt.neg&&x.b!==0?u:(u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2);
-    return footLock(a,barLock(a,b,midFix(lerpK(a,b,e),x,e),e));
+    return handClear(footLock(a,barLock(a,b,midFix(lerpK(a,b,e),x,e),e)));
   }
+  // a hand hanging beside / in front of the thigh (a dumbbell squat, an RDL) is kept on the thigh's surface, not inside
+  // it (the fingers sank into the outer thigh): its middle is pushed out, level, to the thigh's girth; the elbow follows half
+  function handClear(o){if(!o||o._ry) return o;let c=null;
+    for(const q of ["L","R"]){const w=o["wr"+q],el=o["el"+q];if(!w||!el||(o._c&&o._c["h"+q])) continue;
+      const fa=[w[0]-el[0],w[1]-el[1],w[2]-el[2]],fl=Math.hypot(...fa)||1,P=w.map((z,i)=>z+fa[i]/fl*8);
+      let best=null;for(const t of ["L","R"]){const h=o["hp"+t],k=o["kn"+t];if(!h||!k) continue;const d=[k[0]-h[0],k[1]-h[1],k[2]-h[2]],L2=d[0]*d[0]+d[1]*d[1]+d[2]*d[2]||1;
+        const u=Math.max(0,Math.min(1,((P[0]-h[0])*d[0]+(P[1]-h[1])*d[1]+(P[2]-h[2])*d[2])/L2)),cp=h.map((z,i)=>z+d[i]*u),v=P.map((z,i)=>z-cp[i]),dist=Math.hypot(...v);
+        if(!best||dist<best.dist) best={dist,v,u};}
+      const NEED=13;if(!best||best.dist>=NEED||best.u<=0.02) continue;
+      let dir=[best.v[0],0,best.v[2]],dl=Math.hypot(...dir);if(dl<1){dir=[0,0,w[2]>=(o.pelv?o.pelv[2]:0)?1:-1];dl=1;}
+      const mv=(NEED-best.dist)*(best.dist/Math.max(best.dist,Math.hypot(best.v[0],best.v[2])||1)),dd=dir.map(z=>z/dl*mv);
+      if(!c){c=Object.assign({},o);o=c;}
+      o["wr"+q]=w.map((z,i)=>z+dd[i]);o["el"+q]=el.map((z,i)=>z+dd[i]*0.5);}
+    return o;}
   // feet locked to the floor: the in-between frames keep them there too (the limbs' swing between two keys
   // carried the foot a few cm along the floor, a slide)
   function footLock(a,o){
@@ -4899,7 +4913,7 @@ function build(host,frames,opt){opt=opt||{};
       scene.traverse(o=>{if(!vis(o)) return;if(o.userData&&o.userData.kit) out.add("kit:"+o.userData.kit);if(o.isMesh&&M.has(o.material)) out.add(M.get(o.material));});return [...out];},
     // splash: the pose between the first and the second key (u 0..1), from a chosen camera; returns the hands' point on screen
     mix(u,a,e,dm){playing=false;cancelAnimationFrame(raf);if(a!=null){az=a;el=e;if(dm) dist=size*2.25*dm;camUpdate();}
-      const k=keys.length>1?footLock(keys[0],barLock(keys[0],keys[1],lerpK(keys[0],keys[1],u),u)):keys[0];pose(k);renderer.render(scene,cam);
+      const k=keys.length>1?handClear(footLock(keys[0],barLock(keys[0],keys[1],lerpK(keys[0],keys[1],u),u))):keys[0];pose(k);renderer.render(scene,cam);
       if(!k.wrL||!k.wrR) return null;const w=V(k.wrL).add(V(k.wrR)).multiplyScalar(0.5).project(cam);
       return {x:(w.x+1)/2*W(),y:(1-w.y)/2*HG()};},
     size(w,h){renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();},
@@ -7991,7 +8005,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798715546";
+const APPV = "1798716181";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
