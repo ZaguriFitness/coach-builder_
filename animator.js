@@ -460,7 +460,7 @@ function footMarks(f){
   if (!FMK.grid){ const k0 = S.ed.keys0 && S.ed.keys0[0], fy = S.ed.floorY;
     if (k0 && fy != null){ const g = new T.GridHelper(400, 40, 0x3a4664, 0x262d40); g.material.transparent = true; g.material.opacity = 0.7; g.material.depthWrite = false;
       g.position.set(k0.pelv ? k0.pelv[0] : 0, fy + 0.3, k0.pelv ? k0.pelv[2] : 0); S.ed.scene.add(g); FMK.grid = g; } }
-  FMK.forEach((m, i) => { const p = f && f["ft" + "LR"[i]]; m.visible = lockF("LR"[i]) && !!p; if (m.visible) m.position.set(p[0], S.ed.floorY != null ? S.ed.floorY + 0.6 : p[1] - 8.3, p[2]); });
+  FMK.forEach((m, i) => { const p = f && f["ft" + "LR"[i]]; m.visible = lockF("LR"[i]) && !!p && (S.ed.floorY == null || p[1] - S.ed.floorY < 20); if (m.visible) m.position.set(p[0], S.ed.floorY != null ? S.ed.floorY + 0.6 : p[1] - 8.3, p[2]); });
 }
 function placeHandles(f){
   S.jp = {}; for (const n of JOINTS){ const m = HANDLES[n], p = jpos(n, f); S.jp[n] = p; if (!m) continue; m.visible = !!p; if (!p) continue;

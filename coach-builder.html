@@ -1497,7 +1497,10 @@ const FPL=(()=>{const F=[20,199],S=onC(F,123,172),a=Math.atan2(S[1]-F[1],S[0]-F[
 const KPL={H:[90,188],t:Math.atan2(172-188,137-90)*180/Math.PI,th:Math.atan2(199-188,55-90)*180/Math.PI,sh:-160,A:[163,199],eb:[0,1],g:1};
 const LIE={H:[95,192],t:180,g:1};
 const DBUG1=X(LIE,{A:[45,138],th:-90,sh:0});
-const DBUG2=X(LIE,{A:[-4,182],A2:[45,138],L:[166,186],th2:-90,sh2:0});
+// dead bug: an arm reaches back over the head and the OPPOSITE leg straightens, both just above the floor, the low back
+// stays down; then the other pair (the drawing had the arm and the leg of one side)
+const DBUG2=X(LIE,{A:[45,138],A2:[-4,182],L:[166,186],th2:-90,sh2:0});
+const DBUG3=X(LIE,{A:[-4,182],A2:[45,138],th:-90,sh:0,L2:[166,186]});
 const HOL=(t,la,e)=>X({H:[85,192],t,L:add([85,192],73,la),ua:t,fa:t,g:1},e);
 const DF=(dir)=>{const S=[45,170],H=add(S,50,dir);return {H,t:dir+180,L:add(H,73,dir),A:[8,176],eb:[0.3,-1],g:1,pr:[box(0,176.5,72)]};};
 const RC1=X(LIE,{th:-90,sh:0,A:[90,199],eb:[0,-1]});
@@ -1649,7 +1652,7 @@ const ILL={
  "Single-Leg Calf Raise — עם תמיכה":[X(CALF(25),{toe:false,A:[128,100],L2:[62,135],kb2:[0,1],pr:[box(50,178.5,60),{k:"wall",x:132,y1:40}]}),X(CALF(34),{A:[128,92],L2:[62,126],kb2:[0,1],pr:[box(50,178.5,60),{k:"wall",x:132,y1:40}]})],
  "Single-Leg Calf Raise":[X(CALF(25),{toe:false,L2:[62,135],kb2:[0,1],pr:[box(50,178.5,60)]}),X(CALF(34),{L2:[62,126],kb2:[0,1],pr:[box(50,178.5,60)]})],
  // ----- CORE -----
- "Dead Bug":[DBUG1,X(DBUG2,{label:"יד ורגל נגדיות"})],
+ "Dead Bug":[X(DBUG2,{label:"יד ורגל נגדיות"}),X(DBUG1,{label:"חזרה למרכז"}),X(DBUG3,{label:"הצד השני"})],
  "Knee Plank":[KPL],
  "Hollow Body Tuck Hold":[{H:[85,193],t:198,L:[96,160],kb:[-0.6,-0.8],A:[98,170],g:1}],
  "Forearm Plank":[FPL],
@@ -7984,7 +7987,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798712697";
+const APPV = "1798712901";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
