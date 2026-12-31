@@ -449,10 +449,47 @@ const BONE = {sh: "uarm", el: "farm", wr: "hand", hp: "thigh", kn: "shin", ft: "
 function jpos(n, f){ const Mo = S.ed && S.ed.Mo; if (!Mo || !f[n]) return f[n];
   const b = Mo.bones[n === "pelv" ? "root" : n === "neck" || n === "head" ? n : BONE[n.slice(0, 2)] + mside(n)]; if (!b) return f[n];
   const w = new (T().Vector3)(); b.getWorldPosition(w); if (n === "head"){ const u = axes(f).up; return [w.x + u[0] * 6, w.y + u[1] * 6, w.z + u[2] * 6]; } return [w.x, w.y, w.z]; }
+// direction arrows (the coach: see where each slider turns the joint): touching a slider (or its name) draws, on the
+// joint, where its + side goes: a curved arrow round the turn's axis, or a straight one for a move. The direction is
+// measured, not written down: the slider is tried a little, the bone's turn read, and everything put back
+const ABONE = {wr: "hand", el: "farm", sh: "uarm", hp: "thigh", kn: "shin", ft: "foot", head: "head", neck: "chest", pelv: "root"};
+let ARW = null;
+function arrowClear(){ if (ARW){ ARW.g.parent && ARW.g.parent.remove(ARW.g); ARW.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); ARW = null; } if (S.ed) S.ed.render(); }
+function arrowFor(id){
+  arrowClear();
+  const T = window.THREE, n = S.sel; if (!T || !S.ed || !S.ed.Mo || ED || id === "gw") return;
+  const b = n.replace(/[LR]$/, ""), side = /[LR]$/.test(n), Mo = S.ed.Mo;
+  // both sides move together unless "one side" is ticked: an arrow on each
+  const names = [n, ...(side && !S.one && twin(n) ? [twin(n)] : [])], bones = names.map(m => Mo.bones[(ABONE[b] || "") + (side ? mside(m) : "")]).filter(Boolean);
+  if (!bones.length) return;
+  const q0 = bones.map(x => x.getWorldQuaternion(new T.Quaternion())), p0 = bones.map(x => x.getWorldPosition(new T.Vector3()));
+  const move = /^(fw|up|sd)$/.test(id), base = HELD[id] ? heldNow(id, n) : id === "hy" ? hyNow() : 0, st = move ? 5 : 8;
+  const saved = JSON.stringify(S.fix), u = S.undo.length, rd = S.redo.slice();
+  try { beginEdit(n, id); sliderMove(id, base + st); } catch (e){}
+  const q1 = bones.map(x => x.getWorldQuaternion(new T.Quaternion())), p1 = bones.map(x => x.getWorldPosition(new T.Vector3()));
+  ED = null; S.fix = JSON.parse(saved); S.undo.length = u; S.redo = rd; applyFix(); show(S.t);
+  const mat = new T.MeshBasicMaterial({color: 0xff8a00, depthTest: false}), G = new T.Group(), parts = [];
+  bones.forEach((bone, k) => {
+    const g = new T.Group();
+    const cone = (at, dir) => { const c = new T.Mesh(new T.ConeGeometry(2.6, 6.5, 16), mat); c.position.copy(at); c.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir.clone().normalize()); c.renderOrder = 999; g.add(c); };
+    if (move){ const d = p1[k].clone().sub(p0[k]); if (d.length() < 0.2) return; d.normalize();
+      const a = d.clone().multiplyScalar(4), e = d.clone().multiplyScalar(20), tube = new T.Mesh(new T.TubeGeometry(new T.LineCurve3(a, e), 1, 1, 8), mat); tube.renderOrder = 999; g.add(tube); cone(e, d); }
+    else { const dq = q1[k].clone().multiply(q0[k].clone().invert()); if (dq.w < 0){ dq.x = -dq.x; dq.y = -dq.y; dq.z = -dq.z; dq.w = -dq.w; }
+      const sn = Math.hypot(dq.x, dq.y, dq.z); if (sn < 1e-4) return; const ax = new T.Vector3(dq.x / sn, dq.y / sn, dq.z / sn);
+      // the arc starts on the side facing the camera's up, so it reads from where the coach looks
+      let r0 = new T.Vector3(0, 1, 0).applyQuaternion(S.ed.cam.quaternion); r0.addScaledVector(ax, -r0.dot(ax)); if (r0.length() < 0.1){ r0 = new T.Vector3(1, 0, 0); r0.addScaledVector(ax, -r0.dot(ax)); } r0.normalize();
+      const pts = []; for (let i = 0; i <= 24; i++) pts.push(r0.clone().applyAxisAngle(ax, -1.6 + 3.6 * i / 24).multiplyScalar(15));
+      const tube = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 40, 1, 8), mat); tube.renderOrder = 999; g.add(tube);
+      const end = pts[pts.length - 1], tan = ax.clone().cross(end).normalize(); cone(end.clone().addScaledVector(tan, 2.5), tan); }
+    g.position.copy(p0[k]); G.add(g); parts.push({g, bone}); });
+  if (!parts.length) return;
+  S.ed.scene.add(G); ARW = {g: G, parts, sel: n, id}; S.ed.render();
+}
 // where the locked feet stand: a mark on the floor under each foot
 let FMK = null;
 function footMarks(f){
   const T = window.THREE; if (!T || !S.ed) return;
+  if (ARW) for (const x of ARW.parts) x.bone.getWorldPosition(x.g.position);
   if (!FMK){ FMK = ["L", "R"].map(() => { const m = new T.Mesh(new T.RingGeometry(7, 9.5, 40), new T.MeshBasicMaterial({color: 0x4d9bff, transparent: true, opacity: 0.85, side: T.DoubleSide, depthWrite: false}));
     m.rotation.x = -Math.PI / 2; m.renderOrder = 2; S.ed.scene.add(m); return m; }); }
   // a fixed floor under the feet: a faint grid, so a slide shows against it
@@ -839,16 +876,18 @@ function renderCtl(){
   if (/^(neck|pelv)$/.test(n)) html += `<label class="tg"><input type="checkbox" id="aeHS" ${S.handsStay ? "checked" : ""}> כפות הידיים נשארות במקום (אחיזה)</label>`;
   $("aeCtl").innerHTML = html;
   const one = $("aeOne"), sd = $("aeSide"), again = () => { show(S.t); renderJoints(); renderCtl(); };
-  if (one) one.onchange = () => { S.one = one.checked; again(); };
+  if (one) one.onchange = () => { S.one = one.checked; arrowClear(); again(); };
   if (sd) sd.onclick = () => { S.sel = twin(S.sel); again(); };
   const hs = $("aeHS"); if (hs) hs.onchange = () => { S.handsStay = hs.checked; };
   const lk = $("aeLock"); if (lk) lk.onchange = () => { pushUndo(); S.fix.lockF = lk.checked; applyFix(); scanTimeline(); show(S.t); status(); };
+  if (ARW && ARW.sel !== S.sel) arrowClear();   // (the arrow stays after a slide; another joint drops it)
+  for (const lb of $("aeCtl").querySelectorAll(".sl")){ const r = lb.querySelector("input[type=range]"); if (r) lb.querySelector("label").addEventListener("click", () => arrowFor(r.dataset.s)); }
   for (const inp of $("aeCtl").querySelectorAll("input[type=range]")){
     const id = inp.dataset.s;
     if (id === "gw"){ inp.addEventListener("pointerdown", () => { stopPlay(); pushUndo(); });
       inp.addEventListener("input", () => { if (!S.ed) return; S.fix.gw = +inp.value || 0; if (!S.fix.gw) delete S.fix.gw; applyFix(); show(S.t); });
       inp.addEventListener("change", () => { scanTimeline(); status(); }); continue; }
-    inp.addEventListener("pointerdown", () => { if (!S.ed) return; if (!ED) beginEdit(S.sel); });
+    inp.addEventListener("pointerdown", () => { if (!S.ed) return; if (!ARW || ARW.id !== id || ARW.sel !== S.sel) arrowFor(id); if (!ED) beginEdit(S.sel); });
     inp.addEventListener("input", () => { if (!S.ed) return; if (!ED) beginEdit(S.sel, id); sliderMove(id, +inp.value); });
     inp.addEventListener("change", () => { if (ED){ endEdit(); } if (!ABS.has(id)) inp.value = 0; });
   }
