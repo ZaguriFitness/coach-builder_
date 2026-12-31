@@ -3247,6 +3247,8 @@ function curlRig(M){let fAttr=M.geo.attributes.cbF?M.geo.attributes.cbF.array:nu
 // sliding along a straight line between the two bones, which collapsed it into a fold behind the shoulder and pulled
 // the lats out into flat wings whenever the arm went up
 function addDQS(sh,M){const nb=M.meta.bones.map(b=>b.name),ids=["uarmL","uarmR","clavL","clavR"].map(n=>nb.indexOf(n)).filter(i=>i>=0);if(!ids.length) return;
+  // (and the forearm's twist bones, made after the rig's own bones: a turned forearm keeps its girth instead of wringing thin)
+  if(nb.includes("farmL")) ids.push(nb.length,nb.length+1,nb.length+2,nb.length+3);
   const B=n=>M.meta.bones.find(b=>b.name===n),a=B("uarmL").head,e=B("farmL").head,UL=nb.indexOf("uarmL"),UR=nb.indexOf("uarmR"),KL=nb.indexOf("clavL"),KR=nb.indexOf("clavR"),CH=nb.indexOf("chest"),f=x=>x.toFixed(2);
   const slope=f((e[0]-a[0])/Math.max(1,a[1]-e[1]));
   const hit=["x","y","z","w"].map(c=>"("+ids.map(i=>`abs(skinIndex.${c}-${i.toFixed(1)})<0.5`).join("||")+")&&skinWeight."+c+">0.0").join("||");
@@ -3356,12 +3358,32 @@ function shortsAttr(M){const T=window.THREE,g=M.geo;if(g.attributes.cbCl) return
   const si=g.attributes.skinIndex.array,sw=g.attributes.skinWeight.array,P=g.attributes.position.array,N=g.attributes.normal.array,n=g.attributes.position.count,a=new Float32Array(n*2);
   for(let i=0;i<n;i++){let w=0;for(let j=0;j<4;j++) if(arm.has(si[i*4+j])) w+=sw[i*4+j];a[i*2]=w;a[i*2+1]=N[i*3]*Math.sign(P[i*3]||1);}
   g.setAttribute("cbCl",new T.BufferAttribute(a,2));}
+// the forearm turns (pronation / supination) along its length, not at the elbow (the coach: the wrist turns without the
+// elbow): a twist bone at the elbow, turned with the hand about the forearm; the forearm's skin follows it from nothing
+// at the elbow to all of it at the wrist (the rig has no such bone: with the whole turn on one bone the elbow wrung shut)
+function forearmTwist(M,bones,list){const T=window.THREE,nb=M.meta.bones.map(b=>b.name);
+  for(const s of ["L","R"]){const f=bones["farm"+s];if(!f||!bones["hand"+s]) continue;
+    // two: half the turn (mid-forearm) and all of it (at the wrist), so no stretch of skin spans more than half a turn
+    for(const nm of ["ftw","fth"]){const tw=new T.Bone();tw.name=nm+s;f.add(tw);bones[nm+s]=tw;list.push(tw);}}
+  if(M._ftw) return;M._ftw=1;
+  const g=M.geo,SI=g.attributes.skinIndex.array,SW=g.attributes.skinWeight.array,P=g.attributes.position.array,n=g.attributes.position.count;
+  for(const s of ["L","R"]){const fi=nb.indexOf("farm"+s),ti=list.findIndex(b=>b.name==="ftw"+s),hi=list.findIndex(b=>b.name==="fth"+s);if(fi<0||ti<0||hi<0) continue;
+    const e=M.meta.bones[fi].head,h=M.meta.bones.find(b=>b.name==="hand"+s).head,d=[h[0]-e[0],h[1]-e[1],h[2]-e[2]],L2=d[0]*d[0]+d[1]*d[1]+d[2]*d[2];
+    for(let i=0;i<n;i++){let jf=-1;for(let j=0;j<4;j++) if(SI[i*4+j]===fi&&SW[i*4+j]>0) jf=j;if(jf<0) continue;
+      let t=((P[i*3]-e[0])*d[0]+(P[i*3+1]-e[1])*d[1]+(P[i*3+2]-e[2])*d[2])/L2;t=Math.max(0,Math.min(1,(t-0.08)/0.84));t=t*t*(3-2*t);if(t<0.01) continue;
+      let jt=-1,mn=9;for(let j=0;j<4;j++){if(j===jf) continue;if(SW[i*4+j]<mn){mn=SW[i*4+j];jt=j;}}
+      // elbow → middle: forearm ↔ half-turn bone; middle → wrist: half-turn ↔ whole-turn bone
+      SW[i*4+jf]+=SW[i*4+jt];const w=SW[i*4+jf];
+      if(t<0.5){SW[i*4+jf]=w*(1-2*t);SW[i*4+jt]=w*2*t;SI[i*4+jt]=hi;}
+      else{SI[i*4+jf]=hi;SW[i*4+jf]=w*(2-2*t);SW[i*4+jt]=w*(2*t-1);SI[i*4+jt]=ti;}}}
+  g.attributes.skinIndex.needsUpdate=g.attributes.skinWeight.needsUpdate=true;}
 function makeModel(M,act,drawn,shorts){   // the coach asked for the Calisthenics app's rig as is: its own skin weights, no reweighting here
   const T=window.THREE, bones={}, list=[];
   for(const bd of M.meta.bones){const bn=new T.Bone();bn.name=bd.name;bones[bd.name]=bn;list.push(bn);
     const p=bd.parent?M.meta.bones.find(x=>x.name===bd.parent).head:[0,0,0];
     bn.position.set(bd.head[0]-p[0],bd.head[1]-p[1],bd.head[2]-p[2]);
     if(bd.parent) bones[bd.parent].add(bn);}
+  forearmTwist(M,bones,list);
   const at=new T.DataTexture(new Uint8Array(32*4),32,1,T.RGBAFormat);at.magFilter=at.minFilter=T.NearestFilter;
   for(let i=0;i<31;i++) at.image.data[i*4]=Math.round((act[i]||0)*255);
   at.image.data[31*4]=act.some((x,i)=>i<31&&x>0)?255:0;at.needsUpdate=true;
@@ -3921,6 +3943,10 @@ function poseModel(Mo,k,cfg){
       if(flat||cfg.g){const lo=endLowest(s,li),e=flat?t.c.p[1]-lo:0,g=cfg.g?Math.max(0,GROUND()-lo+0.3):0;
         const lift=(flat?firm*e:0)+(1-firm)*g;if(Math.abs(lift)>=0.05) solveOne(s,L,li,lift);}}});
   ["uarmL","uarmR","farmL","farmR","handL","handR","thighL","thighR","shinL","shinR","footL","footR"].forEach(setLocal);
+  // the twist bone takes the hand's turn about the forearm (its twist part), so the forearm's skin turns along its length
+  for(const s of ["L","R"]){const tw=B["ftw"+s],hd=B["hand"+s];if(!tw||!hd) continue;const q=hd.quaternion,ax=hd.position.clone().normalize(),pr=q.x*ax.x+q.y*ax.y+q.z*ax.z;
+    tw.quaternion.set(ax.x*pr,ax.y*pr,ax.z*pr,q.w);if(tw.quaternion.lengthSq()<1e-8) tw.quaternion.identity();else tw.quaternion.normalize();
+    if(B["fth"+s]) B["fth"+s].quaternion.identity().slerp(tw.quaternion,0.5);}
   Mo.grp.updateMatrixWorld(true);};
   // lowest point of a hand (palm and fingers) or a foot (heel, ball, toes) from the end bone's position and rotation
   const endLowest=(s,li)=>{const n=li?"foot"+s:"hand"+s,q=W[n],o=tg[(li?"thigh":"uarm")+s].endPos;
@@ -3988,9 +4014,10 @@ function poseModel(Mo,k,cfg){
       if(wb&&(wb[0]||wb[1])){const A=r.Wp.clone().sub(r.E).normalize(),N=v(HAND_N[s]).applyQuaternion(Qh2).normalize();
         const fx=new T.Vector3().crossVectors(A,N).normalize();
         Qh2=new T.Quaternion().setFromAxisAngle(N,(s==="L"?1:-1)*(wb[1]||0)*Math.PI/180).multiply(new T.Quaternion().setFromAxisAngle(fx,(wb[0]||0)*Math.PI/180)).multiply(Qh2);}
-      // forearm turned in the animation editor (_jp = pronation + / supination -, degrees): the hand takes all of it, the forearm half
+      // forearm turned in the animation editor (_jp = pronation + / supination -, degrees): the hand takes all of it, the elbow
+      // none (the turn runs along the forearm: its twist bone, below)
       const jp=k["_jp"+s];if(jp&&jp[0]){const A=r.Wp.clone().sub(r.E).normalize(),a=(s==="L"?1:-1)*jp[0]*Math.PI/180;
-        Qh2=new T.Quaternion().setFromAxisAngle(A,a).multiply(Qh2);W[L[1]+s]=new T.Quaternion().setFromAxisAngle(A,a/2).multiply(W[L[1]+s]);}
+        Qh2=new T.Quaternion().setFromAxisAngle(A,a).multiply(Qh2);}
       W[L[2]+s]=Qh2;}
     else {// feet: flat on what they stand on, pointed when free; a free foot close to the floor turns flat too
       const nf=cfg.g&&t.w<0.5?Math.max(0,Math.min(1,(GROUND()+24-r.Wp.y)/14)):0;
@@ -7957,7 +7984,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798712095";
+const APPV = "1798712560";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
