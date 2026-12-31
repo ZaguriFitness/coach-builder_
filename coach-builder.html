@@ -3265,6 +3265,8 @@ function curlRig(M){let fAttr=M.geo.attributes.cbF?M.geo.attributes.cbF.array:nu
 // shoulders: the skin shared by the trunk and the arm turns round the joint (dual-quaternion blend) instead of
 // sliding along a straight line between the two bones, which collapsed it into a fold behind the shoulder and pulled
 // the lats out into flat wings whenever the arm went up
+// (on the back behind the shoulder, where the shoulder blade's and the arm's shares meet, it is all round: the straight
+// blend pulled the skin between the rear deltoid and the lat into a hollow whenever the arm went forward / up)
 // how much of the round blend is used (0: the straight blend only, 1: all round). All round filled the back under the
 // rear shoulder but swelled the lats into wings with the arms up; part of it keeps the back without the wings
 const DQK=0.4;
@@ -3299,7 +3301,7 @@ void main() {`).replace("#include <skinnormal_vertex>",`vec3 cbN0=objectNormal;
      cbAdd(boneMatX,W.x,q0,cbB0,cbBe);cbAdd(boneMatY,W.y,q0,cbB0,cbBe);cbAdd(boneMatZ,W.z,q0,cbB0,cbBe);cbAdd(boneMatW,W.w,q0,cbB0,cbBe);}}}
   float l=length(cbB0);if(l<1e-5) cbOn=false;else{cbB0/=l;cbBe/=l;objectNormal=(bindMatrixInverse*vec4(cbRot(cbB0,(bindMatrix*vec4(cbN0,0.0)).xyz),0.0)).xyz;}}`)
    .replace("#include <skinning_vertex>",`#include <skinning_vertex>
- if(cbOn){vec3 p=skinVertex.xyz;p=cbRot(cbB0,p)+2.0*(cbB0.w*cbBe.xyz-cbBe.w*cbB0.xyz+cross(cbB0.xyz,cbBe.xyz));transformed=mix(transformed,(bindMatrixInverse*vec4(p,1.0)).xyz,uDQ);}`);}
+ if(cbOn){vec3 p=skinVertex.xyz;p=cbRot(cbB0,p)+2.0*(cbB0.w*cbBe.xyz-cbBe.w*cbB0.xyz+cross(cbB0.xyz,cbBe.xyz));float cbK=mix(uDQ,1.0,smoothstep(-2.5,-6.5,position.z)*smoothstep(${f(a[1]-16)},${f(a[1]-10)},position.y));transformed=mix(transformed,(bindMatrixInverse*vec4(p,1.0)).xyz,cbK);}`);}
 function addCurl(sh,cu){if(!cu) return;Object.assign(sh.uniforms,{uCurl:cu.uCurl,uKL:cu.uKL,uKR:cu.uKR,uCL:cu.uCL,uCR:cu.uCR,uAL:cu.uAL,uAR:cu.uAR,uJL:cu.uJL,uJR:cu.uJR,uJbL:cu.uJbL,uJbR:cu.uJbR,uPecF:cu.uPecF});
   // shoulder: skin shared by the trunk and the upper arm is blended round the shoulder joint (keeping its distance
   // from it) instead of along a straight line, so a raised arm does not pull the side of the chest out into a sheet
@@ -8092,7 +8094,7 @@ renderAll();
 }
 // always run the newest version: when the app is opened or comes back to the screen, check the site for a newer
 // copy (bypassing the cache) and reload into it. APPV changes with every update.
-const APPV = "1798718227";
+const APPV = "1798718690";
 async function checkUpdate(){ if (ANIM) return; try { const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
   const m = (await r.text()).match(/const APPV = "([^"]+)"/); if (!m || m[1] === APPV || document.querySelector("input:focus,textarea:focus")) return;
   // load the new copy by its own address (so no cached page comes back), and only try once per version
